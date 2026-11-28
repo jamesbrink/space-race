@@ -583,6 +583,23 @@ test('SA-208 has the trace of altocumulus and the wind measured at the northwest
   assert.ok(existsSync(new URL(`../public/globe/${day.map}.weather.png`, import.meta.url)));
 });
 
+test('SA-210 stands beneath the three layers observed on July 15 and the southeast light pole supplies its wind', async () => {
+  const flight = await load('usa/apollo/flights/apollo-soyuz/flight.ts');
+  const day = dayOf(flight);
+  const weather = flight.weather;
+  assert.equal(weather.observed.at, flight.launch);
+  assert.deepEqual([day.cumulus.cover, day.cumulus.height], [0.2, 884]);
+  assert.equal(day.deck.cover, deckPatches(0.2));
+  assert.ok(Math.abs(day.deck.height - 4267.2) < 1e-6);
+  assert.deepEqual([day.high.cover, day.high.height], [0.4, 10058]);
+  assert.equal(day.visibility, 16000);
+  assert.equal(day.wind.speed, 4.6);
+  assert.equal(weather.wind.from.value, 115);
+  assert.equal(weather.aloft.observed.at, '1975-07-15T20:00:00Z');
+  assert.equal(day.map, 'cape-canaveral.1975-07-15');
+  assert.ok(existsSync(new URL(`../public/globe/${day.map}.weather.png`, import.meta.url)));
+});
+
 // The days added from the Saturn V flight evaluation reports (AS-503 to AS-505, appendix A, table A-1) and, for Soyuz, the
 // synoptic stations either side of Tyuratam (NOAA ISD): each flight's sky is its own day's, its map is baked, and the
 // figures the viewer draws are the record's.

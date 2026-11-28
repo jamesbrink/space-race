@@ -10,7 +10,10 @@ import { flight as skylab2 } from '../missions/usa/skylab/flights/skylab-2/fligh
 import { flight as skylab3 } from '../missions/usa/skylab/flights/skylab-3/flight.ts';
 import { flight as skylab4 } from '../missions/usa/skylab/flights/skylab-4/flight.ts';
 
-// First vehicle motion relative to range zero, from each Saturn flight evaluation’s event table.
+import { flight as apolloSoyuz } from '../missions/usa/apollo/flights/apollo-soyuz/flight.ts';
+import { sa210FirstMotion } from '../missions/usa/places/cape-canaveral/lc39-skylab.ts';
+
+// First vehicle motion relative to range zero, from the vehicle records or the noted sister-flight estimate.
 export const flights = [
   [apollo11, 506, 0.3],
   [apollo12, 507, 0.25],
@@ -22,6 +25,7 @@ export const flights = [
   [skylab2, 206, 0.19],
   [skylab3, 207, 0.3],
   [skylab4, 208, 0.271],
+  [apolloSoyuz, 210, sa210FirstMotion],
 ];
 
 /** Sample every timed sweep, including hatch and ground-equipment movements independent of the pad slider. */

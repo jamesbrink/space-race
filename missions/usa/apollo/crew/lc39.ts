@@ -57,7 +57,7 @@ export function lc39Crew(
       scale: suit?.scale ?? `${who} · A7L ${type} launch suit · representative fit`,
       walker: { eyes: 'Helmet_Eyes', forward: [0, 1] },
       ...(ev && surface ? { surface: surface[i === 0 ? 0 : 1] } : {}),
-      position: [-90, -47 * 0.3048 - (90 - 170 * 0.3048) * 0.05, -18 + i * 2.2],
+      position: lc39RampStart(90, i),
       rotationY: Math.PI / 2 - 0.17,
       // Frame the six garment parts. Hidden suit levels can retain stale skinned bounds.
       views: [{ id: 'figure', label: who, nodes: parts.map(([node]) => node), span: 2.45, from: [-0.6, 0.08, -0.8] }],
@@ -65,3 +65,11 @@ export function lc39Crew(
     };
   });
 }
+
+/** Estimated marks along the south crawlerway, in the launcher frame. */
+function lc39RampStart(distance: number, person: number): [number, number, number] {
+  return [-distance, -47 * 0.3048 - (distance - 170 * 0.3048) * 0.05, -18 + person * 2.2];
+}
+
+/** Estimated crew starts below the crawlerway ramp for Saturn IB flights using Pad 39B. */
+export const lc39SaturnIBRampStart = (person: number) => lc39RampStart(225, person);

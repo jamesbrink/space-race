@@ -18,7 +18,7 @@ from srlib import MeshBuilder, frame, load_font, text_mesh  # noqa: E402
 COUPLINGS = ((-0.91, 4, False), (-0.85, 13, False), (-0.13, 4.5, True), (-0.03, 13, True), (0.64, 11.5, True), (0.74, 19.7, True))
 
 
-def launch_webbing(parent, body, shoulder_inset):
+def launch_webbing(parent, body, shoulder_inset, *, stand_off=0.010):
     """The two brown shoulder straps visible on Conrad at suit-up and on Weitz in the rehearsal photograph."""
     mesh = bpy.data.objects["Torso_BetaCloth"].data
     mesh.calc_loop_triangles()
@@ -31,7 +31,7 @@ def launch_webbing(parent, body, shoulder_inset):
             direction = Vector((0, -math.cos(sweep), math.sin(sweep)))
             middle = Vector(((15.0 + across - shoulder_inset * math.sin(sweep)) * side * fl.CM, 0, (body.waist_z + 22) * fl.CM))
             hit, _, _, _ = shell.ray_cast(middle + direction, -direction, 1)
-            return (hit + direction * (0.010 + 0.008 * max(0, direction.y))) / fl.CM
+            return (hit + direction * (stand_off + 0.008 * max(0, direction.y))) / fl.CM
 
         webbing.grid(strap, [i * 0.2 for i in range(-7, 8)], [math.pi * i / 128 for i in range(129)], flip=sign < 0)
     fl.emit(webbing, "Torso_ShoulderWebbing", a7l.paint("skylab-launch-webbing", (0.20, 0.11, 0.055), roughness=0.91), parent)

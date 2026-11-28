@@ -43,7 +43,7 @@ def chest_patch(torso, parent, image_path):
     fl.emit(patch, "Torso_MissionEmblem", mat, parent)
 
 
-def garment(who, *, ev=False, a7lb=False, insignia=None, sleeve_emblems=None, chest_layout=None):
+def garment(who, *, ev=False, a7lb=False, insignia=None, sleeve_emblems=None, chest_layout=None, rear_entry_lift=0.6):
     body = fl.B
     cloth = paint("suit-beta-cloth", (0.88, 0.87, 0.81), roughness=0.9)
     dark = paint("apollo-suit-rubber", (0.04, 0.045, 0.05), roughness=0.8)
@@ -117,7 +117,7 @@ def garment(who, *, ev=False, a7lb=False, insignia=None, sleeve_emblems=None, ch
                 rows.append([torso.at(d + dz, theta, 0.55) for dz in (-1.35, 1.35)])
             fl.skin(closure, rows, torso.centre(waist + 10))
         else:
-            torso.patch(closure, waist - 6, torso.length - 4, 1.45, 1.69, 0.6)
+            torso.patch(closure, waist - 6, torso.length - 4, 1.45, 1.69, rear_entry_lift)
         fl.emit(closure, "Torso_SideEntry" if ev else "Torso_RearEntry", paint("a7lb-closure-cloth", (0.73, 0.72, 0.67), roughness=0.9), trunk_node)
     elif ev:
         # Extra chest connections on the EV garment. The PLSS backpack stayed off for launch.

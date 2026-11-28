@@ -8,7 +8,8 @@
 //    light, and where along each ray its cloud begins) is read, and every point of cloud surface it found is carried to
 //    the next frame by where it is in the world (and the wind): at least 97 % must be where that frame's march has
 //    cloud too, at that distance (to 3 %, the march's own tolerance); and of those the move shifts by four pixels or
-//    more, no more than 0.5 % may be drawn unchanged at the pixel they were at (cloud kept in the camera's frame).
+//    more, no more than 0.5 % may be drawn unchanged at the pixel they were at for three frames. Two frames
+//    can share depth and luminance by chance when the eye moves along a nearly uniform cloud surface.
 //  - each sheet (the middle deck, the high cloud): the same place of it looked at straight down from 300 m above its
 //    layer and from 2,000 m above, and straight up from as far under (the two eyes stay between the same cloud layers): the frame's middle is the same place of the
 //    sheet in both, and where it is cloud from far off it must be cloud from near (one place, or under 10 % of them,
@@ -64,6 +65,7 @@ const FLIGHTS = [
   'usa/skylab/skylab-2',
   'usa/skylab/skylab-3',
   'usa/skylab/skylab-4',
+  'usa/apollo/apollo-soyuz',
   'ussr/soyuz/soyuz-1',
   'ussr/soyuz/soyuz-3',
   'ussr/soyuz/soyuz-4',
@@ -225,10 +227,14 @@ function install() {
     return [((X / W) * 0.5 + 0.5) * S.w - 0.5, ((Y / W) * 0.5 + 0.5) * S.h - 0.5, Math.hypot(...d)];
   };
   /** One snapshot against the next: see the header. */
-  T.compare = (L, S, tolerance) => {
+  T.compare = (L, S, older, tolerance) => {
     const out = { pairs: 0, fixed: 0, moved: 0, kept: 0 };
     const { w, h } = S;
     if (L.w !== w || L.h !== h) return out;
+    const samePixel = (frame, k) =>
+      frame.alpha[k] > 0.3 &&
+      Math.abs(frame.front[k] - L.front[k]) < Math.max(1, 0.002 * L.front[k]) &&
+      Math.abs(frame.lum[k] - L.lum[k]) < 0.01 * Math.max(L.lum[k], 1e-3) + 1e-4;
     for (let j = 1; j < h - 1; j += 2)
       for (let i = 1; i < w - 1; i += 2) {
         const k = j * w + i;
@@ -255,14 +261,9 @@ function install() {
         if (!ok && hidden) continue; // (behind nearer cloud now)
         out.pairs++;
         if (ok) out.fixed++;
-        if (Math.hypot(x - i, y - j) >= 4) {
+        if (older && Math.hypot(x - i, y - j) >= 4) {
           out.moved++;
-          if (
-            S.alpha[k] > 0.3 &&
-            Math.abs(S.front[k] - L.front[k]) < Math.max(1, 0.002 * L.front[k]) &&
-            Math.abs(S.lum[k] - L.lum[k]) < 0.01 * Math.max(L.lum[k], 1e-3) + 1e-4
-          )
-            out.kept++;
+          if (samePixel(older, k) && samePixel(S, k)) out.kept++;
         }
       }
     return out;
@@ -560,10 +561,12 @@ for (const id of FLIGHTS) {
               const sum = { pairs: 0, fixed: 0, moved: 0, kept: 0, frames: 0 };
               const pictures = [];
               let last = null;
+              let older = null;
               for (let h = from; h <= to; h += SPEED * DT) {
                 await T.at(x, T.y(h), z, el);
                 const S = T.snap();
-                if (last) for (const [key, n] of Object.entries(T.compare(last, S, TOLERANCE))) sum[key] += n;
+                if (last) for (const [key, n] of Object.entries(T.compare(last, S, older, TOLERANCE))) sum[key] += n;
+                older = last;
                 last = S;
                 sum.frames++;
                 if (keep && sum.frames % 4 === 1) {
@@ -584,7 +587,7 @@ for (const id of FLIGHTS) {
           );
           check(
             kept <= 0.005,
-            `${where}, the same: ${(100 * kept).toFixed(2)} % of ${sum.moved} the move shifts drawn unchanged on the screen`,
+            `${where}, the same: ${(100 * kept).toFixed(2)} % of ${sum.moved} the move shifts drawn unchanged for three frames`,
           );
           if (shots)
             got.pictures.forEach((pic, i) =>

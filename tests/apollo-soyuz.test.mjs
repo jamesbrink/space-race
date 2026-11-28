@@ -12,7 +12,7 @@ const electronics = ['ASTPExperimentControls', 'ASTPVideoRecorder'];
 
 test('the Apollo–Soyuz Gallery gives DM-2 its own plinth and the spacecraft row shows CSM-111', () => {
   assert.equal(lacks(flight, 'gallery'), null);
-  assert.ok(lacks(flight, 'site'));
+  assert.equal(lacks(flight, 'site'), null);
   assert.ok(lacks(flight, 'fly'));
   assert.deepEqual(
     stack.seats.map((seat) => seat.label),
@@ -25,6 +25,21 @@ test('the Apollo–Soyuz Gallery gives DM-2 its own plinth and the spacecraft ro
   const plinth = plinths(stack).find((p) => p.nodes?.includes('DockingModule'));
   for (const node of airlock) assert.ok(plinth.nodes.includes(node), node);
   assert.ok(!plinth.nodes.includes('DockingModuleCradle'));
+});
+
+test('Pad 39B opens for all three Apollo–Soyuz crew members to board CSM-111', () => {
+  assert.deepEqual(flight.site.zone, { name: 'EDT', utcOffset: -4 });
+  assert.equal(flight.opens.model, 'pad');
+  const crew = flight.models.filter((model) => model.walker);
+  assert.deepEqual(
+    crew.map((model) => model.name),
+    ['Stafford', 'Brand', 'Slayton'],
+  );
+  assert.deepEqual(
+    stack.seats.map((seat) => seat.figure),
+    crew.map((model) => model.id),
+  );
+  for (const seat of stack.seats) assert.equal(seat.open[0], flight.opens.at);
 });
 
 test('the Lineup compares the launch mass and the CSM’s own mass, excluding DM-2', () => {
