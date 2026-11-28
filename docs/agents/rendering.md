@@ -1110,9 +1110,9 @@ air and flight effects real, the ground near the eye designed). What keeps it so
   and the veil overhead was clear within 8 km of it all the way up to it. The march itself was measured world-fixed
   then and is held so: `pnpm test:clouds` flies a held camera up through each flight's layers at 250 m/s, carries every
   point of cloud surface the march finds into the next frame by the world and the wind (97 % at least where the next
-  frame's march has it, 0.5 % at most drawn unchanged at the pixel it was at), looks at each sheet from 300 m and 2 km
-  off (the same), and crosses each layer looking level and down (a change from one frame to the next must shrink as
-  the climb between them is halved: a step does not). It also looks straight down from 300 m to 25 km over each layer
+  frame's march has it, 0.5 % at most drawn unchanged for three frames at the pixel it was at), looks at each sheet
+  from 300 m and 2 km off (the same), and crosses each layer looking level and down (a change from one frame to the
+  next must shrink as the climb between them is halved: a step does not). It also looks straight down from 300 m to 25 km over each layer
   and moves the eye two ways by a hundredth of its height: under 1 % of the frame's edges may stay where they were (the
   cel look's veil from above was cut from its opacity aslant, so a flat tone ended in a circle round the view straight
   down; it is cut from the veil's own opacity now, and only thickened aslant).

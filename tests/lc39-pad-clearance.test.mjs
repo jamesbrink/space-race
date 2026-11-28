@@ -76,10 +76,13 @@ for (const [flight, serial, firstMotion] of flights) {
         assert.deepEqual([...problems], []);
       });
     }
-  if (serial === 207 || serial === 208) {
+  if (pad.parts.some((part) => part.moves?.some((move) => move.node === 'White_Room_Bridgeplate'))) {
     test(`SA-${serial} white room withdraws twelve degrees and parks at 180 degrees clear of the tower`, async () => {
       const under = (object, name) => object && (object.name === name || under(object.parent, name));
       const inverse = new Matrix4();
+      const retracts = pad.sequence.find((key) => key.slider === 0.04).at;
+      const standby = pad.sequence.find((key) => key.slider === 0.15).at;
+      const parked = pad.sequence.find((key) => key.slider === 0.4).at;
       for (const level of levels) {
         const site = await surfaces(pad, level);
         const arm = site.meshes.filter((m) => under(m.object, 'Service_Arm_9'));
@@ -90,13 +93,13 @@ for (const [flight, serial, firstMotion] of flights) {
         site.pose(flight.opens.at);
         const initial = hinge.quaternion.clone(),
           flat = plate.quaternion.clone();
-        site.pose(-2820);
+        site.pose(retracts);
         assert.ok(Math.abs(plate.quaternion.angleTo(flat) - Math.PI / 2) < 1e-6);
-        site.pose(-300);
+        site.pose(standby);
         assert.ok(Math.abs(hinge.quaternion.angleTo(initial) - Math.PI / 15) < 1e-6);
-        site.pose(-279);
+        site.pose(parked);
         assert.ok(Math.abs(hinge.quaternion.angleTo(initial) - Math.PI) < 1e-6);
-        for (const t of countdownSamples(stack, pad, 160).filter((at) => at >= -4140 && at <= -279)) {
+        for (const t of countdownSamples(stack, pad, 160).filter((at) => at >= flight.opens.at && at <= parked)) {
           site.pose(t);
           for (const fixed of tower) {
             for (const moving of arm) {
@@ -166,7 +169,7 @@ for (const [flight, serial, firstMotion] of flights) {
           if (name.startsWith('Holddown_Link_')) {
             // KSC Postlaunch Report §6.41 and SA-206 flight manual §VII: commit
             // at +0.020 on SA-206, 0.17 s before motion. This interval and the manual’s
-            // nominal 140 ms to last retraction are carried to the SA-207 reconstruction.
+            // nominal 140 ms to last retraction are carried to the later Saturn IB reconstructions.
             assert.equal(move.from, serial === 206 ? 0.02 : firstMotion - 0.17);
             assert.ok(Math.abs(move.to - move.from - 0.14) < 1e-6 && move.to < firstMotion, name);
           } else if (name.startsWith('Cable_Mast_')) {

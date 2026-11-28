@@ -1,9 +1,14 @@
 import type { Flight, Motor } from '../../../../../src/types.ts';
+import { LC39B } from '../../../places/cape-canaveral/lc-39.ts';
+import { astpCoverClosedBy, astpIngress as ingress, astpLauncher, sa210Elevation } from '../../../places/cape-canaveral/lc39-skylab.ts';
 import { blockIICabin } from '../../vehicles/cabin.ts';
+import { boardingHatches } from '../../vehicles/hatch.ts';
 import { nodes, rocket } from '../../vehicles/stack-gallery.ts';
+import { launchCrew } from './crew.ts';
 import { command, csmViews, port, service } from './csm111.ts';
 import { launchUTC, specs, timeline } from './record.ts';
 import { dockingModuleParts, launcher, SA210_THRUST, stackViews } from './sa210.ts';
+import { WEATHER } from './weather.ts';
 
 const lbf = 4.4482216152605;
 const serviceMotor: Motor = {
@@ -17,9 +22,6 @@ const serviceMotor: Motor = {
 };
 // MSFC-MAN-206 fig. 1-1 gives the shared Saturn IB/Block II registration.
 const cabin = blockIICabin(2196.859);
-// NASA SP-4209 ch. XI and countdown commentary MC34 bracket boarding. The hatch window is approximate.
-const ingress: [number, number] = [-10080, -8880];
-
 export const flight: Flight = {
   id: 'usa/apollo/apollo-soyuz',
   nation: 'USA',
@@ -31,6 +33,9 @@ export const flight: Flight = {
   launchVehicle: 'Saturn IB · SA-210',
   launch: launchUTC,
   launchSite: 'Launch Complex 39B, Kennedy Space Center',
+  site: LC39B,
+  weather: WEATHER,
+  opens: { at: ingress[0], model: 'pad', view: 'launcher' },
   crew: ['Thomas P. Stafford', 'Vance D. Brand', 'Donald K. Slayton'],
   summary:
     'Stafford, Brand and Slayton took Apollo to meet Soyuz 19. They retrieved the docking module from the Saturn’s upper stage and used it as an airlock between the two spacecraft.',
@@ -47,7 +52,8 @@ export const flight: Flight = {
       id: 'vehicle',
       name: 'Apollo–Soyuz · Saturn IB',
       url: 'models/usa/apollo/apollo-soyuz/vehicle.glb',
-      backdrop: 'studio',
+      backdrop: 'ground',
+      position: [0, sa210Elevation, 0],
       cutaway: true,
       ...cabin,
       cabin: {
@@ -56,9 +62,9 @@ export const flight: Flight = {
       },
       dockingPorts: [port],
       seats: [
-        { node: 'Seat_Commander', label: 'Stafford’s left couch', from: 'SideHatch', open: ingress },
-        { node: 'Seat_CommandModulePilot', label: 'Brand’s centre couch', from: 'SideHatch', open: ingress },
-        { node: 'Seat_LunarModulePilot', label: 'Slayton’s right couch', from: 'SideHatch', open: ingress },
+        { node: 'Seat_Commander', figure: 'crew', label: 'Stafford’s left couch', from: 'SideHatch', open: ingress },
+        { node: 'Seat_CommandModulePilot', figure: 'pilot', label: 'Brand’s centre couch', from: 'SideHatch', open: ingress },
+        { node: 'Seat_LunarModulePilot', figure: 'lmp', label: 'Slayton’s right couch', from: 'SideHatch', open: ingress },
       ],
       scale: '223.5 ft / 68.12 m to the escape tower tip',
       slider: ['Assembled', 'Taken apart'],
@@ -67,7 +73,12 @@ export const flight: Flight = {
         ...csmViews,
         ...stackViews,
       ],
-      parts: [...command, ...service, ...dockingModuleParts, ...launcher],
+      parts: boardingHatches([...command, ...service, ...dockingModuleParts, ...launcher], ingress, {
+        openBy: ingress[0],
+        coverClosedBy: astpCoverClosedBy,
+      }),
     },
+    astpLauncher,
+    ...launchCrew,
   ],
 };

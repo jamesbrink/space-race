@@ -8,9 +8,18 @@ const duration = utc('1975-07-24T21:18:24Z');
 
 // JSC-10607 table 3-II gives times from Soyuz launch and in GMT. The
 // Gallery's clock takes the Apollo range zero in the table's footnote.
+// Countdown reports MC32/1, MC34/1, MC42/1, MC49/1 and MC50/1–MC51/2 supply the ground events.
 export const timeline: Flight['timeline'] = [
   { t: utc('1975-07-15T12:20:00Z'), event: 'Soyuz 19 launches from Baikonur with Leonov and Kubasov' },
+  { t: -10500, event: 'Launch Control reports the crew’s van at Pad 39B' }, // MC32/1, approximately 16:55 GMT.
   { t: -10080, event: 'Launch Control reports Stafford inside CSM-111' }, // Launch commentary MC34/1, 17:02 GMT.
+  { t: -8880, event: 'The command module pressure hatch is closed around 17:22 GMT' }, // SP-4209 p. 319.
+  { t: -6000, event: 'Launch Control reports both the pressure hatch and boost-cover hatch closed' }, // MC42/1, approximately 18:10 GMT.
+  { t: -1344, event: 'The count stops at T−15 for the launch window adjustment' },
+  { t: -1224, event: 'The count resumes after the two-minute hold' },
+  { t: -624, event: 'Access arm 9 leaves standby at countdown T−5' },
+  { t: -564, event: 'The count stops at T−4 for the weather hold' },
+  { t: -240, event: 'The count resumes after the 5 minute 24 second hold' },
   { t: 0, event: 'Apollo range zero at Pad 39B' },
   { t: 0.6, event: 'The instrument-unit umbilical disconnect marks Apollo lift-off' }, // §3.1; table 3-IV defines the event.
   { t: utc('1975-07-15T19:59:56Z'), event: 'SA-210 inserts Apollo into a 148.9 by 168.2 km orbit' },

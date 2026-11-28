@@ -17,4 +17,4 @@ sat in. Its launch site and the flight itself are not built.
 
 [Apollo 11](flights/apollo-11/README.md) adds Columbia (CSM-107), Eagle (LM-5) and SA-506. Explore the folded LM aboard the Saturn V or the deployed Eagle with its landing equipment and two standing stations.
 
-[Apollo–Soyuz](flights/apollo-soyuz/README.md) adds CSM-111, docking module DM-2 and Saturn IB SA-210. Inspect the three Apollo couches, the airlock that joined the two spacecraft, and the docking hardware carried into orbit inside the adapter.
+[Apollo–Soyuz](flights/apollo-soyuz/README.md) adds CSM-111, docking module DM-2 and Saturn IB SA-210. Inspect the three Apollo couches, the airlock that joined the two spacecraft, and the docking hardware carried into orbit inside the adapter. At Pad 39B, walk up ML-1 and through the white room, or follow the countdown through the final weather hold.
