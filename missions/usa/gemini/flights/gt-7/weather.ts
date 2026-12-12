@@ -1,4 +1,4 @@
-import { derived } from '../../../../../src/measure.ts';
+import { derived, doc, estimated } from '../../../../../src/measure.ts';
 import type { DayWeather } from '../../../../../src/types.ts';
 import { ALOFT, HOURS } from './aloft.ts';
 
@@ -46,56 +46,37 @@ export const WEATHER: DayWeather = {
   },
   middle: {
     kind: 'altocumulus',
-    cover: { value: 0.5, confidence: 'documented', source: `${GVII}: "5/10 altocumulus at 16 000 ft"` },
-    base: {
-      value: 4880,
-      confidence: 'documented',
-      source: `${GVII}: 16,000 ft. The station had two oktas of altocumulus at 4,200 m at 13:00 EST (${ISD})`,
-    },
+    cover: doc(0.5, `${GVII}: "5/10 altocumulus at 16 000 ft"`),
+    base: doc(4880, `${GVII}: 16,000 ft. The station had two oktas of altocumulus at 4,200 m at 13:00 EST (${ISD})`),
   },
   high: {
     kind: 'cirrostratus',
-    cover: {
-      value: 0.9,
-      confidence: 'estimated',
-      source:
-        `eight oktas of cirrostratus at 13:00 EST (${ISD}: documented for that hour), the sky's total at its highest class with no ` +
+    cover: estimated(
+      0.9,
+      `eight oktas of cirrostratus at 13:00 EST (${ISD}: documented for that hour), the sky's total at its highest class with no ` +
         'ceiling from 12:00 to 15:00, and a milky sky in NASA S65-61632. Nine tenths taken, the sheet not quite whole',
-    },
-    base: {
-      value: 9000,
-      confidence: 'estimated',
-      source: 'not recorded (the station codes it as high, with no height): where cirrostratus usually lies over Florida in winter',
-    },
-    depth: {
-      value: 1,
-      confidence: 'estimated',
-      source: 'not recorded: a sheet the Sun shone through, dimmed, and cast shadows, as the photographs of the afternoon have them',
-    },
+    ),
+    base: estimated(
+      9000,
+      'not recorded (the station codes it as high, with no height): where cirrostratus usually lies over Florida in winter',
+    ),
+    depth: estimated(
+      1,
+      'not recorded: a sheet the Sun shone through, dimmed, and cast shadows, as the photographs of the afternoon have them',
+    ),
   },
   wind: {
-    from: {
-      value: 340,
-      confidence: 'documented',
-      source: `${GVII}: 340°. The station had 340° at 14:00 EST and 350° at 15:00 (${ISD})`,
-    },
-    speed: {
-      value: 5.1,
-      confidence: 'documented',
-      source: `${GVII}: 10 knots; the station 5.1 m/s at 14:00 EST and 5.7 at 15:00 (${ISD})`,
-    },
+    from: doc(340, `${GVII}: 340°. The station had 340° at 14:00 EST and 350° at 15:00 (${ISD})`),
+    speed: doc(5.1, `${GVII}: 10 knots; the station 5.1 m/s at 14:00 EST and 5.7 at 15:00 (${ISD})`),
   },
-  visibility: {
-    value: 12_900,
-    confidence: 'documented',
-    source: `${GVII}: 8 miles; the station 12.8 km at every hour from 12:00 to 15:00 EST (${ISD}), under its limit, so a measure`,
-  },
-  haze: {
-    value: 1200,
-    confidence: 'estimated',
-    source:
-      'not recorded: eight miles under a high sheet in a cool north wind; the haze is taken to fall off over a kilometre and a little more',
-  },
+  visibility: doc(
+    12_900,
+    `${GVII}: 8 miles; the station 12.8 km at every hour from 12:00 to 15:00 EST (${ISD}), under its limit, so a measure`,
+  ),
+  haze: estimated(
+    1200,
+    'not recorded: eight miles under a high sheet in a cool north wind; the haze is taken to fall off over a kilometre and a little more',
+  ),
   // the air over the pad and the surface's hours round liftoff: ERA5's (aloft.ts, tools/era5-aloft.mjs). The mission
   // report's Table 12.2-I and Figure 12.2-1 have the launch area's air an hour before liftoff and are named in the README
   aloft: ALOFT,

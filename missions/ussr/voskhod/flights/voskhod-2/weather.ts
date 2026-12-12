@@ -1,3 +1,4 @@
+import { derived, doc, estimated } from '../../../../../src/measure.ts';
 import { ALOFT, HOURS } from './aloft.ts';
 import type { DayWeather } from '../../../../../src/types.ts';
 
@@ -25,53 +26,36 @@ export const WEATHER: DayWeather = {
     // (the viewer draws no stratocumulus: a whole sky of the low cloud it has, at the deck's base, stands in for it)
     kind: 'cumulus',
     note: `Coded CL 5, stratocumulus, eight oktas at both stations: drawn as the viewer’s low heaps at full cover, it having no stratocumulus deck. The snow of the night before on the steppe and on the ship («Всю ночь перед стартом шел снег»: ${BORISENKO}) is not drawn.`,
-    cover: {
-      value: 1,
-      confidence: 'documented',
-      source: `${KAZALY}, 00:00 and 09:00 UTC: eight oktas, all low cloud, coded CL 5 (stratocumulus); ${ARALSK} the same at 00:00 and 12:00. "A low cloud cover" (${CHERTOK}); "a perceptible hole" in it at liftoff is not drawn`,
-    },
-    base: {
-      value: 1250,
-      confidence: 'documented',
-      source: `${KAZALY}, 09:00 UTC: 1,250 m, the database's figure for the code's class (1,000 to 1,500 m), not an instrument's; ${ARALSK} the same at 00:00 and 800 m at 12:00`,
-    },
-    depth: {
-      value: 500,
-      confidence: 'estimated',
-      source: 'not recorded: a deck of stratocumulus some half a kilometre thick, by judgement',
-    },
-    size: { value: 1500, confidence: 'estimated', source: 'not recorded: the cells of a stratocumulus deck, by judgement' },
+    cover: doc(
+      1,
+      `${KAZALY}, 00:00 and 09:00 UTC: eight oktas, all low cloud, coded CL 5 (stratocumulus); ${ARALSK} the same at 00:00 and 12:00. "A low cloud cover" (${CHERTOK}); "a perceptible hole" in it at liftoff is not drawn`,
+    ),
+    base: doc(
+      1250,
+      `${KAZALY}, 09:00 UTC: 1,250 m, the database's figure for the code's class (1,000 to 1,500 m), not an instrument's; ${ARALSK} the same at 00:00 and 800 m at 12:00`,
+    ),
+    depth: estimated(500, 'not recorded: a deck of stratocumulus some half a kilometre thick, by judgement'),
+    size: estimated(1500, 'not recorded: the cells of a stratocumulus deck, by judgement'),
     wind: {
-      from: {
-        value: 270,
-        confidence: 'estimated',
-        source: `${KAZALY}, 09:00 UTC: the wind at the ground, taken for the cloud's height too`,
-      },
-      speed: { value: 2, confidence: 'estimated', source: 'the wind at the ground was 2.1 m/s there: taken the same at the base' },
+      from: estimated(270, `${KAZALY}, 09:00 UTC: the wind at the ground, taken for the cloud's height too`),
+      speed: estimated(2, 'the wind at the ground was 2.1 m/s there: taken the same at the base'),
     },
   },
   wind: {
-    from: {
-      value: 270,
-      confidence: 'derived',
-      source: `${KAZALY}: 250° at 00:00 UTC, 270° at 09:00; ${ARALSK}: 320° at 00:00, 020° at 12:00. Kazalinsk’s, the nearer, at the hour after; at the site not measured`,
-    },
-    speed: {
-      value: 2,
-      confidence: 'derived',
-      source: `${KAZALY}: 1.0 m/s at 00:00 UTC, 2.1 at 09:00; ${ARALSK}: 5.1 at 00:00, 3.1 at 12:00. Kazalinsk’s at the hour after`,
-    },
+    from: derived(
+      270,
+      `${KAZALY}: 250° at 00:00 UTC, 270° at 09:00; ${ARALSK}: 320° at 00:00, 020° at 12:00. Kazalinsk’s, the nearer, at the hour after; at the site not measured`,
+    ),
+    speed: derived(
+      2,
+      `${KAZALY}: 1.0 m/s at 00:00 UTC, 2.1 at 09:00; ${ARALSK}: 5.1 at 00:00, 3.1 at 12:00. Kazalinsk’s at the hour after`,
+    ),
   },
-  visibility: {
-    value: 20_000,
-    confidence: 'estimated',
-    source: `20 km at Kazalinsk at 00:00 and 09:00 UTC (${ISD}), its own furthest mark; Aralsk 10 km at 00:00 and 20 at 12:00. Drizzle (Chertok) is not drawn`,
-  },
-  haze: {
-    value: 1500,
-    confidence: 'estimated',
-    source: 'not recorded: taken as the Vostoks’, to thin over 1.5 km',
-  },
+  visibility: estimated(
+    20_000,
+    `20 km at Kazalinsk at 00:00 and 09:00 UTC (${ISD}), its own furthest mark; Aralsk 10 km at 00:00 and 20 at 12:00. Drizzle (Chertok) is not drawn`,
+  ),
+  haze: estimated(1500, 'not recorded: taken as the Vostoks’, to thin over 1.5 km'),
   // the air over the pad and the surface's hours round liftoff: ERA5's (aloft.ts, tools/era5-aloft.mjs)
   aloft: ALOFT,
   hours: HOURS,

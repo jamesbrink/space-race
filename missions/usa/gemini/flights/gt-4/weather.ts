@@ -1,4 +1,4 @@
-import { derived } from '../../../../../src/measure.ts';
+import { derived, doc, estimated } from '../../../../../src/measure.ts';
 import type { DayWeather } from '../../../../../src/types.ts';
 import { ALOFT, HOURS } from './aloft.ts';
 
@@ -44,29 +44,18 @@ export const WEATHER: DayWeather = {
     source: `${ISD}, ${HOUR}; ${GIV}`,
   },
   wind: {
-    from: {
-      value: 70,
-      confidence: 'documented',
-      source: `${ISD}, ${HOUR}: from 70 degrees; 30 degrees an hour before, 90 an hour after. The mission report has 060 (${GIV})`,
-    },
-    speed: {
-      value: 2.6,
-      confidence: 'documented',
-      source: `${ISD}, ${HOUR}: 2.6 m/s (5 knots), and the same at 11:00. The mission report has 7 knots (${GIV})`,
-    },
+    from: doc(70, `${ISD}, ${HOUR}: from 70 degrees; 30 degrees an hour before, 90 an hour after. The mission report has 060 (${GIV})`),
+    speed: doc(2.6, `${ISD}, ${HOUR}: 2.6 m/s (5 knots), and the same at 11:00. The mission report has 7 knots (${GIV})`),
   },
-  visibility: {
-    value: 50_000,
-    confidence: 'estimated',
-    source:
-      `at the station’s 16 km limit at every hour of the morning (${ISD}: documented); "Visibility was unlimited in all ` +
+  visibility: estimated(
+    50_000,
+    `at the station’s 16 km limit at every hour of the morning (${ISD}: documented); "Visibility was unlimited in all ` +
       `directions from the Cape" (${GIV}). 50 km taken: a dry air for June (a dew point of 13.9 °C under 26.1 °C at the station)`,
-  },
-  haze: {
-    value: 1000,
-    confidence: 'estimated',
-    source: 'not recorded: a clear, dry morning with a light wind off the sea; the haze is taken to fall off over about a kilometre',
-  },
+  ),
+  haze: estimated(
+    1000,
+    'not recorded: a clear, dry morning with a light wind off the sea; the haze is taken to fall off over about a kilometre',
+  ),
   // the air over the pad and the surface's hours round liftoff: ERA5's (aloft.ts, tools/era5-aloft.mjs)
   aloft: ALOFT,
   hours: HOURS,

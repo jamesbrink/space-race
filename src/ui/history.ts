@@ -1,8 +1,9 @@
 import './history.css';
 import type { FlightStory, Person, Programme } from '../../missions/history.ts';
+import type { Told } from '../app/lineup/row.ts';
 import type { Confidence } from '../types.ts';
 import { esc } from '../util/dom.ts';
-import { emblemFigure } from './icons.ts';
+import { emblem, emblemFigure, flag, icon } from './icons.ts';
 import { dot } from './ui.ts';
 
 /**
@@ -87,4 +88,31 @@ export function momentMarkup(m: {
     <span class="name">${m.confidence ? dot(m.confidence) : ''}${esc(m.title)}</span>
     ${m.what ? `<span class="what">${m.what}</span>` : ''}
     ${m.text ? `<span class="hist-text">${paras(m.text)}${m.source ? `<small>${esc(m.source)}</small>` : ''}</span>` : ''}`;
+}
+
+/** The gallery's History tab card, rendered from a flight's `Told` summary. */
+export function galleryHistoryMarkup(told: Told, legend: string): string {
+  const { story, crew, programme, milestones } = told;
+  return `
+    <article class="hist-card">
+      ${storyMarkup(story.headline, story.story, story.firsts)}
+      <p class="hist-actions"><button class="hist-go" data-lineup title="The Lineup: it beside every other vehicle, to one scale, in the order they flew">${icon('lineup')}See it in the Lineup<i class="arrow"></i></button></p>
+      ${story.named ? namedMarkup(story.named) : ''}
+      ${crew.length ? crewMarkup(crew) : ''}
+      ${
+        milestones.length
+          ? `<h3>In the race</h3><ol class="hist-moments">${milestones
+              .map((m) => `<li><div>${momentMarkup({ ...m, what: '' })}</div></li>`)
+              .join('')}</ol>`
+          : ''
+      }
+      ${
+        programme
+          ? `<h3>The programme</h3><ul class="hist-crew"><li><button data-programme aria-expanded="false"><span class="name">${emblem(programme.id)}${esc(programme.name)}</span><span class="what">${flag(programme.nation)}${esc(programme.nation)} · ${esc(programme.years)}</span><i class="chevron"></i></button>
+             <div class="hist-told">${programmeMarkup(programme)}</div></li></ul>`
+          : ''
+      }
+      <p class="fine hist-source">${esc(story.source)}</p>
+      ${legend}
+    </article>`;
 }

@@ -1440,15 +1440,15 @@ export class Cabin {
         : this.glows.length && ++pr.turn % PROBE_EVERY === 0
           ? this.glows[(pr.turn / PROBE_EVERY) % this.glows.length]!
           : null;
+    const dueFrom = due ? due.from.clone().applyMatrix4(this.group.matrixWorld) : null;
+    const dueOut = due ? due.out.clone().transformDirection(this.group.matrixWorld) : null;
     this.host.draw(() => {
-      if (due) {
-        const from = due.from.clone().applyMatrix4(this.group.matrixWorld);
-        const out = due.out.clone().transformDirection(this.group.matrixWorld);
-        pr.camera.position.copy(from).sub(eye);
+      if (due && dueFrom && dueOut) {
+        pr.camera.position.copy(dueFrom).sub(eye);
         pr.camera.near = Math.max(0.2, camera.near);
         pr.camera.far = Math.max(camera.far, 100);
         pr.camera.updateProjectionMatrix();
-        pr.camera.lookAt(v.copy(pr.camera.position).add(out));
+        pr.camera.lookAt(v.copy(pr.camera.position).add(dueOut));
         pr.camera.updateMatrixWorld();
         const was = { fov: sky.camera.fov };
         sky.camera.fov = pr.camera.fov;

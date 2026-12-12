@@ -1,3 +1,4 @@
+import { doc, estimated } from '../../../../src/measure.ts';
 import type { LunarSiteDef, Measure } from '../../../../src/types.ts';
 import { MOON_PLACE } from './place.ts';
 
@@ -40,23 +41,13 @@ export function landingSite(l: Landing): LunarSiteDef {
       latitude: { value: l.lm.latitude, confidence: 'documented', source: where },
       longitude: { value: l.lm.longitude, confidence: 'documented', source: where },
       height: l.height,
-      seaLevel: {
-        value: 0,
-        confidence: 'documented',
-        source:
-          'by definition: the Moon has no sea, and its heights are measured from the sphere of 1737.4 km (the IAU/IAG figure, ' +
+      seaLevel: doc(
+        0,
+        'by definition: the Moon has no sea, and its heights are measured from the sphere of 1737.4 km (the IAU/IAG figure, ' +
           'world/bodies.ts MOON) that LOLA, SLDEM2015 and the NAC terrain models all use',
-      },
-      bearingX: {
-        value: 90,
-        confidence: 'documented',
-        source: 'by definition: +X east and +Z south, the frame the terrain is baked in (tools/lunar-terrain.py)',
-      },
-      grade: {
-        value: 0,
-        confidence: 'documented',
-        source: 'by definition: the origin is on the ground under the LM, the plane its pads stand on (tools/lunar-terrain.py)',
-      },
+      ),
+      bearingX: doc(90, 'by definition: +X east and +Z south, the frame the terrain is baked in (tools/lunar-terrain.py)'),
+      grade: doc(0, 'by definition: the origin is on the ground under the LM, the plane its pads stand on (tools/lunar-terrain.py)'),
       zone: { name: 'UTC', utcOffset: 0 },
     },
     stereo: l.stereo,
@@ -68,11 +59,10 @@ export function landingSite(l: Landing): LunarSiteDef {
 }
 
 /** The grids centred on the LM itself: where no rover was parked. */
-export const ON_THE_LM: Measure = { value: 0, confidence: 'documented', source: 'by definition: the grids are centred on the LM' };
+export const ON_THE_LM: Measure = doc(0, 'by definition: the grids are centred on the LM');
 
 /** The grids centred where the rover was parked, 12 m east of the LM (the rover's gallery starts it there). */
-export const ROVER_PARKED: Measure = {
-  value: 12,
-  confidence: 'estimated',
-  source: 'the rover’s starting place in its gallery scene, 12 m east of the LM (missions/usa/apollo/vehicles/lunar-rovers.md)',
-};
+export const ROVER_PARKED: Measure = estimated(
+  12,
+  'the rover’s starting place in its gallery scene, 12 m east of the LM (missions/usa/apollo/vehicles/lunar-rovers.md)',
+);

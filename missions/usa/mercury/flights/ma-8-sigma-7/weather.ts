@@ -1,4 +1,4 @@
-import { derived } from '../../../../../src/measure.ts';
+import { derived, doc, estimated } from '../../../../../src/measure.ts';
 import type { DayWeather } from '../../../../../src/types.ts';
 import { ALOFT, HOURS } from './aloft.ts';
 
@@ -51,80 +51,44 @@ export const WEATHER: DayWeather = {
   },
   low: {
     kind: 'cumulus',
-    cover: {
-      value: 0.125,
-      confidence: 'documented',
-      source: `${ISD}, ${HOUR}: one okta of cumulus (genus code 08); "some low cumulus clouds" in the report's five tenths at launch (${REPORT})`,
-    },
-    base: {
-      value: 670,
-      confidence: 'documented',
-      source: `"a base at 2200 feet" (${REPORT}); the station had 660 m at 07:00 EST and 780 m at 10:00`,
-    },
-    depth: {
-      value: 500,
-      confidence: 'estimated',
-      source: 'not recorded: fair-weather heaps of an autumn morning over the coast',
-    },
-    size: { value: 1000, confidence: 'estimated', source: 'not recorded: across a cloud, as fair-weather cumulus are photographed' },
+    cover: doc(
+      0.125,
+      `${ISD}, ${HOUR}: one okta of cumulus (genus code 08); "some low cumulus clouds" in the report's five tenths at launch (${REPORT})`,
+    ),
+    base: doc(670, `"a base at 2200 feet" (${REPORT}); the station had 660 m at 07:00 EST and 780 m at 10:00`),
+    depth: estimated(500, 'not recorded: fair-weather heaps of an autumn morning over the coast'),
+    size: estimated(1000, 'not recorded: across a cloud, as fair-weather cumulus are photographed'),
     wind: {
-      from: {
-        value: 150,
-        confidence: 'documented',
-        source: `the wind at the ground at launch (${REPORT}), taken for the cloud’s height too`,
-      },
-      speed: {
-        value: 3,
-        confidence: 'estimated',
-        source: 'the wind at the ground was 1 m/s (below), 2.1 m/s at the station at 07:00: taken a little stronger at the bases',
-      },
+      from: doc(150, `the wind at the ground at launch (${REPORT}), taken for the cloud’s height too`),
+      speed: estimated(
+        3,
+        'the wind at the ground was 1 m/s (below), 2.1 m/s at the station at 07:00: taken a little stronger at the bases',
+      ),
     },
   },
   high: {
     kind: 'cirrus',
-    cover: {
-      value: 0.35,
-      confidence: 'derived',
-      source:
-        `five tenths of the sky in all at launch, of which "some low cumulus" and stratocumulus only on the eastern horizon (${REPORT}): ` +
+    cover: derived(
+      0.35,
+      `five tenths of the sky in all at launch, of which "some low cumulus" and stratocumulus only on the eastern horizon (${REPORT}): ` +
         `the rest is taken for the cirrus. ${ISD}, ${HOUR}: four oktas of cirrostratus (genus code 02), two of cirrus at 10:00`,
-    },
-    base: {
-      value: 9100,
-      confidence: 'documented',
-      source: `"high cirrus clouds at 30 000 feet" (${REPORT}); the station codes the height as unlimited`,
-    },
-    depth: {
-      value: 0.2,
-      confidence: 'estimated',
-      source: 'not recorded: thin fibres, the blue showing through them in NASA S62-07872, the liftoff from the ramp',
-    },
+    ),
+    base: doc(9100, `"high cirrus clouds at 30 000 feet" (${REPORT}); the station codes the height as unlimited`),
+    depth: estimated(0.2, 'not recorded: thin fibres, the blue showing through them in NASA S62-07872, the liftoff from the ramp'),
   },
   wind: {
-    from: {
-      value: 150,
-      confidence: 'documented',
-      source: `"From 150° (SSE)" at launch (${REPORT}); 140 at the station at 07:00 EST, 160 at 08:00`,
-    },
-    speed: {
-      value: 1,
-      confidence: 'documented',
-      source: `"2" knots at launch (${REPORT}); 2.1 m/s at the station at 07:00 and at 08:00 EST`,
-    },
+    from: doc(150, `"From 150° (SSE)" at launch (${REPORT}); 140 at the station at 07:00 EST, 160 at 08:00`),
+    speed: doc(1, `"2" knots at launch (${REPORT}); 2.1 m/s at the station at 07:00 and at 08:00 EST`),
   },
-  visibility: {
-    value: 30_000,
-    confidence: 'estimated',
-    source:
-      `"10" miles at launch (${REPORT}) and the station’s limit of 16 km at every hour of the morning (${ISD}): how far past that ` +
+  visibility: estimated(
+    30_000,
+    `"10" miles at launch (${REPORT}) and the station’s limit of 16 km at every hour of the morning (${ISD}): how far past that ` +
       'is not recorded. 30 km taken: a moist morning (80 F, dew point 75 F), clear at the ground',
-  },
-  haze: {
-    value: 1200,
-    confidence: 'estimated',
-    source:
-      'not recorded: the moist air of a Florida October morning, the cumulus bases at 670 m; taken to thin over a little more than that',
-  },
+  ),
+  haze: estimated(
+    1200,
+    'not recorded: the moist air of a Florida October morning, the cumulus bases at 670 m; taken to thin over a little more than that',
+  ),
   beyond: [
     {
       what: '"some stratocumulus clouds with a base at 4500 feet on the eastern horizon"',
@@ -132,11 +96,10 @@ export const WEATHER: DayWeather = {
       north: 29.4,
       west: -80.1,
       east: -79.0,
-      low: {
-        value: 0.5,
-        confidence: 'estimated',
-        source: 'the report gives no cover for it: half the sky there is taken, a layer that is seen on the horizon and not overhead',
-      },
+      low: estimated(
+        0.5,
+        'the report gives no cover for it: half the sky there is taken, a layer that is seen on the horizon and not overhead',
+      ),
       confidence: 'documented',
       source: `${REPORT}: observed from the launch site at 7:17 a.m. EST. The bounds, the sea from some 40 km to 150 km east of the pad, are ours`,
     },

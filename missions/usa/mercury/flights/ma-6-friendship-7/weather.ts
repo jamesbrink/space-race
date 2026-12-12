@@ -1,4 +1,4 @@
-import { derived } from '../../../../../src/measure.ts';
+import { derived, doc, estimated } from '../../../../../src/measure.ts';
 import type { DayWeather } from '../../../../../src/types.ts';
 import { ALOFT, HOURS } from './aloft.ts';
 
@@ -50,43 +50,36 @@ export const WEATHER: DayWeather = {
   },
   middle: {
     kind: 'altocumulus',
-    cover: {
-      value: 0.25,
-      confidence: 'documented',
-      source: `${ISD}, ${HOUR}: two oktas of altocumulus (genus code 03), the only layer reported; the sky "scattered" at 09:00 and at 10:00 EST`,
-    },
-    base: { value: 4800, confidence: 'documented', source: 'the same observation: 4,800 m' },
+    cover: doc(
+      0.25,
+      `${ISD}, ${HOUR}: two oktas of altocumulus (genus code 03), the only layer reported; the sky "scattered" at 09:00 and at 10:00 EST`,
+    ),
+    base: doc(4800, 'the same observation: 4,800 m'),
     note:
       'The low cloud of the count had gone by 09:00 EST: overcast at 720 m at 07:00 (eight oktas coded 05 over two of cumulonimbus at ' +
       '300 m), broken at 810 m at 08:00, no ceiling from 09:00 on',
   },
   wind: {
-    from: {
-      value: 360,
-      confidence: 'documented',
-      source: `${ISD}, ${HOUR}: from 360 degrees; the same at every hour from 07:00 EST to 13:00, and at Patrick Air Force Base (station 74795012867)`,
-    },
-    speed: {
-      value: 9.3,
-      confidence: 'documented',
-      source: `${ISD}, ${HOUR}: 9.3 m/s (18 knots), the strongest hour of the morning; 6.7 m/s (13 knots) at 09:00, 7.2 at 11:00. No gust is recorded`,
-    },
+    from: doc(
+      360,
+      `${ISD}, ${HOUR}: from 360 degrees; the same at every hour from 07:00 EST to 13:00, and at Patrick Air Force Base (station 74795012867)`,
+    ),
+    speed: doc(
+      9.3,
+      `${ISD}, ${HOUR}: 9.3 m/s (18 knots), the strongest hour of the morning; 6.7 m/s (13 knots) at 09:00, 7.2 at 11:00. No gust is recorded`,
+    ),
   },
-  visibility: {
-    value: 40_000,
-    confidence: 'estimated',
-    source:
-      `at the station’s customary limit of 16 km at 10:00 EST (${ISD}: documented), 12.8 km at 09:00 and 9.6 km in patches of ` +
+  visibility: estimated(
+    40_000,
+    `at the station’s customary limit of 16 km at 10:00 EST (${ISD}: documented), 12.8 km at 09:00 and 9.6 km in patches of ` +
       'shallow fog from 06:00 to 08:00; how far past the limit it was is not recorded. 40 km taken: the dry air behind a front ' +
       '(the dew point fell from 18.9 to 10.0 C between 07:00 and 10:00), an hour after the fog',
-  },
-  haze: {
-    value: 1100,
-    confidence: 'estimated',
-    source:
-      'not recorded: the low cloud of the count had its base at 720 to 810 m (the station, 07:00 and 08:00 EST), which is how deep ' +
+  ),
+  haze: estimated(
+    1100,
+    'not recorded: the low cloud of the count had its base at 720 to 810 m (the station, 07:00 and 08:00 EST), which is how deep ' +
       'the air was mixed; the haze is taken to fall off over a little more than that',
-  },
+  ),
   beyond: [
     {
       what: '"the band of clouds (across Southern Florida) which had moved away from Cape Canaveral earlier that morning"',
@@ -94,11 +87,7 @@ export const WEATHER: DayWeather = {
       north: 27.3,
       west: -82.8,
       east: -79.2,
-      low: {
-        value: 0.8,
-        confidence: 'estimated',
-        source: 'a "band of clouds" in a Tiros picture: a cover is not given; eight tenths taken',
-      },
+      low: estimated(0.8, 'a "band of clouds" in a Tiros picture: a cover is not given; eight tenths taken'),
       confidence: 'documented',
       source:
         `${RESULTS}, Figure 12-11 (p. 131): Tiros IV at 16:10 G.c.t., eighty minutes after liftoff. The bounds are the peninsula from ` +
@@ -110,7 +99,7 @@ export const WEATHER: DayWeather = {
       north: 32.5,
       west: -84.5,
       east: -79.5,
-      low: { value: 0.8, confidence: 'estimated', source: '"cloud covered": a cover is not given; eight tenths taken' },
+      low: estimated(0.8, '"cloud covered": a cover is not given; eight tenths taken'),
       confidence: 'documented',
       source:
         `${RESULTS}, Figure 12-10 (p. 130), the pilot’s photograph at the start of the third orbit, and Figure 12-11: "The clouds just ` +

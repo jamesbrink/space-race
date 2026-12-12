@@ -1,3 +1,4 @@
+import { derived, doc, estimated } from '../../../../../src/measure.ts';
 import { ALOFT, HOURS } from './aloft.ts';
 import type { DayWeather } from '../../../../../src/types.ts';
 
@@ -24,44 +25,36 @@ export const WEATHER: DayWeather = {
   // no low cloud: Zhosaly codes CL 0 at 09:00 and 12:00 UTC, Kazaly and Aralsk at every hour of the day
   middle: {
     kind: 'altocumulus',
-    cover: {
-      value: 0.25,
-      confidence: 'documented',
-      source: `${ZHOSALY}, 12:00 UTC: two oktas, all of them middle cloud (CL 0, CM 8, CH 0); two oktas there at 09:00 too. The pool’s «редкие облачка»`,
-    },
-    base: {
-      value: 4000,
-      confidence: 'estimated',
-      source:
-        'not reported (the station gives no base for middle cloud): 4,000 m taken, about the middle of where altocumulus floccus lies over the steppe in summer',
-    },
+    cover: doc(
+      0.25,
+      `${ZHOSALY}, 12:00 UTC: two oktas, all of them middle cloud (CL 0, CM 8, CH 0); two oktas there at 09:00 too. The pool’s «редкие облачка»`,
+    ),
+    base: estimated(
+      4000,
+      'not reported (the station gives no base for middle cloud): 4,000 m taken, about the middle of where altocumulus floccus lies over the steppe in summer',
+    ),
     note:
       'Coded CM 8, altocumulus castellanus or floccus: tufts, which is the pool’s «редкие облачка», a few small clouds. Kazalinsk, 97 km west, had one okta of dense cirrus ' +
       `at 09:00 UTC and a clear sky at 15:00 (${KAZALY}); Aralsk one okta of cirrus at 12:00 (${ARALSK}). Only the nearer station at the hour is drawn.`,
   },
   wind: {
-    from: {
-      value: 80,
-      confidence: 'derived',
-      source: `${ZHOSALY}, 12:00 UTC: 090°; ${KAZALY}, 09:00 UTC: 070° (15:00 UTC: 230° at 1 m/s, calm by evening). From the east, between the two; at the site not measured`,
-    },
-    speed: {
-      value: 2.1,
-      confidence: 'derived',
-      source: `${ZHOSALY}, 12:00 UTC, and ${KAZALY}, 09:00 UTC: 2.1 m/s at both; calm at Kazalinsk at 06:00 UTC. The pool has the day still after days of wind`,
-    },
+    from: derived(
+      80,
+      `${ZHOSALY}, 12:00 UTC: 090°; ${KAZALY}, 09:00 UTC: 070° (15:00 UTC: 230° at 1 m/s, calm by evening). From the east, between the two; at the site not measured`,
+    ),
+    speed: derived(
+      2.1,
+      `${ZHOSALY}, 12:00 UTC, and ${KAZALY}, 09:00 UTC: 2.1 m/s at both; calm at Kazalinsk at 06:00 UTC. The pool has the day still after days of wind`,
+    ),
   },
-  visibility: {
-    value: 50_000,
-    confidence: 'estimated',
-    source: `50 km at Zhosaly and Kazaly at 09:00 and 12:00 UTC (${ISD}), the furthest either reports: past it not known`,
-  },
-  haze: {
-    value: 1500,
-    confidence: 'estimated',
-    source:
-      'not recorded: the dry air of the steppe, taken as Vostok 1’s and 2’s, to thin over 1.5 km. Dust had blown for days before; the pool calls the day still',
-  },
+  visibility: estimated(
+    50_000,
+    `50 km at Zhosaly and Kazaly at 09:00 and 12:00 UTC (${ISD}), the furthest either reports: past it not known`,
+  ),
+  haze: estimated(
+    1500,
+    'not recorded: the dry air of the steppe, taken as Vostok 1’s and 2’s, to thin over 1.5 km. Dust had blown for days before; the pool calls the day still',
+  ),
   // the air over the pad and the surface's hours round liftoff: ERA5's (aloft.ts, tools/era5-aloft.mjs); a sounding of the
   // record's, when one is read, goes here in their place
   aloft: ALOFT,

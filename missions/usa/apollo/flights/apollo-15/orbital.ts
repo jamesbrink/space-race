@@ -12,8 +12,7 @@
  * lunar module's mass. What is read, what disagrees and what is estimated is in mission.md beside this file.
  */
 import { assumed, derived, doc, estimated } from '../../../../../src/measure.ts';
-import type { OrbitFix, PlanCheck } from '../../../../../src/sim/plan.ts';
-import { type SaturnVRecord, saturnVDrag, siiMatchTaken } from '../../vehicles/saturn-v-record.ts';
+import { type SaturnVRecord, saturnVDrag, siiMatchTaken, saturnCheck as check, saturnFix as fix } from '../../vehicles/saturn-v-record.ts';
 
 const IN = 0.0254;
 const LB = 0.45359237;
@@ -74,36 +73,6 @@ const CSM = SPACECRAFT - LM - LES - SLA_PANELS - SLA_KEPT;
  * after the outboard cutoff, and some 22 ft at 10 per cent J-2 thrust, 4.35 s after it. Its mean rate, m/s.
  */
 const SEPARATION_RATE = (22 * FT) / (4.35 - 1.6);
-
-const fix = (
-  source: string,
-  at: number,
-  latitude: number,
-  longitude: number,
-  altitude: number,
-  speed: number,
-  climb: number,
-  heading: number,
-): OrbitFix => ({
-  at: doc(at, source),
-  latitude: doc(latitude, source),
-  longitude: doc(longitude, source),
-  altitude: doc(altitude * 1000, source),
-  speed: doc(speed, source),
-  climb: doc(climb, source),
-  heading: doc(heading, source),
-});
-
-const check = (id: string, label: string, value: number, unit: string, tolerance: number, source: string): PlanCheck => ({
-  id,
-  label,
-  value,
-  unit,
-  tolerance,
-  of: 'ascent',
-  confidence: 'documented',
-  source,
-});
 
 const CUTOFFS = `${EVAL}, Table 4-2, actual`;
 const SEPARATIONS = `${EVAL}, Table 4-3, actual`;

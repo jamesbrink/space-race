@@ -34,8 +34,26 @@ export const NOTHING: Picked = { node: null, model: null };
 export const skinless = (o: THREE.Object3D): boolean => ((o as THREE.Mesh).material as THREE.Material | undefined)?.visible === false;
 
 /** The nearest object at or above `o` that the model names (a `label`, or a vehicle's `vehicle`). */
-export function thingOf(o: THREE.Object3D): Thing | undefined {
+export function thingOf(o: THREE.Object3D, point?: THREE.Vector3): Thing | undefined {
   for (let at: THREE.Object3D | null = o; at; at = at.parent) {
+    const boxes = at.userData.proxyBoxes as { box: THREE.Box3; object: THREE.Object3D }[] | undefined;
+    if (boxes && point) {
+      const local = at.worldToLocal(point.clone());
+      let best: THREE.Object3D | null = null;
+      let bestDist = Number.POSITIVE_INFINITY;
+      for (const b of boxes) {
+        if (b.box.containsPoint(local)) {
+          best = b.object;
+          break;
+        }
+        const d = b.box.distanceToPoint(local);
+        if (d < bestDist) {
+          bestDist = d;
+          best = b.object;
+        }
+      }
+      if (best) return thingOf(best);
+    }
     const label = (at.userData.label ?? at.userData.vehicle) as unknown;
     if (typeof label === 'string' && label) {
       const about = at.userData.about;
@@ -162,7 +180,7 @@ export class Picker {
       if (normal.dot(this.raycaster.ray.direction) > 0) normal.negate(); // toward the viewer, whichever side was hit
       return { node: null, model: null, pane: { point: this.paneCentre(mesh, hit.point), normal } };
     }
-    const thing = hit ? (thingOf(hit.object) ?? this.h.thingAt(hit.point) ?? undefined) : undefined;
+    const thing = hit ? (thingOf(hit.object, hit.point) ?? this.h.thingAt(hit.point) ?? undefined) : undefined;
     for (let o: THREE.Object3D | null = hit?.object ?? null; o; o = o.parent)
       if (this.h.parts().has(o.name)) return { node: o.name, model: null, ...(thing ? { thing } : {}) };
     return { node: null, model: null };
@@ -176,7 +194,7 @@ export class Picker {
     if (!o) return null;
     // A thing the model has named for people (a custom property `label`, or `vehicle` on a car)
     // is that thing, however deep it sits: one car in a car park, not the car park.
-    const thing = thingOf(object);
+    const thing = thingOf(object, point);
     if (thing && thing.object !== this.h.surroundings() && !contains(thing.object, this.h.surroundings()))
       return {
         name: thing.object.name,

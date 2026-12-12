@@ -1,3 +1,4 @@
+import { assumed, derived, estimated } from '../../../../src/measure.ts';
 import type { ModelDef, Part, SiteDef } from '../../../../src/types.ts';
 import { TYURATAM } from './place.ts';
 import { launchSystemFalls } from './site-1.parts.ts';
@@ -7,25 +8,21 @@ const map = 'OpenStreetMap way 392622243, outline of Pad 31/6. The rocket axis i
 export const SITE31: SiteDef = {
   name: 'Tyuratam (Baikonur), Site 31',
   place: TYURATAM,
-  latitude: { value: 45.99605, confidence: 'estimated', source: map },
-  longitude: { value: 63.56422, confidence: 'estimated', source: map },
-  bearingX: {
-    value: 310.5,
-    confidence: 'derived',
-    source:
-      'Bearing of the final straight rail approach, OpenStreetMap way 392622252, rounded to 0.1 degree. The historical alignment is assumed.',
-  },
-  height: {
-    value: 78,
-    confidence: 'estimated',
-    source: 'Site 1’s estimated ellipsoidal deck height, used as a regional approximation. Site 31 has no surveyed height here.',
-  },
-  seaLevel: { value: -34, confidence: 'assumed', source: 'EGM96 at nearby Site 1, rounded to the nearest metre.' },
-  grade: {
-    value: -0.12,
-    confidence: 'estimated',
-    source: 'The rail approach meets the deck at grade. The model lays the soil twelve centimetres below the nominal slab surface.',
-  },
+  latitude: estimated(45.99605, map),
+  longitude: estimated(63.56422, map),
+  bearingX: derived(
+    310.5,
+    'Bearing of the final straight rail approach, OpenStreetMap way 392622252, rounded to 0.1 degree. The historical alignment is assumed.',
+  ),
+  height: estimated(
+    78,
+    'Site 1’s estimated ellipsoidal deck height, used as a regional approximation. Site 31 has no surveyed height here.',
+  ),
+  seaLevel: assumed(-34, 'EGM96 at nearby Site 1, rounded to the nearest metre.'),
+  grade: estimated(
+    -0.12,
+    'The rail approach meets the deck at grade. The model lays the soil twelve centimetres below the nominal slab surface.',
+  ),
   zone: { name: 'MSK', utcOffset: 3 },
 };
 

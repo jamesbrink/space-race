@@ -1,3 +1,4 @@
+import { derived, estimated } from '../../../../../src/measure.ts';
 import { ALOFT, HOURS } from './aloft.ts';
 import type { DayWeather } from '../../../../../src/types.ts';
 
@@ -20,27 +21,20 @@ export const WEATHER: DayWeather = {
     source: `${KAZALY} and ${ZHOSALY}, 06:00 and 09:00 UTC; ${SHIELI}`,
   },
   wind: {
-    from: {
-      value: 75,
-      confidence: 'derived',
-      source: `between the stations either side of the range: Kazaly 070° at 06:00 and 09:00 UTC (${KAZALY}); Zhosaly 090° at 06:00 and 070° at 09:00 (${ZHOSALY}); Shieli 070° at both (${SHIELI}). At the site it is not measured`,
-    },
-    speed: {
-      value: 6,
-      confidence: 'derived',
-      source: `between the stations either side of the range at 08:00 UTC, straight between their reports: Kazaly 3.1 m/s at 06:00 and 5.1 at 09:00 (about 4.4), Zhosaly 7.2 and 8.7 (about 8.2); Shieli 8.2 at both`,
-    },
+    from: derived(
+      75,
+      `between the stations either side of the range: Kazaly 070° at 06:00 and 09:00 UTC (${KAZALY}); Zhosaly 090° at 06:00 and 070° at 09:00 (${ZHOSALY}); Shieli 070° at both (${SHIELI}). At the site it is not measured`,
+    ),
+    speed: derived(
+      6,
+      `between the stations either side of the range at 08:00 UTC, straight between their reports: Kazaly 3.1 m/s at 06:00 and 5.1 at 09:00 (about 4.4), Zhosaly 7.2 and 8.7 (about 8.2); Shieli 8.2 at both`,
+    ),
   },
-  visibility: {
-    value: 50_000,
-    confidence: 'estimated',
-    source: `50 km at Zhosaly at 06:00 and 09:00 UTC and at Shieli at 09:00 (${ISD}), the furthest any reports that day; Kazaly reports its own furthest mark, 20 km. Past 50 km not known`,
-  },
-  haze: {
-    value: 1500,
-    confidence: 'estimated',
-    source: 'not recorded: the dry air of the steppe, taken as Vostok 1’s, 2’s and 3’s, to thin over 1.5 km',
-  },
+  visibility: estimated(
+    50_000,
+    `50 km at Zhosaly at 06:00 and 09:00 UTC and at Shieli at 09:00 (${ISD}), the furthest any reports that day; Kazaly reports its own furthest mark, 20 km. Past 50 km not known`,
+  ),
+  haze: estimated(1500, 'not recorded: the dry air of the steppe, taken as Vostok 1’s, 2’s and 3’s, to thin over 1.5 km'),
   // the air over the pad and the surface's hours round liftoff: ERA5's (aloft.ts, tools/era5-aloft.mjs); a sounding of the
   // record's, when one is read, goes here in their place
   aloft: ALOFT,

@@ -1,13 +1,16 @@
 import './title.css';
 import { type Browse, browseOf, exhibit, lacks, listed, PLACE_NAME, PLACES, type Place, programmeName } from '../app/address.ts';
-import { toggleFullscreen } from './fullscreen.ts';
-import { emblem, flag, icon } from './icons.ts';
-import { logo } from './logo.ts';
+import type { FlightSummary } from '../app/catalog.ts';
+import { runs } from '../app/runs.ts';
 import type { Flight } from '../types.ts';
 import { esc } from '../util/dom.ts';
 import { doesOf, is, kbd, which } from '../util/keys.ts';
-import { runs } from '../app/runs.ts';
 import { missionTime } from '../world/clock.ts';
+import { toggleFullscreen } from './fullscreen.ts';
+import { emblem, flag, icon } from './icons.ts';
+import { logo } from './logo.ts';
+
+type TitleFlight = Flight | FlightSummary;
 
 const date = (iso: string) =>
   new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -16,7 +19,7 @@ const date = (iso: string) =>
  * Which of its three places a flight has, as their icons: lit for each it has, dimmed for one it has not yet (address.ts
  * `lacks`, in the words the ways between the places say when pointed at). Said in words as well, for whoever cannot see them.
  */
-const placesOf = (f: Flight): string => {
+const placesOf = (f: TitleFlight): string => {
   const has = PLACES.filter((p) => !lacks(f, p));
   const says = `Built here: ${has.map((p) => PLACE_NAME[p].toLowerCase()).join(', ')}`;
   const told = PLACES.map((p) => lacks(f, p) ?? `${PLACE_NAME[p]}: built`).join('\n');
@@ -33,21 +36,21 @@ const placesOf = (f: Flight): string => {
  */
 export class Title {
   private readonly root: HTMLElement;
-  private readonly flown: Flight[];
+  private readonly flown: TitleFlight[];
 
   /** What the list is narrowed to, and who is told when that is changed (the page: the address says it). */
   private at: Browse = { nation: null, programme: null };
 
   constructor(
     parent: HTMLElement,
-    flights: Flight[],
+    flights: readonly TitleFlight[],
     enter: (flightId: string, place: Place) => void,
     lineup?: () => void,
     browse?: { at: Browse; to: (to: Browse) => void },
   ) {
-    const built = flights.filter((f) => exhibit(f)).length;
+    const built = flights.filter((f) => ('hasExhibit' in f ? f.hasExhibit : Boolean(exhibit(f)))).length;
     const all = listed(flights);
-    this.flown = all.filter((f): f is Flight => 'callsign' in f);
+    this.flown = all.filter((f): f is TitleFlight => 'callsign' in f);
     // the nations and their programmes, each in the order its first flight flew (the nations' buttons put the USA first); a programme by its short name
     const nations = new Map<string, { name: string; programmes: Map<string, string>; n: number }>();
     for (const f of all) {

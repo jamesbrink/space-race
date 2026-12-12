@@ -20,23 +20,18 @@
 import { assumed, derived, doc, estimated } from '../../../../../src/measure.ts';
 import { targetFix } from '../../vehicles/gemini-targets.ts';
 import { CHRONOLOGY, GLV_NOZZLES, GVIII, SEDR } from '../../vehicles/gemini-titan.ts';
-import type { GeminiTitanRecord } from '../../vehicles/gemini-titan-plan.ts';
+import {
+  GEMINI_BODY,
+  GEMINI_REFS,
+  GEMINI_UNITS,
+  geminiGet as T,
+  geminiStation as STATION,
+  geminiZ as Z,
+  type GeminiTitanRecord,
+} from '../../vehicles/gemini-titan-plan.ts';
 
-const IN = 0.0254;
-const FT = 0.3048;
-const LB = 0.45359237;
-const LBF = 4.4482216;
-const NMI = 1852;
-
-/** Seconds from liftoff of a ground elapsed time, hours, minutes and seconds. */
-const T = (h: number, m: number, s: number): number => h * 3600 + m * 60 + s;
-
-const SP121 = 'Gemini Midprogram Conference (NASA SP-121, 1966)';
-const SP138 = 'Gemini Summary Conference (NASA SP-138, 1967)';
-const GI = 'Gemini Program Mission Report GT-1 (NTRS 19670095753)';
-const CR1106 = 'Project Gemini: A Technical Summary (Malik and Souris, NASA CR-1106, 1968)';
-const KING_HELE =
-  '“a value of 2.2 is recommended for perigee heights of 150-400 km”, on the cross-section square to the motion (King-Hele, The Prediction of Satellite Lifetimes, RAE TR 87030, 1987, §9.1, after Cook 1965): a satellite’s, as Vostok’s and Mercury’s (vostok-3ka.ts SHIP_RAREFIED). Nothing published for Gemini';
+const { IN, FT, LB, LBF, NMI } = GEMINI_UNITS;
+const { SP121, SP138, GI, CR1106, KING_HELE } = GEMINI_REFS;
 
 /**
  * GATV-5003 at its insertion, as the report's tracking had it (Table 4.3-V, the preliminary vector: its height over the
@@ -55,22 +50,7 @@ export const INSERTION = targetFix(
   95.13,
 );
 
-const SECTION_DRIFT = estimated(
-  0.5,
-  'scene approximation for the two adapter sections once released; the separation speeds were not found',
-);
-/** The launch vehicle's stations above the first stage engines' exit, m: station 1348.103 is the exit (titan-ii-glv.md). */
-const STATION = (s: number) => (1348.103 - s) * IN;
-/** The spacecraft's Z stations above the same exit: Z13.44, the adapter's foot, sits on station 276.825 (gemini-titan.ts `BASE`). */
-const Z = (z: number) => (1071.278 + z - 13.44) * IN;
-const NOSE_CAP = {
-  from: derived(Z(233.97), `${SEDR}, Figure 2-3: base of the 5.31 in cap`),
-  to: derived(Z(239.28), `${SEDR}, Figure 2-3: nose tip`),
-};
-const SCANNER_COVER = {
-  from: estimated(Z(166.5), 'aft end of the cover in NASA S65-21090, as modelled in gemini_spacecraft.py'),
-  to: estimated(Z(190.5), 'forward end of the cover in the same photograph'),
-};
+const { SECTION_DRIFT, NOSE_CAP, SCANNER_COVER } = GEMINI_BODY;
 
 // GLV-8's weights with spacecraft 8 aboard (the mission report, 3.3, "obtained from the GLV contractor", read on the page):
 // at liftoff, at the first stage's burnout, at the second stage's start of steady burning, at its cutoff; and spacecraft 8.
@@ -143,18 +123,7 @@ const LANDING = T(10, 41, 26);
  */
 const INTERCEPT = CORRECTION_2 + (33.6 * (CORRECTION_2 - CORRECTION_1)) / (81.8 - 33.6);
 
-/** The type's thrusters, lb; the heat shield's 90 in disc and the adapter's 120 in base, m². */
-const AFT_LBF = 95;
-const FORWARD_LBF = 79;
-const SHIELD = Math.PI * (45 * IN) ** 2;
-const BASE_DISC = Math.PI * (60 * IN) ** 2;
-/**
- * The orbit configuration's whole outside, in²: the adapter a frustum from its 120 in foot to the 90 in heat shield over
- * the 90 in from Z13.44 to Z103.44, the re-entry module one from 90 in to about 30 in over the 129 in on to the nose, and
- * the two ends (SEDR 300, Figure 2-3, the second frustum's top by judgement).
- */
-const frustum = (r1: number, r2: number, h: number) => Math.PI * (r1 + r2) * Math.hypot(h, r1 - r2);
-const OUTSIDE = frustum(60, 45, 90) + frustum(45, 15, 129) + Math.PI * 60 ** 2 + Math.PI * 15 ** 2;
+const { AFT_LBF, FORWARD_LBF, SHIELD, BASE_DISC, OUTSIDE } = GEMINI_BODY;
 
 /** The retrofire's push as the crew read it from the computer (Table 5.1.8-V): back along the motion and down, ft/s. */
 const RETRO_AFT = 292.5;

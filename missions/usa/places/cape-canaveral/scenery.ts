@@ -300,13 +300,20 @@ export function shoresAt(compass: Compass): Shores {
 }
 /** How far east a shore is at a given northing: the same reading of the line as the shader's. */
 export function shoreAt(shore: [number, number][], north: number): number {
-  let x = shore[0]![1];
-  for (let i = 0; i < shore.length - 1; i++) {
-    const [n0, x0] = shore[i]!,
-      [n1, x1] = shore[i + 1]!;
-    if (north >= n0) x = x0 + (x1 - x0) * Math.min(1, (north - n0) / (n1 - n0));
+  const n = shore.length;
+  if (north < shore[0]![0]) return shore[0]![1];
+  const last = shore[n - 1]!;
+  if (north >= last[0]) return last[1];
+  let lo = 0;
+  let hi = n - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (shore[mid]![0] <= north) lo = mid;
+    else hi = mid;
   }
-  return x;
+  const [n0, x0] = shore[lo]!;
+  const [n1, x1] = shore[lo + 1]!;
+  return x0 + (x1 - x0) * Math.min(1, (north - n0) / (n1 - n0));
 }
 
 const FT = 0.3048;

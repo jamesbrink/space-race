@@ -36,6 +36,8 @@ export interface ShadowsHost {
   redraw(): void;
   /** Hardware has moved: its shadows are drawn again in the same frame. */
   oweShadows(): void;
+  /** The flying craft or its fine shadow target moved: only the fine map needs redrawing, not the static complex's far/sky maps. */
+  oweNearShadows(): void;
   /** What stands at the place, for the far map (every model where it stands, not one in flight, and the place round them). */
   cover(): THREE.Box3 | null;
   /** The section's model as it stands and fully taken apart, together; null with none. */
@@ -100,7 +102,7 @@ export class Shadows {
     this.shadowCache.figure = walking;
     if (walking) this.walkEnded = 0;
     else if (this.walkEnded && performance.now() - this.walkEnded > (tier().lighter ? 2_000 : 30_000)) this.freeWalkShadows();
-    this.far.before(walking, frozen);
+    this.far.before(walking, frozen, this.h.camera.position);
   }
 
   /** While a rig that is about the vehicle is in charge, the Sun's shadow map goes with the vehicle, so it shades itself all the way up. */
@@ -117,7 +119,7 @@ export class Shadows {
     if (this.sunBack.distanceToSquared(back) > 1e-12 * back.lengthSq()) this.sunBack.copy(back);
     target.copy(to);
     this.sun.position.copy(to).add(this.sunBack);
-    this.h.oweShadows();
+    this.h.oweNearShadows();
   }
 
   /**

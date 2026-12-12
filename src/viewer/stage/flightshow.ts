@@ -146,6 +146,7 @@ export interface FlightShowHost {
   redraw(): void;
   /** Hardware has moved: its shadows are drawn again in the same frame. */
   oweShadows(): void;
+  oweNearShadows(): void;
   /** The view has been sent to follow something the vehicle let go (its name), or is back with the vehicle (null). */
   onFollow(name: string | null): void;
   /** What came to the spacecraft where it came down (recovery.ts), loaded with the flight. */
@@ -219,6 +220,8 @@ export class FlightShow {
     shrank: false,
     /** Whether its shadow could fall inside the shadow map when last put somewhere. */
     shadowed: false,
+    /** Whether it was within the far/sky shadow map's reach on the last flying frame. */
+    farShadowed: false,
     hidden: [] as THREE.Object3D[],
     by: new THREE.Vector3(),
   };
@@ -606,9 +609,13 @@ export class FlightShow {
     // a rocket long gone from a map fitted to the pad casts nothing there
     const box = this.h.sun.shadow.camera;
     const within = !ABOUT_PLACE.has(this.h.cam.rig) || g.position.distanceTo(this.h.sun.target.position) < 2 * box.right + 60;
-    if (within || this.lifted.shadowed || changed || this.lifted.shrank) this.h.oweShadows();
+    const [px, py, pz] = def.position ?? [0, 0, 0];
+    const nearPad = Math.hypot(g.position.x - px, g.position.y - py, g.position.z - pz) < 350;
+    if (changed || (flying && nearPad) || this.lifted.farShadowed) this.h.oweShadows();
+    else if (within || this.lifted.shadowed || this.lifted.shrank) this.h.oweNearShadows();
     this.lifted.shrank = false;
     this.lifted.shadowed = within;
+    this.lifted.farShadowed = flying && nearPad;
   }
 
   /** Who is in the sea (swimmer.ts), made the first time he is wanted; and the nodes of him in the cabin, not drawn once he is out. */

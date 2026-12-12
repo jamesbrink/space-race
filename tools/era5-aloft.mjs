@@ -27,10 +27,6 @@ const cache = at >= 0 ? args[at + 1] : join(homedir(), '.cache/space-race/era5')
 const asked = args.filter((a, i) => !a.startsWith('--') && (at < 0 || i !== at + 1));
 mkdirSync(cache, { recursive: true });
 const G = 9.80665;
-const SOURCE =
-  'ECMWF ERA5 hourly data on pressure levels and single levels (Hersbach et al. 2020, doi:10.24381/cds.bd0915c6 and ' +
-  'doi:10.24381/cds.adbb2d47), from the ARCO-ERA5 copy (Carver and Merose 2023), between the four quarter-degree cells round ' +
-  'the pad (tools/era5-aloft.mjs); contains modified Copernicus Climate Change Service information';
 
 const flights = globSync('missions/*/*/flights/*/weather.ts', { cwd: root })
   .map((w) => dirname(w))
@@ -70,6 +66,8 @@ for (const dir of flights) {
   }
   const back = relative(join(root, dir), join(root, 'src/world/aloft.ts')).replaceAll('\\', '/');
   const file = join(root, dir, 'aloft.ts');
+  const col = [...rows[0], ...rows.slice(1).flatMap((r) => r.slice(1))];
+  const flatHours = hours.flatMap((h) => h.slice(1));
   writeFileSync(
     file,
     `/**
@@ -80,18 +78,15 @@ for (const dir of flights) {
  * (m/s), the ground's first; of the hours: the hour, the wind east and north at 10 m, the temperature at 2 m, the
  * pressure at the ground (Pa).
  */
-import { aloftFrom, hoursFrom } from '${back}';
+import { era5Aloft } from '${back}';
 
-const SOURCE = ${JSON.stringify(SOURCE)};
-
-export const ALOFT = aloftFrom(
-  { where: ${JSON.stringify(`ERA5 over ${flight.site.name} (${lat.toFixed(3)}, ${lon.toFixed(3)})`)}, at: '${when}', source: SOURCE },
-  ${JSON.stringify(rows)},
-  'derived',
-  SOURCE,
+export const { ALOFT, HOURS } = era5Aloft(
+  ${JSON.stringify(`ERA5 over ${flight.site.name} (${lat.toFixed(3)}, ${lon.toFixed(3)})`)},
+  '${when}',
+  ${JSON.stringify(col)},
+  '${hours[0][0]}',
+  ${JSON.stringify(flatHours)},
 );
-
-export const HOURS = hoursFrom(${JSON.stringify(hours)}, 'derived', SOURCE);
 `,
   );
   execFileSync(join(root, 'node_modules/.bin/biome'), ['format', '--write', file], { stdio: 'ignore' });

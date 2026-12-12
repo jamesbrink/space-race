@@ -11,7 +11,7 @@
  * the lunar module's extraction, the S-IVB's slingshot and everything at the Moon are not flown, but where the flight's
  * record is a lunar one (apollo-lunar-record.ts `ApolloLunarRecord`), which goes on from the injection to the splashdown.
  */
-import { assumed, derived, type Measure } from '../../../../src/measure.ts';
+import { assumed, derived, doc, type Measure } from '../../../../src/measure.ts';
 import type { Guidance } from '../../../../src/sim/orbital.ts';
 import type { AbortMode, Craft, DragDef, OrbitFix, PlanCheck, PlanRecord } from '../../../../src/sim/plan.ts';
 
@@ -275,3 +275,35 @@ export interface SaturnVRecord {
   coastFixes: OrbitFix[];
   aborts: AbortMode[];
 }
+
+/** A documented tracking vector along a Saturn V coast (altitude given in km, stored in m). */
+export const saturnFix = (
+  source: string,
+  at: number,
+  latitude: number,
+  longitude: number,
+  altitude: number,
+  speed: number,
+  climb: number,
+  heading: number,
+): OrbitFix => ({
+  at: doc(at, source),
+  latitude: doc(latitude, source),
+  longitude: doc(longitude, source),
+  altitude: doc(altitude * 1000, source),
+  speed: doc(speed, source),
+  climb: doc(climb, source),
+  heading: doc(heading, source),
+});
+
+/** A documented Saturn V ascent check. */
+export const saturnCheck = (id: string, label: string, value: number, unit: string, tolerance: number, source: string): PlanCheck => ({
+  id,
+  label,
+  value,
+  unit,
+  tolerance,
+  of: 'ascent',
+  confidence: 'documented',
+  source,
+});

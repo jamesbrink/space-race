@@ -11,42 +11,24 @@
  */
 import { assumed, derived, doc, estimated } from '../../../../../src/measure.ts';
 import { GLV_NOZZLES } from '../../vehicles/gemini-titan.ts';
-import type { GeminiTitanRecord } from '../../vehicles/gemini-titan-plan.ts';
+import {
+  GEMINI_BODY,
+  GEMINI_REFS,
+  GEMINI_UNITS,
+  geminiGet as T,
+  geminiStation as STATION,
+  geminiZ as Z,
+  type GeminiTitanRecord,
+} from '../../vehicles/gemini-titan-plan.ts';
 
-const IN = 0.0254;
-const FT = 0.3048;
-const LB = 0.45359237;
-const LBF = 4.4482216;
-const NMI = 1852;
-
-/** Seconds from liftoff of a ground elapsed time, hours, minutes and seconds. */
-const T = (h: number, m: number, s: number): number => h * 3600 + m * 60 + s;
+const { IN, FT, LB, LBF, NMI } = GEMINI_UNITS;
+const { SP121, GI, CR1106, KING_HELE } = GEMINI_REFS;
 
 const GV = 'Gemini Program Mission Report, Gemini V (MSC-G-R-65-4, October 1965)';
-const SP121 = 'Gemini Midprogram Conference (NASA SP-121, 1966)';
-const GI = 'Gemini Program Mission Report GT-1 (NTRS 19670095753)';
-const CR1106 = 'Project Gemini: A Technical Summary (Malik and Souris, NASA CR-1106, 1968)';
 const SEDR = 'Project Gemini Familiarization Manual, SEDR 300 vol. 1 (McDonnell, 30 September 1965)';
 const SEDR2 = 'Project Gemini Familiarization Manual, SEDR 300 vol. 2, Section VIII (McDonnell)';
-const KING_HELE =
-  '“a value of 2.2 is recommended for perigee heights of 150-400 km”, on the cross-section square to the motion (King-Hele, The Prediction of Satellite Lifetimes, RAE TR 87030, 1987, §9.1, after Cook 1965): a satellite’s, as Vostok’s and Mercury’s (vostok-3ka.ts SHIP_RAREFIED). Nothing published for Gemini';
 
-const SECTION_DRIFT = estimated(
-  0.5,
-  'scene approximation for the two adapter sections once released; the separation speeds were not found',
-);
-/** The launch vehicle's stations above the first stage engines' exit, m: station 1348.103 is the exit (titan-ii-glv.md). */
-const STATION = (s: number) => (1348.103 - s) * IN;
-/** The spacecraft's Z stations above the same exit: Z13.44, the adapter's foot, sits on station 276.825 (gemini-titan.ts `BASE`). */
-const Z = (z: number) => (1071.278 + z - 13.44) * IN;
-const NOSE_CAP = {
-  from: derived(Z(233.97), `${SEDR}, Figure 2-3: base of the 5.31 in cap`),
-  to: derived(Z(239.28), `${SEDR}, Figure 2-3: nose tip`),
-};
-const SCANNER_COVER = {
-  from: estimated(Z(166.5), 'aft end of the cover in NASA S65-21090, as modelled in gemini_spacecraft.py'),
-  to: estimated(Z(190.5), 'forward end of the cover in the same photograph'),
-};
+const { SECTION_DRIFT, NOSE_CAP, SCANNER_COVER } = GEMINI_BODY;
 /** The pod: its transponder's middle at Z50, its cover's disc at Z33.1, and the case 10 in along the ship (gemini_spacecraft.py `POD_AT`, `POD_COVER_Z`). */
 const POD = {
   from: estimated(

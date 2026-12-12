@@ -131,3 +131,43 @@ export function windOf(east: number, north: number, confidence: Confidence, sour
   const from = (((Math.atan2(-east, -north) / DEG) % 360) + 360) % 360;
   return { from: { value: from, confidence, source }, speed: { value: Math.hypot(east, north), confidence, source } };
 }
+
+/** Shared ERA5 provenance string for generated flight atmospheric columns (tools/era5-aloft.mjs). */
+export const ERA5_SOURCE =
+  'ECMWF ERA5 hourly data on pressure levels and single levels (Hersbach et al. 2020, doi:10.24381/cds.bd0915c6 and doi:10.24381/cds.adbb2d47), from the ARCO-ERA5 copy (Carver and Merose 2023), between the four quarter-degree cells round the pad (tools/era5-aloft.mjs); contains modified Copernicus Climate Change Service information';
+
+/** Standard 37 ERA5 pressure levels (hPa) in file order. */
+const ERA5_HPA = [
+  1, 2, 3, 5, 7, 10, 20, 30, 50, 70, 100, 125, 150, 175, 200, 225, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 775, 800, 825,
+  850, 875, 900, 925, 950, 975, 1000,
+] as const;
+
+/**
+ * Unpack a compact ERA5 flight column and hourly surface series (produced by tools/era5-aloft.mjs):
+ * `col` starts with the ground row `[hPa, h, T, u, v]` followed by 37 standard ERA5 level quadruples `[h, T, u, v]`;
+ * `hours` holds hourly quadruples `[u, v, T, Pa]` starting at `hoursStart` (ISO 8601, stepping 1 h).
+ */
+export function era5Aloft(
+  where: string,
+  at: string,
+  col: readonly number[],
+  hoursStart: string,
+  hours: readonly number[],
+  source = ERA5_SOURCE,
+): { ALOFT: Aloft; HOURS: WeatherHour[] } {
+  const rows: [number, number, number, number, number][] = [[col[0]!, col[1]!, col[2]!, col[3]!, col[4]!]];
+  for (let i = 0; 5 + i * 4 < col.length; i++) {
+    const o = 5 + i * 4;
+    rows.push([ERA5_HPA[i]!, col[o]!, col[o + 1]!, col[o + 2]!, col[o + 3]!]);
+  }
+  const t0 = Date.parse(hoursStart);
+  const hourRows: [string, number, number, number, number][] = [];
+  for (let i = 0; i < hours.length; i += 4) {
+    const iso = new Date(t0 + (i / 4) * 3_600_000).toISOString().replace('.000Z', 'Z');
+    hourRows.push([iso, hours[i]!, hours[i + 1]!, hours[i + 2]!, hours[i + 3]!]);
+  }
+  return {
+    ALOFT: aloftFrom({ where, at, source }, rows, 'derived', source),
+    HOURS: hoursFrom(hourRows, 'derived', source),
+  };
+}

@@ -15,46 +15,27 @@
  */
 import { assumed, derived, doc, estimated } from '../../../../../src/measure.ts';
 import { CHRONOLOGY, GLV_NOZZLES, GVII, SEDR, TITANS } from '../../vehicles/gemini-titan.ts';
-import type { GeminiTitanRecord } from '../../vehicles/gemini-titan-plan.ts';
+import {
+  GEMINI_BODY,
+  GEMINI_REFS,
+  GEMINI_UNITS,
+  geminiGet as T,
+  geminiStation as STATION,
+  geminiZ as Z,
+  type GeminiTitanRecord,
+} from '../../vehicles/gemini-titan-plan.ts';
 
-const IN = 0.0254;
-const FT = 0.3048;
-const LB = 0.45359237;
-const LBF = 4.4482216;
-const NMI = 1852;
-
-/** Seconds from liftoff of a ground elapsed time, hours, minutes and seconds. */
-const T = (h: number, m: number, s: number): number => h * 3600 + m * 60 + s;
+const { IN, FT, LB, LBF, NMI } = GEMINI_UNITS;
+const { SP121, SP138, GI, CR1106, KING_HELE } = GEMINI_REFS;
 
 const GLV6 =
   'Launch Vehicle No. 6 Flight Evaluation, supplemental report 2 to MSC-G-R-65-5 and MSC-G-R-66-2 (Martin, ER 13227-6, February 1966)';
 const IGS6 =
   'Gemini 6 Inertial Guidance System Evaluation and Trajectory Reconstruction, supplemental report 4 to MSC-G-R-66-2 (TRW, June 1966)';
 const IBM6 = 'GT-6 Rendezvous and Catch-Up Post Flight Report, in supplemental report 5 to MSC-G-R-66-2 (IBM, March 1966)';
-const SP121 = 'Gemini Midprogram Conference (NASA SP-121, 1966)';
 const PLANNING = `Lineberry, "Gemini VI-A Rendezvous Mission Planning" (${SP121}, paper 28, pp. 277 to 281)`;
-const SP138 = 'Gemini Summary Conference (NASA SP-138, 1967)';
-const GI = 'Gemini Program Mission Report GT-1 (NTRS 19670095753)';
-const CR1106 = 'Project Gemini: A Technical Summary (Malik and Souris, NASA CR-1106, 1968)';
-const KING_HELE =
-  '“a value of 2.2 is recommended for perigee heights of 150-400 km”, on the cross-section square to the motion (King-Hele, The Prediction of Satellite Lifetimes, RAE TR 87030, 1987, §9.1, after Cook 1965): a satellite’s, as Vostok’s and Mercury’s (vostok-3ka.ts SHIP_RAREFIED). Nothing published for Gemini';
 
-const SECTION_DRIFT = estimated(
-  0.5,
-  'scene approximation for the two adapter sections once released; the separation speeds were not found',
-);
-/** The launch vehicle's stations above the first stage engines' exit, m: station 1348.103 is the exit (titan-ii-glv.md). */
-const STATION = (s: number) => (1348.103 - s) * IN;
-/** The spacecraft's Z stations above the same exit: Z13.44, the adapter's foot, sits on station 276.825 (gemini-titan.ts `BASE`). */
-const Z = (z: number) => (1071.278 + z - 13.44) * IN;
-const NOSE_CAP = {
-  from: derived(Z(233.97), `${SEDR}, Figure 2-3: base of the 5.31 in cap`),
-  to: derived(Z(239.28), `${SEDR}, Figure 2-3: nose tip`),
-};
-const SCANNER_COVER = {
-  from: estimated(Z(166.5), 'aft end of the cover in NASA S65-21090, as modelled in gemini_spacecraft.py'),
-  to: estimated(Z(190.5), 'forward end of the cover in the same photograph'),
-};
+const { SECTION_DRIFT, NOSE_CAP, SCANNER_COVER } = GEMINI_BODY;
 
 // GLV-6's weights with spacecraft 6 aboard, from its own evaluation (Table II-10, "GT-6 Weight Summary", read in its text
 // layer and checked against itself): at liftoff, at the first stage's cutoff, at the second stage's start ("Stage II LO"),

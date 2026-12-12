@@ -1,3 +1,4 @@
+import { doc, estimated } from '../../../../src/measure.ts';
 import type { Confidence, Measure, PlaceDef } from '../../../../src/types.ts';
 
 /**
@@ -14,27 +15,25 @@ export const CAPE_CANAVERAL: PlaceDef = {
     observed: { where: 'nowhere: the Cape’s usual fair morning', at: '', source: 'no day’s record: an estimate of the place' },
     low: {
       kind: 'cumulus',
-      cover: { value: 0.2, confidence: 'estimated', source: 'a fair morning at the Cape has scattered cumulus: two tenths taken' },
-      base: {
-        value: 720,
-        confidence: 'estimated',
-        source:
-          'the median base of the low cloud on May mornings, 1959 to 1963 (NOAA Integrated Surface Database, station 74794012868, ' +
+      cover: estimated(0.2, 'a fair morning at the Cape has scattered cumulus: two tenths taken'),
+      base: estimated(
+        720,
+        'the median base of the low cloud on May mornings, 1959 to 1963 (NOAA Integrated Surface Database, station 74794012868, ' +
           'the Skid Strip): documented for those mornings, an estimate for any other',
-      },
-      depth: { value: 650, confidence: 'estimated', source: 'as fair-weather cumulus of a morning are' },
-      size: { value: 1500, confidence: 'estimated', source: 'as fair-weather cumulus are photographed' },
+      ),
+      depth: estimated(650, 'as fair-weather cumulus of a morning are'),
+      size: estimated(1500, 'as fair-weather cumulus are photographed'),
       wind: {
-        from: { value: 90, confidence: 'estimated', source: 'the trade wind off the sea' },
-        speed: { value: 6, confidence: 'estimated', source: 'a little stronger than at the ground' },
+        from: estimated(90, 'the trade wind off the sea'),
+        speed: estimated(6, 'a little stronger than at the ground'),
       },
     },
     wind: {
-      from: { value: 90, confidence: 'estimated', source: 'the trade wind off the sea' },
-      speed: { value: 4, confidence: 'estimated', source: 'a light breeze' },
+      from: estimated(90, 'the trade wind off the sea'),
+      speed: estimated(4, 'a light breeze'),
     },
-    visibility: { value: 60_000, confidence: 'estimated', source: 'clear sea air' },
-    haze: { value: 1400, confidence: 'estimated', source: 'about twice the height of the cumulus bases' },
+    visibility: estimated(60_000, 'clear sea air'),
+    haze: estimated(1400, 'about twice the height of the cumulus bases'),
   },
 
   region: {
@@ -202,13 +201,11 @@ export const CAPE_CANAVERAL: PlaceDef = {
   // (sound/model.ts: the levels are impressions, not measured).
   quiet: { wind: 0.05, surf: 0.035, hum: 0.006, sea: 0.12 },
   // the mains its far hum is at (sound/engine.ts `humOf`)
-  mains: {
-    value: 60,
-    confidence: 'documented',
-    source:
-      'the United States’ mains, 60 Hz since Westinghouse chose it in 1890 (Wikipedia, “Utility frequency”; “Mains electricity by country”): the ' +
+  mains: doc(
+    60,
+    'the United States’ mains, 60 Hz since Westinghouse chose it in 1890 (Wikipedia, “Utility frequency”; “Mains electricity by country”): the ' +
       'Cape’s grid and its generators were American equipment at it. The hum’s level is estimated (quiet)',
-  },
+  ),
   // What a tyre runs on round the pads: the land is the Cape's sand under grass and scrub (lc-5.md, "The land"); the made
   // surfaces are known by their materials' names in the models (lc5/, complexes/), which say what each is
   tread: {

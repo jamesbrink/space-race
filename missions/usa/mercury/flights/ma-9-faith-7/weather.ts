@@ -1,4 +1,4 @@
-import { derived } from '../../../../../src/measure.ts';
+import { derived, doc, estimated } from '../../../../../src/measure.ts';
 import type { DayWeather } from '../../../../../src/types.ts';
 import { ALOFT, HOURS } from './aloft.ts';
 
@@ -48,41 +48,22 @@ export const WEATHER: DayWeather = {
   },
   high: {
     kind: 'cirrus',
-    cover: {
-      value: 0.125,
-      confidence: 'documented',
-      source: `${ISD}, 07:00 EST: one okta of cirrus (genus code 00), documented for that hour and taken for liftoff; "scattered" in all at ${HOUR}, with no layer coded`,
-    },
-    base: {
-      value: 9500,
-      confidence: 'estimated',
-      source: 'not recorded (the station codes its height as unlimited): where cirrus usually lies over Florida in May',
-    },
-    depth: {
-      value: 0.2,
-      confidence: 'estimated',
-      source: 'not recorded: thin fibres; the sky pale and hazy behind the vehicle in NASA S63-07602',
-    },
+    cover: doc(
+      0.125,
+      `${ISD}, 07:00 EST: one okta of cirrus (genus code 00), documented for that hour and taken for liftoff; "scattered" in all at ${HOUR}, with no layer coded`,
+    ),
+    base: estimated(9500, 'not recorded (the station codes its height as unlimited): where cirrus usually lies over Florida in May'),
+    depth: estimated(0.2, 'not recorded: thin fibres; the sky pale and hazy behind the vehicle in NASA S63-07602'),
   },
   wind: {
-    from: { value: 230, confidence: 'documented', source: `${ISD}, ${HOUR}: from 230 degrees; 230 at 07:00 EST, 270 at 09:00` },
-    speed: {
-      value: 3.6,
-      confidence: 'documented',
-      source: `${ISD}, ${HOUR}: 3.6 m/s (7 knots); 2.1 at 07:00 EST, 2.6 at 09:00. No gust is recorded`,
-    },
+    from: doc(230, `${ISD}, ${HOUR}: from 230 degrees; 230 at 07:00 EST, 270 at 09:00`),
+    speed: doc(3.6, `${ISD}, ${HOUR}: 3.6 m/s (7 knots); 2.1 at 07:00 EST, 2.6 at 09:00. No gust is recorded`),
   },
-  visibility: {
-    value: 12_800,
-    confidence: 'documented',
-    source: `${ISD}, ${HOUR}: 12.8 km, under the station's 16 km limit; 16 km at 07:00 and at 09:00 EST`,
-  },
-  haze: {
-    value: 1000,
-    confidence: 'estimated',
-    source:
-      'not recorded: a morning with the visibility under the station’s limit and a pale sky in the photographs of the liftoff; taken to thin over about a kilometre',
-  },
+  visibility: doc(12_800, `${ISD}, ${HOUR}: 12.8 km, under the station's 16 km limit; 16 km at 07:00 and at 09:00 EST`),
+  haze: estimated(
+    1000,
+    'not recorded: a morning with the visibility under the station’s limit and a pale sky in the photographs of the liftoff; taken to thin over about a kilometre',
+  ),
   // the air over the pad and the surface's hours round liftoff: ERA5's (aloft.ts, tools/era5-aloft.mjs)
   aloft: ALOFT,
   hours: HOURS,
