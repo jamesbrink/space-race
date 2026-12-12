@@ -7,6 +7,7 @@ import { readingFor } from '../sim/mechanism.ts';
 import type { Flight as FlightData, ModelDef } from '../types.ts';
 import { bodyOf, EARTH_SPHERE, gravityOn } from '../world/bodies.ts';
 import { loadEphemeris } from '../world/ephemeris.ts';
+import { ensureGround } from './scenery/places.ts';
 import { lunarGround, lunarSiteOf } from './lunar/ground.ts';
 import type { Clock } from '../world/clock.ts';
 import { siteFrame, type Vec3 } from '../world/frames.ts';
@@ -27,13 +28,25 @@ import { Lamps } from './lamps.ts';
 import { type Levelled, LOD_ABOVE, lodUrl, Scenery, Staged } from './lod.ts';
 import { type Look, Looks } from './look.ts';
 import { refused, sayRefused } from './lost.ts';
+import {
+  absent,
+  buildVehicleProxies,
+  mergeStaticSubtrees,
+  modelKey,
+  protectedNames,
+  recoveryProtectedNames,
+  rest,
+  setVehicleProxy,
+  shareMaterials,
+  type VehicleProxy,
+} from './merge.ts';
 import { HandWorks } from './onfoot/handworks.ts';
 import { OnFoot } from './onfoot/onfoot.ts';
 import { Solids, Walker } from './onfoot/walk.ts';
 import { compileLast, drawLast, undrawLast } from './overlay.ts';
 import { Panes } from './panes.ts';
 import { through } from './pick.ts';
-import { fitIndices, fitPictures } from './pictures.ts';
+import { fitIndices, fitPictures, sharePictures } from './pictures.ts';
 import { Recovery } from './recovery.ts';
 import { Surfaces } from './runs.ts';
 import { uShadowFade } from './shadows.ts';
@@ -114,49 +127,11 @@ export type { Thing };
 /** A click on board that was on nothing. */
 const NO_THING: CabinThing = { label: '', about: null, object: new THREE.Object3D() };
 
-/** A staged model owns its scene graph, including the pose of every joint, even when another figure wears the same GLB. */
-function modelKey(model: ModelDef, level = 0): string {
-  return `${model.id}:${lodUrl(model.url, level)}`;
-}
-
-/** Put every part of a model back where it was built. */
-function rest(object: THREE.Object3D): void {
-  object.traverse((o) => o.userData.home && o.position.copy(o.userData.home as THREE.Vector3));
-}
-
-/**
- * What a picture is, as text: its name (the image's file, as the model was built: lettering is set in the repo's own
- * font from the same words), its size, and how it is read. Two with the same are the same picture; null for one with no
- * name, which is never taken for another.
- */
-function pictureKey(t: THREE.Texture): string | null {
-  const image = t.image as { width?: number; height?: number } | null;
-  if (!t.name || !image?.width) return null;
-  return [
-    t.name,
-    image.width,
-    image.height,
-    t.colorSpace,
-    t.flipY,
-    t.wrapS,
-    t.wrapT,
-    t.channel,
-    t.offset.toArray(),
-    t.repeat.toArray(),
-    t.rotation,
-  ].join('|');
-}
-
 /**
  * The 3D half of the app: one scene holding all of a flight's models, in its setting. One of
  * them is the section being studied: its parts can be picked, cut open and taken apart. Moving
  * between sections is a flight of the camera, never a change of scene.
  */
-/** Take out of a model's scene the nodes its def says are not drawn where it stands (`ModelDef.absent`). */
-function absent(scene: THREE.Object3D, def: ModelDef): void {
-  for (const name of def.absent ?? []) scene.getObjectByName(name)?.removeFromParent();
-}
-
 export class Stage {
   /** The instant everything is shown at: the setting's sky and light follow it. Stopped, it costs nothing. */
   clock: Clock | null = null;
@@ -272,6 +247,9 @@ export class Stage {
   /** Every pane of glass, each drawn as two meshes so that three need not look its material up again twice a frame (panes.ts). */
   readonly glazing: Panes;
   private shadowsOwed = false;
+  private nearShadowsOwed = false;
+  private readonly rootProxies = new WeakMap<THREE.Object3D, VehicleProxy[]>();
+  private vehicleProxies: VehicleProxy[] = [];
   /** What is still on its way after `load` returns: coarser levels of detail, the place round the pad. */
   private arriving: Promise<unknown>[] = [];
   /** What falls on foot at the flight's place falls by, m/s^2: the body its site stands on (world/bodies.ts). */
@@ -474,6 +452,9 @@ export class Stage {
       oweShadows: () => {
         this.shadowsOwed = true;
       },
+      oweNearShadows: () => {
+        this.nearShadowsOwed = true;
+      },
       cover: () => this.shadowed(),
       section: () => this.sectionBox(),
       fitBounds: () => this.fitBounds(),
@@ -511,6 +492,9 @@ export class Stage {
       },
       oweShadows: () => {
         this.shadowsOwed = true;
+      },
+      oweNearShadows: () => {
+        this.nearShadowsOwed = true;
       },
       onFollow: (name) => this.onFollow(name),
       recovery: () => this.recovered,
@@ -689,7 +673,10 @@ export class Stage {
       redraw: () => {
         this.dirty = true;
       },
-      onWalk: (on, model) => this.onWalk(on, model),
+      onWalk: (on, model) => {
+        this.setVehicleProxies(!on);
+        this.onWalk(on, model);
+      },
       onWalkTarget: (target) => this.onWalkTarget(target),
       onWalkEyes: (through) => this.onWalkEyes(through),
       onSeat: () => this.onSeat(),
@@ -741,7 +728,7 @@ export class Stage {
     // (on the Moon: the site's ground before its setting is built, and DE440 for the Sun and the Earth over it: lunar/setting.ts)
     const lunar = lunarSiteOf(flight.site);
     const [craftScenes, scenes] = await Promise.all([
-      Promise.all(recovery.map((r) => this.fetch(r.url))),
+      Promise.all(recovery.map((r) => this.fetch(r.url, undefined, r.url, recoveryProtectedNames(r)))),
       Promise.all(
         flight.models.map((m, i) =>
           this.fetch(
@@ -754,9 +741,11 @@ export class Stage {
               onProgress?.(parts.reduce((a, p) => a + (sized ? p.fraction * p.total : p.fraction), 0) / all, parts);
             },
             modelKey(m),
+            protectedNames(flight, m),
           ),
         ),
       ),
+      flight.site ? ensureGround(flight.site.place.name) : null,
       lunar ? Promise.all([lunarGround(lunar), loadEphemeris()]) : null,
     ]);
     if (token !== this.loads) return;
@@ -774,6 +763,7 @@ export class Stage {
     this.staged = flight.models.map((def, i) => {
       rest(scenes[i]!);
       absent(scenes[i]!, def);
+      this.trackProxies(scenes[i]!);
       const staged = new Staged(scenes[i]!, def.parts, this.surfaces);
       staged.group.position.set(...(def.position ?? [0, 0, 0]));
       staged.group.rotation.y = def.rotationY ?? 0;
@@ -810,7 +800,7 @@ export class Stage {
       this.looks.add(r.group);
       for (let level = 1; level <= (this.fullDetail ? 0 : LOD_ABOVE.length); level++)
         this.awaitLevel(
-          this.fetch(lodUrl(def.url, level)).then((object) => {
+          this.fetch(lodUrl(def.url, level), undefined, lodUrl(def.url, level), recoveryProtectedNames(def)).then((object) => {
             if (!this.recovered.includes(r)) return;
             rest(object);
             r.staged.add(level, object, this.onShow);
@@ -831,12 +821,14 @@ export class Stage {
     // the coarser levels arrive behind the scenes; a model that has none simply stays as it is
     const staged = this.staged;
     flight.models.forEach((def, i) => {
+      const keep = protectedNames(flight, def);
       for (let level = 1; level <= (this.fullDetail ? 0 : LOD_ABOVE.length); level++)
         this.awaitLevel(
-          this.fetch(lodUrl(def.url, level), undefined, modelKey(def, level)).then((object) => {
+          this.fetch(lodUrl(def.url, level), undefined, modelKey(def, level), keep).then((object) => {
             if (staged !== this.staged) return;
             rest(object);
             absent(object, def);
+            this.trackProxies(object);
             staged[i]!.add(level, object, this.onShow);
             this.lamps.glow(object);
             this.renderer.shadowMap.needsUpdate = true; // (if it is the level now drawn, its shadow is another shape)
@@ -874,11 +866,13 @@ export class Stage {
     this.surroundings = null;
     this.scenery = null;
     const place = flight.surroundings;
+    const placeKeep = protectedNames(flight);
     if (place)
       this.awaitLevel(
-        this.fetch(place).then((object) => {
+        this.fetch(place, undefined, place, placeKeep, true).then((object) => {
           if (staged !== this.staged) return;
           this.surroundings = object;
+          this.trackProxies(object);
           this.shadows.far.refit();
           this.scene.add(object);
           object.updateMatrixWorld(true);
@@ -891,8 +885,9 @@ export class Stage {
           // its coarser levels, for the buildings that are far off
           for (let level = 1; level <= LOD_ABOVE.length; level++)
             this.awaitLevel(
-              this.fetch(lodUrl(place, level)).then((coarse) => {
+              this.fetch(lodUrl(place, level), undefined, lodUrl(place, level), placeKeep, true).then((coarse) => {
                 if (this.scenery !== scenery) return;
+                this.trackProxies(coarse);
                 this.scene.add(coarse);
                 scenery.add(level, coarse, this.onShow);
                 this.lamps.glow(coarse);
@@ -971,7 +966,13 @@ export class Stage {
     this.arriving.push(level.catch((error) => console.warn('A level of detail could not be loaded:', error)));
   }
 
-  private fetch(url: string, onProgress?: (fraction: number, loaded?: number, total?: number) => void, key = url): Promise<THREE.Object3D> {
+  private fetch(
+    url: string,
+    onProgress?: (fraction: number, loaded?: number, total?: number) => void,
+    key = url,
+    keep?: ReadonlySet<string>,
+    protectDepth2 = false,
+  ): Promise<THREE.Object3D> {
     let promise = this.loaded.get(key);
     if (!promise) {
       promise = this.loader
@@ -982,9 +983,9 @@ export class Stage {
           await fitPictures(gltf.scene); // (the tier's sizes, before anything is sent to the GPU: pictures.ts)
           // A superseded fetch is disposed by releaseModels. It must never register materials for its replacement.
           if (this.loaded.get(key) !== promise) return gltf.scene;
-          this.sharePictures(gltf.scene);
+          sharePictures(gltf.scene, this.pictures);
           fitIndices(gltf.scene);
-          this.dress(gltf.scene, key);
+          this.dress(gltf.scene, key, keep, protectDepth2);
           return gltf.scene;
         });
       this.loaded.set(key, promise);
@@ -1000,51 +1001,10 @@ export class Stage {
     return promise;
   }
 
-  /** What Blender's export cannot carry: shadows, anisotropy, and the wear on every surface. */
-  /** Each picture the models of the flight on show wear, by what it is (`pictureKey`): one copy for all of them. */
+  /** Each picture the models of the flight on show wear, by what it is (`pictures.ts`): one copy for all of them. */
   private pictures = new Map<string, THREE.Texture>();
 
-  /**
-   * Have every material of `object` wear the copy of a picture another model already wears, where it is the same picture:
-   * the crew's suit, the spacecraft and its cabin each carry the NASA insignia and the pilot's name, and each file its own
-   * copy (Liberty Bell 7's site held three of each on foot, 4 MiB of a phone's budget). Its own copy is let go.
-   */
-  private sharePictures(object: THREE.Object3D): void {
-    const seen = new Set<THREE.Material>();
-    const unused = new Set<THREE.Texture>();
-    const stillUsed = new Set<unknown>();
-    object.traverse((o) => {
-      const worn = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
-      for (const m of worn ? (Array.isArray(worn) ? worn : [worn]) : []) {
-        if (seen.has(m)) continue;
-        seen.add(m);
-        const slots = m as unknown as Record<string, unknown>;
-        for (const [slot, value] of Object.entries(slots)) {
-          const t = value as THREE.Texture | null;
-          if (!t?.isTexture) continue;
-          const key = pictureKey(t);
-          if (!key) {
-            stillUsed.add(t.image);
-            continue;
-          }
-          const kept = this.pictures.get(key);
-          if (!kept) this.pictures.set(key, t);
-          else if (kept !== t) {
-            slots[slot] = kept;
-            unused.add(t);
-          }
-        }
-      }
-    });
-    // Multiple materials can reference one texture, and different samplers can share an image.
-    // Closing it during traversal changes its width to zero and prevents later slots finding their key.
-    for (const t of this.pictures.values()) stillUsed.add(t.image);
-    const images = new Set([...unused].map((t) => t.image as { close?: () => void } | null));
-    for (const t of unused) t.dispose();
-    for (const image of images) if (!stillUsed.has(image)) image?.close?.();
-  }
-
-  private dress(object: THREE.Object3D, url: string): void {
+  private dress(object: THREE.Object3D, url: string, keep?: ReadonlySet<string>, protectDepth2 = false): void {
     const anisotropy = this.renderer.capabilities.getMaxAnisotropy();
     const seen = new Set<THREE.Material>();
     const clear: THREE.Mesh[] = [];
@@ -1099,6 +1059,12 @@ export class Stage {
         mesh.renderOrder = 1;
       }
     });
+    if (keep && !this.plain) {
+      shareMaterials(object);
+      mergeStaticSubtrees(object, keep, protectDepth2);
+      const built = buildVehicleProxies(object, keep, clear, this.veils);
+      if (built.length) this.rootProxies.set(object, built);
+    }
     for (const pane of clear) this.glazing.add(pane);
     this.looks.add(object);
   }
@@ -1182,7 +1148,7 @@ export class Stage {
         const back = this.shadows.sun.position.distanceTo(target); // as far up the light's line as it was fitted
         this.shadows.sun.position.copy(target).addScaledVector(s.sunDir, back);
       }
-      this.renderer.shadowMap.needsUpdate = true;
+      this.shadows.far.sunMoved();
     }
     this.dirty = true;
   }
@@ -1565,12 +1531,26 @@ export class Stage {
    * cabin, a walk, what is worked by hand, a seat, what was followed and framed). The renderer, the camera, the passes
    * and the shadow maps stay: a stage is made once and shows flight after flight (app/session.ts).
    */
+  private trackProxies(object: THREE.Object3D): void {
+    const list = this.rootProxies.get(object);
+    if (!list) return;
+    for (const entry of list) {
+      if (!this.vehicleProxies.includes(entry)) this.vehicleProxies.push(entry);
+      setVehicleProxy(entry, !this.walk.active);
+    }
+  }
+
+  private setVehicleProxies(on: boolean): void {
+    for (const entry of this.vehicleProxies) setVehicleProxy(entry, on);
+  }
+
   private forget(): void {
     if (this.walk.active) this.onFoot.exitWalk();
     if (this.cam.rig !== 'orbit') this.cam.set('orbit', true);
     this.cabin?.dispose();
     this.cabin = null;
     this.pictures.clear(); // (the next flight's models share among themselves)
+    this.vehicleProxies.length = 0;
     for (const r of this.recovered.splice(0)) {
       this.scene.remove(r.group);
       r.staged.group.removeFromParent(); // the GLTFs belong to the cache, only the lines belong to Recovery
@@ -1834,12 +1814,17 @@ export class Stage {
     const shown = globe && [globe.mesh.visible, globe.air.visible];
     if (globe) globe.mesh.visible = globe.air.visible = true; // the Earth and its air, first seen on the way up
     // (and each of those twice: a level of detail giving way to another is drawn by shaders of its own, lod.ts)
-    const passes = [
-      [1, true],
-      [0, true],
-      [1, false],
-      [0, false],
-    ] as const;
+    const activeNight = (this.setting.lamps ?? 1 - THREE.MathUtils.smoothstep(this.setting.sunIntensity, 0.25, 1.6)) > 0 ? 1 : 0;
+    const passes = (
+      this.plain
+        ? [
+            [1, true],
+            [0, true],
+            [1, false],
+            [0, false],
+          ]
+        : [[activeNight, false]]
+    ) as readonly (readonly [number, boolean])[];
     // And every picture a material carries is sent to the GPU now, whether or not what wears it is shown: a hidden
     // thing's was sent when it was first drawn, in front of whoever had just zoomed in, and held that frame. A large
     // one a frame, so none of this holds the page. Not the cabin's (its panels, 155 MiB with their mip levels, for an
@@ -1860,25 +1845,16 @@ export class Stage {
             if (!(this.renderer.properties.get(t) as { __webglTexture?: unknown }).__webglTexture) pictures.push(t);
           }
       });
+      let big = 0;
       for (const t of pictures) {
         this.renderer.initTexture(t);
         const { width, height } = t.image as { width: number; height: number };
-        if (width * height >= 1024 * 1024) await frames(1);
+        if (width * height >= 1024 * 1024 && ++big % 4 === 0) await frames(1);
       }
     }
-    // (on the lighter tier, tier.ts, every level is built but only what is in view is drawn, so only that is sent to
-    // the GPU: the rest of three levels of everything is sent when it is first drawn)
-    const drawAll = (on: boolean) => {
-      for (const o of culled) o.frustumCulled = !on;
-      if (!on) for (const s of this.staged) s.everyLevel(false);
-      if (!on) for (const s of this.sceneries) s.everyLevel(false);
-    };
+    // Hold drawing until every shader variant is compiled so no intermediate unculled shadow frames are wasted.
+    this.held = true;
     for (const [i, [night, fading]] of passes.entries()) {
-      // (nothing drawn while every level is out to be built: drawn, all of it would be sent)
-      if (!tier().warmLevels) {
-        this.held = true;
-        drawAll(true);
-      }
       for (const s of this.staged) s.everyLevel(true, fading);
       for (const s of this.sceneries) s.everyLevel(true, fading);
       this.lamps.set(night, 1);
@@ -1888,21 +1864,26 @@ export class Stage {
       const target = this.renderer.getRenderTarget();
       if (!this.plain) this.renderer.setRenderTarget(this.pipe.frameTarget);
       const built = [this.renderer.compileAsync(this.scene, this.camera)];
-      // (and the sky's, which is a scene of its own drawn into the same buffer)
-      if (!this.plain) built.push(this.renderer.compileAsync(this.setting.backdrop.scene, this.setting.backdrop.camera));
+      // (the sky and overlay shaders do not depend on night/fading: compile once on the first pass)
+      if (i === 0 && !this.plain) built.push(this.renderer.compileAsync(this.setting.backdrop.scene, this.setting.backdrop.camera));
       this.renderer.setRenderTarget(target);
-      // (and what is drawn last, over the finished frame, for the canvas it is drawn into: overlay.ts)
-      built.push(compileLast(this.renderer, this.scene, this.camera));
+      if (i === 0) built.push(compileLast(this.renderer, this.scene, this.camera));
       await Promise.all(built).catch(() => {}); // (a browser without parallel compile builds them as they are drawn)
-      if (token !== this.loads) return void this.unculled(culled); // (another flight since: app/session.ts)
-      if (!tier().warmLevels) drawAll(false);
-      this.held = false; // (the first frame is drawn now, with its shaders ready)
-      this.pipe.quality.rest(performance.now(), 8000); // (and the first seconds are slow for reasons that pass: maps arriving, the other look's shaders)
-      this.renderer.shadowMap.needsUpdate = true;
-      await frames(2);
       if (token !== this.loads) return void this.unculled(culled); // (another flight since: app/session.ts)
       onStep?.('shaders', (i + 1) / passes.length);
     }
+    // (on the lighter tier, tier.ts, every level is built but only what is in view is drawn, so only that is sent to
+    // the GPU: the rest of three levels of everything is sent when it is first drawn)
+    if (!tier().warmLevels) {
+      for (const o of culled) o.frustumCulled = true;
+      for (const s of this.staged) s.everyLevel(false);
+      for (const s of this.sceneries) s.everyLevel(false);
+    }
+    this.held = false; // (the first frame is drawn now, with its shaders ready)
+    this.pipe.quality.rest(performance.now(), 8000); // (and the first seconds are slow for reasons that pass: maps arriving, the other look's shaders)
+    this.renderer.shadowMap.needsUpdate = true;
+    await frames(1);
+    if (token !== this.loads) return void this.unculled(culled); // (another flight since: app/session.ts)
     onStep?.('settle', 0);
     for (const o of culled) o.frustumCulled = true;
     for (const s of this.staged) s.everyLevel(false);
@@ -1916,7 +1897,7 @@ export class Stage {
     this.relight(true);
     this.warming = false;
     this.eyeCut = true;
-    await frames(3);
+    await frames(1);
     if (token !== this.loads) return void this.unculled(culled); // (another flight since: app/session.ts)
     onStep?.('settle', 1);
     // (an allocation the GPU refused while all that was made: said, with the way back in the lighter tier; lost.ts)
@@ -2524,6 +2505,10 @@ export class Stage {
     if (this.shadowsOwed) {
       this.renderer.shadowMap.needsUpdate = true;
       this.shadowsOwed = false;
+      this.nearShadowsOwed = false;
+    } else if (this.nearShadowsOwed) {
+      this.shadows.far.nearOnly();
+      this.nearShadowsOwed = false;
     }
     if (!(this.dirty || moved || this.renderer.shadowMap.needsUpdate || this.sinceDrawn >= ambient)) return;
     if (this.held) return;
@@ -2568,6 +2553,7 @@ export class Stage {
       figure.group.updateMatrixWorld(true);
       figure.measure();
     }
+    this.setVehicleProxies(false);
     this.onWalk(true, this.defs[at]!.id);
     this.framing.following = null;
     this.cam.keys.clear();

@@ -1,3 +1,4 @@
+import { derived, estimated } from '../../../../../src/measure.ts';
 import { ALOFT, HOURS } from './aloft.ts';
 import type { DayWeather } from '../../../../../src/types.ts';
 
@@ -25,46 +26,31 @@ export const WEATHER: DayWeather = {
   // no low cloud and no middle cloud: Kazaly at 06:00 UTC codes both as none (CL 0, CM 0), and so does Zhosaly at 03:00
   high: {
     kind: 'cirrus',
-    cover: {
-      value: 0.875,
-      confidence: 'derived',
-      source:
-        `seven oktas of sky covered and no low or middle cloud at Kazaly at 06:00 UTC (${KAZALY}), with the high cloud coded 2: ` +
+    cover: derived(
+      0.875,
+      `seven oktas of sky covered and no low or middle cloud at Kazaly at 06:00 UTC (${KAZALY}), with the high cloud coded 2: ` +
         `"dense cirrus, in patches or entangled sheaves"; the same at Zhosaly at 03:00 UTC (${ZHOSALY}), its only report of the ` +
         `morning; eight oktas of cirrostratus at Kzyl-Orda at 06:00 (${KZYLORDA}). The site lies between the first two: taken as theirs`,
-    },
-    base: {
-      value: 9000,
-      confidence: 'estimated',
-      source:
-        'not measured: 9,000 m is the ceiling the database derives for the high cloud at Kazaly at 03:00 UTC, by statistics and not by any instrument',
-    },
-    depth: {
-      value: 0.35,
-      confidence: 'estimated',
-      source:
-        'not recorded. The code calls the cirrus dense; the film of the morning was read as a clear sky. Taken as cirrus seen ' +
+    ),
+    base: estimated(
+      9000,
+      'not measured: 9,000 m is the ceiling the database derives for the high cloud at Kazaly at 03:00 UTC, by statistics and not by any instrument',
+    ),
+    depth: estimated(
+      0.35,
+      'not recorded. The code calls the cirrus dense; the film of the morning was read as a clear sky. Taken as cirrus seen ' +
         'through, as the viewer draws its fibres (never more than half opaque)',
-    },
+    ),
   },
   wind: {
-    from: {
-      value: 140,
-      confidence: 'estimated',
-      source: `${KAZALY}, 06:00 UTC: documented there, 97 km away; at the site it is not known`,
-    },
-    speed: {
-      value: 2.1,
-      confidence: 'estimated',
-      source: `${KAZALY}, 06:00 UTC: 2.1 m/s there (Kzyl-Orda had 4.1 m/s from 020°); light, at the site not known`,
-    },
+    from: estimated(140, `${KAZALY}, 06:00 UTC: documented there, 97 km away; at the site it is not known`),
+    speed: estimated(2.1, `${KAZALY}, 06:00 UTC: 2.1 m/s there (Kzyl-Orda had 4.1 m/s from 020°); light, at the site not known`),
   },
-  visibility: {
-    value: 50_000,
-    confidence: 'estimated',
-    source: `50 km at Zhosaly at 03:00 UTC and at Kzyl-Orda at 06:00 (${ISD}); Kazaly reports 20 km at every hour of the day, which reads as the furthest mark it had. 50 km taken`,
-  },
-  haze: { value: 1500, confidence: 'estimated', source: 'not recorded: the dry air of the steppe in April, taken to thin over 1.5 km' },
+  visibility: estimated(
+    50_000,
+    `50 km at Zhosaly at 03:00 UTC and at Kzyl-Orda at 06:00 (${ISD}); Kazaly reports 20 km at every hour of the day, which reads as the furthest mark it had. 50 km taken`,
+  ),
+  haze: estimated(1500, 'not recorded: the dry air of the steppe in April, taken to thin over 1.5 km'),
   // the air over the pad and the surface's hours round liftoff: ERA5's (aloft.ts, tools/era5-aloft.mjs); a sounding of the
   // record's, when one is read, goes here in their place
   aloft: ALOFT,

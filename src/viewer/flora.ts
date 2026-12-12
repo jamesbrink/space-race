@@ -812,19 +812,25 @@ export class Flora {
     const mine = this.drawn.map((d, k) => (d.species.layer === layer ? k : -1)).filter((k) => k >= 0);
     for (const k of mine) for (const list of [...this.lists[k]!.near, ...this.lists[k]!.far]) list.count = 0;
     const reach = this.reach[layer] + margin;
-    const side = TILE_PLACES[layer] * this.spec.spacing[layer];
-    const i0 = Math.floor((ex - reach) / side),
-      i1 = Math.floor((ex + reach) / side),
-      j0 = Math.floor((ez - reach) / side),
-      j1 = Math.floor((ez + reach) / side);
-    for (let i = i0; i <= i1; i++)
-      for (let j = j0; j <= j1; j++) {
-        // a tile wholly out of reach is not even made
-        const dx = Math.max(i * side - ex, 0, ex - (i + 1) * side),
-          dz = Math.max(j * side - ez, 0, ez - (j + 1) * side);
-        if (dx * dx + dz * dz > reach * reach) continue;
-        sort(this.tile(layer, i, j), ex, ey, ez, margin, this.kinds, this.lists);
-      }
+    // Above the canopy + reach, no plant on the ground is within 3D reach: skip generating or sorting tiles in flight.
+    const dy = Math.max(0, ey - 30);
+    const hReachSq = reach * reach - dy * dy;
+    if (hReachSq > 0) {
+      const hReach = Math.sqrt(hReachSq);
+      const side = TILE_PLACES[layer] * this.spec.spacing[layer];
+      const i0 = Math.floor((ex - hReach) / side),
+        i1 = Math.floor((ex + hReach) / side),
+        j0 = Math.floor((ez - hReach) / side),
+        j1 = Math.floor((ez + hReach) / side);
+      for (let i = i0; i <= i1; i++)
+        for (let j = j0; j <= j1; j++) {
+          // a tile wholly out of reach is not even made
+          const dx = Math.max(i * side - ex, 0, ex - (i + 1) * side),
+            dz = Math.max(j * side - ez, 0, ez - (j + 1) * side);
+          if (dx * dx + dz * dz > hReachSq) continue;
+          sort(this.tile(layer, i, j), ex, ey, ez, margin, this.kinds, this.lists);
+        }
+    }
     for (const k of mine) {
       const d = this.drawn[k]!;
       for (const form of ['near', 'far'] as const)

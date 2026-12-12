@@ -1,6 +1,6 @@
-import { flights } from '../../missions/index.ts';
 import '../ui/fullscreen.ts';
-import { flightFor, namesFront, namesLineup, parseAddress, where } from './address.ts';
+import { namesFront, namesLineup, parseAddress, where } from './address.ts';
+import { loadFlight, registerFlight, summaryFor } from './catalog.ts';
 
 /**
  * The way in. The front page (front.ts) is what an address that names nothing shows, and the Lineup (lineup.ts) what
@@ -14,7 +14,7 @@ import { flightFor, namesFront, namesLineup, parseAddress, where } from './addre
 // While developing, `?fixture` adds the flight that is only a vehicle (tests/fixtures/vehicle-only), so that path can be
 // looked at before any real flight takes it: /?fixture#test/fixture/vehicle-only. It is in no build.
 if (import.meta.env.DEV && new URLSearchParams(location.search).has('fixture'))
-  flights.push((await import('../../tests/fixtures/vehicle-only/flight.ts')).flight);
+  registerFlight((await import('../../tests/fixtures/vehicle-only/flight.ts')).flight);
 
 // `?mem` counts what the page allocates on the GPU (mem.ts): wrapped before any context is made, and loaded only when asked for.
 if (new URLSearchParams(location.search).has('mem')) (await import('./mem.ts')).install();
@@ -24,6 +24,6 @@ if (new URLSearchParams(location.search).has('mem')) (await import('./mem.ts')).
 if (namesFront(where())) void import('./front.ts');
 // the Lineup is no flight's either: every vehicle side by side, on a stage of its own (lineup.ts)
 else if (namesLineup(where())) void import('./lineup.ts');
-else if (parseAddress(where()).place === 'fly' && flightFor(flights, where()).docking)
-  void (await import('./dockflight.ts')).openDocking(flightFor(flights, where()));
+else if (parseAddress(where()).place === 'fly' && summaryFor(where()).docking)
+  void (await import('./dockflight.ts')).openDocking(await loadFlight(summaryFor(where()).id));
 else void import('./main.ts');

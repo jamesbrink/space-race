@@ -1,14 +1,15 @@
-import { flights } from '../../missions/index.ts';
 import { wantsEphemeris } from '../sim/core/gravity.ts';
-import { loadEphemeris } from '../world/ephemeris.ts';
 import type { Flight, SitedFlight } from '../types.ts';
 import type { GalleryKept } from '../ui/gallery.ts';
+import { ensureGround } from '../viewer/scenery/places.ts';
 import { Stage } from '../viewer/stage.ts';
-import { aboutNoFlight, entrances, flightFor, landed, moved, onMoved, parseAddress, undo, where } from './address.ts';
+import { loadEphemeris } from '../world/ephemeris.ts';
+import { aboutNoFlight, entrances, landed, moved, onMoved, parseAddress, undo, where } from './address.ts';
+import { hasFlight, loadFlight, summaryFor } from './catalog.ts';
 import { goHome } from './home.ts';
 import { prefs } from './prefs.ts';
-import { guarded } from './stake.ts';
 import type { Session } from './session.ts';
+import { guarded } from './stake.ts';
 
 /**
  * A flight's page, whichever flight (enter.ts brings it up for an address that names one; the front page brings it up
@@ -40,7 +41,11 @@ async function open(flight: Flight): Promise<void> {
   }
   if (entrances(flight).site) {
     // (a flight that leaves low Earth orbit is flown, and its Moon drawn, by DE440's Moon: fetched before anything of it is flown)
-    const [{ siteSession }] = await Promise.all([import('./session.ts'), wantsEphemeris(flight.plan?.gravity) ? loadEphemeris() : null]);
+    const [{ siteSession }] = await Promise.all([
+      import('./session.ts'),
+      flight.site ? ensureGround(flight.site.place.name) : null,
+      wantsEphemeris(flight.plan?.gravity) ? loadEphemeris() : null,
+    ]);
     if (!stage) {
       stage = new Stage(document.querySelector<HTMLCanvasElement>('#stage')!);
       stage.pipe.quality.auto = prefs.get('resolutionAuto'); // ("Hold frame rate": off unless chosen, so the picture is the screen's own)
@@ -54,7 +59,7 @@ async function open(flight: Flight): Promise<void> {
   }
 }
 
-opening = open(flightFor(flights, where()));
+opening = loadFlight(summaryFor(where()).id).then((flight) => open(flight));
 /** The first flight's page is up (its session made, its debug handle put on the window): for the front page (front.ts). */
 export const opened: Promise<void> = opening;
 onMoved(() => {
@@ -65,20 +70,21 @@ onMoved(() => {
       goHome(where(), true);
       return;
     }
-    opening = opening.then(() => {
-      const to = parseAddress(where());
-      // another flight is another session on the same stages; within this one, its session follows the address
-      if (to.flightId && to.flightId !== session?.flight.id && flights.some((f) => f.id === to.flightId))
-        return open(flightFor(flights, where()));
-      session?.follow();
-    });
+    opening = opening
+      .catch((error) => console.error(error))
+      .then(() => {
+        const to = parseAddress(where());
+        // another flight is another session on the same stages; within this one, its session follows the address
+        if (to.flightId && to.flightId !== session?.flight.id && hasFlight(to.flightId))
+          return loadFlight(summaryFor(where()).id).then((flight) => open(flight));
+        session?.follow();
+      });
   };
   // Going out of the flight (to another, to the Lineup, to the front page) lets a flight flown by hand go, and nothing keeps
   // it: asked first (stake.ts). The address has moved already, so Keep flying moves it back to the entry it was on, which
   // is one the history still holds: no step is added and the page is not touched.
   const to = parseAddress(where());
-  const beyond =
-    aboutNoFlight(where()) || Boolean(to.flightId && to.flightId !== session?.flight.id && flights.some((f) => f.id === to.flightId));
+  const beyond = aboutNoFlight(where()) || Boolean(to.flightId && to.flightId !== session?.flight.id && hasFlight(to.flightId));
   if (beyond && guarded(follow, () => undo(steps))) return;
   follow();
 });

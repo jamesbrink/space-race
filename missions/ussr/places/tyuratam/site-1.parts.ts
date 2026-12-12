@@ -1,3 +1,4 @@
+import { estimated } from '../../../../src/measure.ts';
 import type { Flight, Keyframe, Machine, Measure, ModelDef, Move, Part, Runs } from '../../../../src/types.ts';
 import { CENTRE_CURVED, SPURS_CURVED, wayWest } from './tracks.ts';
 
@@ -147,11 +148,10 @@ const CAR_WHEEL = 0.475 + 0.0024;
  * How far apart the joints of the site's rails are, metres: what a wagon knocks over (sound/model.ts `Works`). The Soviet
  * railways' standard length of rail, 25 m; that the site's track was laid in it is taken (the model draws no joints).
  */
-const RAIL_JOINTS: Measure = {
-  value: 25,
-  confidence: 'estimated',
-  source: 'the Soviet railways’ standard 25 m rail, from memory and unchecked; the site’s track is not recorded',
-};
+const RAIL_JOINTS: Measure = estimated(
+  25,
+  'the Soviet railways’ standard 25 m rail, from memory and unchecked; the site’s track is not recorded',
+);
 /**
  * What a railway wagon runs on (types.ts Runs): the model's own rails, on the deck (DeckRails) and where they come up to
  * the platform over the land (the place's Tracks); beyond the modelled rails the track is painted on the land, and

@@ -1,3 +1,4 @@
+import { derived, estimated } from '../../../../../src/measure.ts';
 import { ALOFT, HOURS } from './aloft.ts';
 import type { DayWeather } from '../../../../../src/types.ts';
 
@@ -25,27 +26,20 @@ export const WEATHER: DayWeather = {
     source: `${KZYLORDA}, 09:00 UTC; ${KAZALY} and ${ZHOSALY}, 06:00 and 12:00 UTC (Zhosaly 00:00 and 12:00 only); ${KAMANIN}`,
   },
   wind: {
-    from: {
-      value: 35,
-      confidence: 'derived',
-      source: `between the stations either side of the range: Kazaly 020° at 06:00 and 12:00 UTC (${KAZALY}); Zhosaly 020° at 00:00 and 050° at 12:00 (${ZHOSALY}); Kzyl-Orda 050° at 06:00 and 09:00 (${KZYLORDA}). At the site it is not measured`,
-    },
-    speed: {
-      value: 6.5,
-      confidence: 'derived',
-      source: `the range’s own forecast for the day, 6 to 7 m/s (${KAMANIN}: documented, a forecast); the stations at the hour bracket it: Kazaly 1.0 m/s at 06:00 and 5.1 at 12:00 UTC, Zhosaly 5.1 at 00:00 and 9.8 at 12:00, Kzyl-Orda 7.2 at 09:00`,
-    },
+    from: derived(
+      35,
+      `between the stations either side of the range: Kazaly 020° at 06:00 and 12:00 UTC (${KAZALY}); Zhosaly 020° at 00:00 and 050° at 12:00 (${ZHOSALY}); Kzyl-Orda 050° at 06:00 and 09:00 (${KZYLORDA}). At the site it is not measured`,
+    ),
+    speed: derived(
+      6.5,
+      `the range’s own forecast for the day, 6 to 7 m/s (${KAMANIN}: documented, a forecast); the stations at the hour bracket it: Kazaly 1.0 m/s at 06:00 and 5.1 at 12:00 UTC, Zhosaly 5.1 at 00:00 and 9.8 at 12:00, Kzyl-Orda 7.2 at 09:00`,
+    ),
   },
-  visibility: {
-    value: 50_000,
-    confidence: 'estimated',
-    source: `50 km at Kzyl-Orda at 06:00 and 09:00 UTC and at Zhosaly at 12:00 (${ISD}), the furthest any reports that day; Kazaly reports its own furthest mark, 20 km. Past 50 km not known`,
-  },
-  haze: {
-    value: 1500,
-    confidence: 'estimated',
-    source: 'not recorded: the dry air of the steppe under an anticyclone, taken as Vostok 1’s and 2’s, to thin over 1.5 km',
-  },
+  visibility: estimated(
+    50_000,
+    `50 km at Kzyl-Orda at 06:00 and 09:00 UTC and at Zhosaly at 12:00 (${ISD}), the furthest any reports that day; Kazaly reports its own furthest mark, 20 km. Past 50 km not known`,
+  ),
+  haze: estimated(1500, 'not recorded: the dry air of the steppe under an anticyclone, taken as Vostok 1’s and 2’s, to thin over 1.5 km'),
   // the air over the pad and the surface's hours round liftoff: ERA5's (aloft.ts, tools/era5-aloft.mjs); a sounding of the
   // record's, when one is read, goes here in their place
   aloft: ALOFT,

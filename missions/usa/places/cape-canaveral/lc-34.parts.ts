@@ -1,3 +1,4 @@
+import { estimated } from '../../../../src/measure.ts';
 import type { Flight, Machine, ModelDef, Move, Part } from '../../../../src/types.ts';
 import { LC34_FT as FT, LC34_KIT as KIT, LC34_MODEL, LC34_MOUNT } from './lc-34.ts';
 
@@ -137,12 +138,10 @@ export function lc34Pad(
                 wheels: 'Service_Wheel',
                 axle: 'z',
                 wheelRadius: 1.5 * FT,
-                joints: {
-                  value: 39 * FT,
-                  confidence: 'estimated',
-                  source:
-                    'Ordinary American 39-foot jointed rail length of the period, as used for the Complex 5 estimate. LC-34 spacing is unverified.',
-                },
+                joints: estimated(
+                  39 * FT,
+                  'Ordinary American 39-foot jointed rail length of the period, as used for the Complex 5 estimate. LC-34 spacing is unverified.',
+                ),
               },
             },
           ],

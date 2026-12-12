@@ -167,7 +167,9 @@ src/
   util/scope.ts                       what one owner hangs on the page (listeners, observers, timers, frames), let go of at once: a flight's page and its panels
   util/keys.ts                        every key as data (`KEYS`: pressed as, does, where); `is`/`which` for the listeners, caps and words for the legends; isTyping
   util/env.ts                         scripted, unattended, reducedMotion: what the page is being run by and asked for
+  vite-env.d.ts                       Vite client and `virtual:flight-catalog` module types
   app/enter.ts                        the way in: front.ts for an address that names nothing, the Lineup for `#lineup`, main.ts for a flight
+  app/catalog.ts                      build-time flight summary catalog and per-flight lazy loader (`virtual:flight-catalog`)
   app/debug.ts                        the debug handle, `window.sr`: what each page puts on it (a flight's, the vehicle-only, the front page, the Lineup), typed, installed in one place
   app/main.ts                         a flight's page: the stages it keeps, a session for the flight on show, the next opened on them with no reload
   app/session.ts                      the session of a flight with a site: the panels, the clock, the sound, the deck, the gallery, wired to the stage; `dispose`
@@ -271,6 +273,7 @@ src/
   viewer/cloudnoise.worker.ts         makes those tiles off the page's thread
   viewer/around.ts                    what stands round a place beyond its own model (`SiteAround`: Site 2's assembly building; the Cape's neighbouring complexes), fetched as scenery at its levels of detail and set on the land
   viewer/lod.ts                       levels of detail: which one each model and each piece of the place is drawn at, and the fade from one to the next
+  viewer/merge.ts                     static same-material leaf mesh merging within rigid subtrees (`mergeStaticSubtrees`, `protectedNames`)
   viewer/shadows.ts                   the Sun's second shadow map: the whole place, coarsely, under the fine one
   viewer/shadowcache.ts               on foot, the fine shadow map kept between steps: only the walker drawn into it again while nothing else has changed
   viewer/quality.ts                   the net under the frame rate: for a weak machine, if chosen: resolution lowered a step only while frames stay under 30 a second, and put back
@@ -427,6 +430,7 @@ src/
   sim/rails.ts                        a coast on rails for a clock past an hour a second: an adaptive pair ending exactly on an instant (`coast`), the next instant to hold the clock at (`due`), whether it may run on (`onRails`, `offRails`), how fast (`railsRate`), a coast flown as far as asked and the same however asked (`Railway`: the live vehicle's); and a run's quiet coast kept by how fast its motion changes: when a sample is due (`KEPT_TURN`, `passed`), and the stretch between two kept flown again for whatever reads between them (`Railed`, `stretches`)
   sim/warp.ts                         where a warp goes on a coast on rails: a burn's lead-in, what is due, a sphere crossed, an apsis, the air come down to, a time typed (`warpTargets` on a `Track`, `nextWarp`, `warpStop`) (pure)
   sim/run.ts                          a flight's run as the scene, sound, cabin, effects and decks show it (`Run`: its events, bodies, results, line flown; `runOf`, `grown`), the record's for any kind (`recordOf`), an orbital record's (`orbitalFlown`, `orbitalRecord`, `orbitalEvents`), and what differs by kind answered for any plan (`liftoffOf`, `brakingOf`, `partingOf`, `signalsOf`, `chuteOf`, `bearingOf`)
+  sim/flown.ts                        whether a flight plan can be flown by hand (`flownByHand`), kept separate so routing does not pull the simulator
   sim/plan.ts                         what a flight is flown from, one shape for every kind: its craft (bodies, joints, engines on tanks, thrusters, parachutes, limits), events (triggers, actions), attitudes, checks; `problems` says what is wrong with one
   sim/craft.ts                        the one machine a craft is flown by: what is lit, let go and gone, what is out, which events have happened, as its plan's hardware allows
   sim/components.ts                   a run's craft as the joints that hold make them: split by a parting, joined by a joint made in flight; who does an event, who is followed, each craft's view of the machine

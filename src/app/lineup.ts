@@ -1,18 +1,18 @@
 import { MILESTONES, PEOPLE, PROGRAMMES, STORIES } from '../../missions/history.ts';
-import { flights } from '../../missions/index.ts';
 import { Callout } from '../ui/callout.ts';
 import { LineupUi, type LineupView } from '../ui/lineup.ts';
 import { reducedMotion, scripted, unattended } from '../util/env.ts';
+import { is, isTyping, modified, modifierOnly, which } from '../util/keys.ts';
 import { RIGS } from '../viewer/camera/index.ts';
 import { chooseTier } from '../viewer/tier.ts';
 import { formatAddress, formatLineup, namesLineup, onMoved, parseLineup, programmeOf, settle, where } from './address.ts';
+import { loadAllFlights } from './catalog.ts';
 import { follow } from './curtain.ts';
 import { installDebug } from './debug.ts';
 import { goHome } from './home.ts';
 import { day, entries, sections, showCard, timeline } from './lineup/row.ts';
 import { LineupScene } from './lineup/scene.ts';
 import { prefs } from './prefs.ts';
-import { is, isTyping, modified, modifierOnly, which } from '../util/keys.ts';
 
 /**
  * The Lineup: every vehicle the flights have built, side by side on one floor at one scale, in the order they flew
@@ -35,6 +35,7 @@ import { is, isTyping, modified, modifierOnly, which } from '../util/keys.ts';
  * - **Left alone, it shows itself**: the camera goes down the row, one vehicle at a time, with a card saying what each
  *   was. Any touch ends it, and the view goes back to where the hands had left it.
  */
+const flights = await loadAllFlights();
 const history = { milestones: MILESTONES, stories: STORIES, people: PEOPLE, programmes: PROGRAMMES };
 const row = entries(flights, history);
 const parts = sections(row, history);

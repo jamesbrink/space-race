@@ -1,3 +1,4 @@
+import { doc } from '../../../../src/measure.ts';
 import type { PlaceDef } from '../../../../src/types.ts';
 
 /**
@@ -10,12 +11,10 @@ export const MOON_PLACE: PlaceDef = {
   name: 'moon',
   // Nothing is carried through a vacuum: what a person on the Moon hears comes through the suit and what it touches.
   quiet: { wind: 0, surf: 0, hum: 0, sea: 0 },
-  mains: {
-    value: 0,
-    confidence: 'documented',
-    source:
-      'none: there was no power grid on the Moon (each lunar module, experiment package and rover carried its own batteries), and quiet.hum is 0',
-  },
+  mains: doc(
+    0,
+    'none: there was no power grid on the Moon (each lunar module, experiment package and rover carried its own batteries), and quiet.hum is 0',
+  ),
   tread: {
     land: {
       kind: 'sand',

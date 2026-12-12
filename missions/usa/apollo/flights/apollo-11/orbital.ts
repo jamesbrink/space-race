@@ -7,8 +7,7 @@
  * mission.md beside this file.
  */
 import { assumed, derived, doc, estimated } from '../../../../../src/measure.ts';
-import type { OrbitFix, PlanCheck } from '../../../../../src/sim/plan.ts';
-import { type SaturnVRecord, saturnVDrag, siiMatchTaken } from '../../vehicles/saturn-v-record.ts';
+import { type SaturnVRecord, saturnVDrag, siiMatchTaken, saturnCheck as check, saturnFix as fix } from '../../vehicles/saturn-v-record.ts';
 
 const IN = 0.0254;
 const LB = 0.45359237;
@@ -34,36 +33,6 @@ const SECOND_MAINSTAGE = 9858.7;
 const SECOND_CUT = 10_203.07;
 /** What the second burn drew before its mixture-ratio shift, kg/s: what it burned less what the null ratio's flow burned after. */
 const SECOND_EARLY = (SECOND_BURNED - SECOND_FLOW * (SECOND_CUT - SECOND_SHIFT)) / (SECOND_SHIFT - SECOND_MAINSTAGE);
-
-const fix = (
-  source: string,
-  at: number,
-  latitude: number,
-  longitude: number,
-  altitude: number,
-  speed: number,
-  climb: number,
-  heading: number,
-): OrbitFix => ({
-  at: doc(at, source),
-  latitude: doc(latitude, source),
-  longitude: doc(longitude, source),
-  altitude: doc(altitude * 1000, source),
-  speed: doc(speed, source),
-  climb: doc(climb, source),
-  heading: doc(heading, source),
-});
-
-const check = (id: string, label: string, value: number, unit: string, tolerance: number, source: string): PlanCheck => ({
-  id,
-  label,
-  value,
-  unit,
-  tolerance,
-  of: 'ascent',
-  confidence: 'documented',
-  source,
-});
 
 const CUTOFFS = `${EVAL}, Table 4-2, actual`;
 const SEPARATIONS = `${EVAL}, Table 4-3, actual`;

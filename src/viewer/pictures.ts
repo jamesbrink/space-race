@@ -79,3 +79,61 @@ async function resized(image: ImageBitmap | HTMLImageElement, width: number, hei
   ctx.drawImage(image, 0, 0, width, height);
   return canvas;
 }
+
+/**
+ * What a picture is, as text: its name, size, and how it is read. Two with the same key are the same picture;
+ * null for one with no name, which is never taken for another.
+ */
+function pictureKey(t: THREE.Texture): string | null {
+  const image = t.image as { width?: number; height?: number } | null;
+  if (!t.name || !image?.width) return null;
+  return [
+    t.name,
+    image.width,
+    image.height,
+    t.colorSpace,
+    t.flipY,
+    t.wrapS,
+    t.wrapT,
+    t.channel,
+    t.offset.toArray(),
+    t.repeat.toArray(),
+    t.rotation,
+  ].join('|');
+}
+
+/**
+ * Deduplicate identical named textures across models of a flight (keeping the first in `pictures`), disposing duplicates.
+ */
+export function sharePictures(object: THREE.Object3D, pictures: Map<string, THREE.Texture>): void {
+  const seen = new Set<THREE.Material>();
+  const unused = new Set<THREE.Texture>();
+  const stillUsed = new Set<unknown>();
+  object.traverse((o) => {
+    const worn = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+    for (const m of worn ? (Array.isArray(worn) ? worn : [worn]) : []) {
+      if (seen.has(m)) continue;
+      seen.add(m);
+      const slots = m as unknown as Record<string, unknown>;
+      for (const [slot, value] of Object.entries(slots)) {
+        const t = value as THREE.Texture | null;
+        if (!t?.isTexture) continue;
+        const key = pictureKey(t);
+        if (!key) {
+          stillUsed.add(t.image);
+          continue;
+        }
+        const kept = pictures.get(key);
+        if (!kept) pictures.set(key, t);
+        else if (kept !== t) {
+          slots[slot] = kept;
+          unused.add(t);
+        }
+      }
+    }
+  });
+  for (const t of pictures.values()) stillUsed.add(t.image);
+  const images = new Set([...unused].map((t) => t.image as { close?: () => void } | null));
+  for (const t of unused) t.dispose();
+  for (const image of images) if (!stillUsed.has(image)) image?.close?.();
+}

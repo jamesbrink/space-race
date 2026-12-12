@@ -1,4 +1,4 @@
-import { derived } from '../../../../../src/measure.ts';
+import { derived, doc, estimated } from '../../../../../src/measure.ts';
 import type { DayWeather } from '../../../../../src/types.ts';
 import { ALOFT, HOURS } from './aloft.ts';
 
@@ -44,49 +44,30 @@ export const WEATHER: DayWeather = {
   },
   low: {
     kind: 'cumulus',
-    cover: { value: 0.2, confidence: 'documented', source: `${GIX}: "Scattered clouds, 3500 feet; stratocumulus, 2/10 covered"` },
-    base: {
-      value: 1070,
-      confidence: 'documented',
-      source: `${GIX}: 3,500 ft. The station had one okta of cumulus at 1,050 m at 07:00 EST (${ISD})`,
-    },
-    depth: {
-      value: 400,
-      confidence: 'estimated',
-      source: 'not recorded: the report calls them stratocumulus, which the viewer has no form for; drawn as shallow heaps, flattened',
-    },
-    size: {
-      value: 1200,
-      confidence: 'estimated',
-      source: 'not recorded: across a cloud, as stratocumulus cells in a sea breeze are photographed',
-    },
+    cover: doc(0.2, `${GIX}: "Scattered clouds, 3500 feet; stratocumulus, 2/10 covered"`),
+    base: doc(1070, `${GIX}: 3,500 ft. The station had one okta of cumulus at 1,050 m at 07:00 EST (${ISD})`),
+    depth: estimated(
+      400,
+      'not recorded: the report calls them stratocumulus, which the viewer has no form for; drawn as shallow heaps, flattened',
+    ),
+    size: estimated(1200, 'not recorded: across a cloud, as stratocumulus cells in a sea breeze are photographed'),
     wind: {
-      from: { value: 80, confidence: 'documented', source: `${GIX}: the wind at the ground, 80°, taken for the cloud’s height too` },
-      speed: {
-        value: 9.5,
-        confidence: 'estimated',
-        source: 'the wind at the ground was 8.2 m/s (below): taken a little stronger at the bases',
-      },
+      from: doc(80, `${GIX}: the wind at the ground, 80°, taken for the cloud’s height too`),
+      speed: estimated(9.5, 'the wind at the ground was 8.2 m/s (below): taken a little stronger at the bases'),
     },
   },
   wind: {
-    from: { value: 80, confidence: 'documented', source: `${GIX}: 80°. The station had 90° at 08:00 EST and 80° at 09:00 (${ISD})` },
-    speed: {
-      value: 8.2,
-      confidence: 'documented',
-      source: `${GIX}: 16 knots; the station 7.2 m/s at 08:00 EST and 8.2 at 09:00 (${ISD})`,
-    },
+    from: doc(80, `${GIX}: 80°. The station had 90° at 08:00 EST and 80° at 09:00 (${ISD})`),
+    speed: doc(8.2, `${GIX}: 16 knots; the station 7.2 m/s at 08:00 EST and 8.2 at 09:00 (${ISD})`),
   },
-  visibility: {
-    value: 25_000,
-    confidence: 'estimated',
-    source: `"10" miles (${GIX}), the station’s 16 km limit every hour (${ISD}): how far past it is not recorded. 25 km taken: the report has "haze aloft"`,
-  },
-  haze: {
-    value: 1800,
-    confidence: 'estimated',
-    source: `"haze aloft" (${GIX}): the haze is taken to reach up past the clouds’ bases, falling off over nearly two kilometres`,
-  },
+  visibility: estimated(
+    25_000,
+    `"10" miles (${GIX}), the station’s 16 km limit every hour (${ISD}): how far past it is not recorded. 25 km taken: the report has "haze aloft"`,
+  ),
+  haze: estimated(
+    1800,
+    `"haze aloft" (${GIX}): the haze is taken to reach up past the clouds’ bases, falling off over nearly two kilometres`,
+  ),
   // the air over the pad and the surface's hours round liftoff: ERA5's (aloft.ts, tools/era5-aloft.mjs)
   aloft: ALOFT,
   hours: HOURS,

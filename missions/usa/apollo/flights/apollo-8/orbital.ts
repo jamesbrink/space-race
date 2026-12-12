@@ -16,7 +16,7 @@ import type { ApolloLunarRecord } from '../../vehicles/apollo-lunar-record.ts';
 import { cmEntryAero } from '../../vehicles/command-module-aero.ts';
 import { localAim } from '../../vehicles/csm-plan.ts';
 import type { Burn } from '../../vehicles/csm-record.ts';
-import { saturnVDrag } from '../../vehicles/saturn-v-record.ts';
+import { saturnVDrag, saturnCheck as check, saturnFix as fix } from '../../vehicles/saturn-v-record.ts';
 
 const IN = 0.0254;
 const FT = 12 * IN;
@@ -50,25 +50,6 @@ const SECOND_SHIFT = 10_242.49;
 const SECOND_MAINSTAGE = 10_240.02;
 const SECOND_CUT = 10_555.51;
 
-const fix = (
-  source: string,
-  at: number,
-  latitude: number,
-  longitude: number,
-  altitude: number,
-  speed: number,
-  climb: number,
-  heading: number,
-): OrbitFix => ({
-  at: doc(at, source),
-  latitude: doc(latitude, source),
-  longitude: doc(longitude, source),
-  altitude: doc(altitude * 1000, source),
-  speed: doc(speed, source),
-  climb: doc(climb, source),
-  heading: doc(heading, source),
-});
-
 /** A state of the Mission Report's Table 5-II or 5-V: its altitude in nautical miles and its speed in ft/s. */
 const fixNmi = (
   source: string,
@@ -80,17 +61,6 @@ const fixNmi = (
   climb: number,
   heading: number,
 ): OrbitFix => fix(source, at, latitude, longitude, (altitude * NMI) / 1000, speed * FT, climb, heading);
-
-const check = (id: string, label: string, value: number, unit: string, tolerance: number, source: string): PlanCheck => ({
-  id,
-  label,
-  value,
-  unit,
-  tolerance,
-  of: 'ascent',
-  confidence: 'documented',
-  source,
-});
 
 const CUTOFFS = `${EVAL}, Table 4-3, actual`;
 const SEPARATIONS = `${EVAL}, Table 4-4, actual`;

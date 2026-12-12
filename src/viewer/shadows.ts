@@ -96,8 +96,11 @@ const CASCADED = /* glsl */ `
 			#ifdef SKY_OVERHEAD
 			if ( receiveShadow ) {
 				// how much of the sky is over this point: the third map looks straight down
-				directionalLightShadow = directionalLightShadows[ 2 ];
-				skyOpen = mix( ${UNDER.toFixed(2)}, 1.0, getShadow( directionalShadowMap[ 2 ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ 2 ] ) );
+				vec3 skyAt = vDirectionalShadowCoord[ 2 ].xyz / vDirectionalShadowCoord[ 2 ].w;
+				if ( skyAt.x >= 0.0 && skyAt.x <= 1.0 && skyAt.y >= 0.0 && skyAt.y <= 1.0 && skyAt.z <= 1.0 ) {
+					directionalLightShadow = directionalLightShadows[ 2 ];
+					skyOpen = mix( ${UNDER.toFixed(2)}, 1.0, getShadow( directionalShadowMap[ 2 ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ 2 ] ) );
+				}
 			}
 			#endif
 			if ( receiveShadow ) {
@@ -203,9 +206,12 @@ export class FarShadow {
   readonly sky = new THREE.DirectionalLight(0x000000, 0);
   /** Something asked for the shadows again that this map would show. */
   private pending = true;
+  /** Something that changes what is overhead (not just Sun angle) asked for the shadows again. */
+  private skyPending = true;
   /** The place has changed: the map is to be fitted to it again. */
   private stale = true;
   private quiet = false;
+  private sunOnly = false;
   private waited = 0;
   private drawnAt = Number.NEGATIVE_INFINITY;
   private readonly fitted = new THREE.Vector3();
@@ -269,7 +275,10 @@ export class FarShadow {
       get: () => wanted,
       set: (on: boolean) => {
         wanted = on;
-        if (on && !this.quiet) this.pending = true;
+        if (on && !this.quiet) {
+          this.pending = true;
+          if (!this.sunOnly) this.skyPending = true;
+        }
       },
     });
   }
@@ -279,16 +288,23 @@ export class FarShadow {
     return this.pending;
   }
 
-  /** Ask for the fine map alone to be drawn again: what moved is the figure walked as, which this map leaves out. */
+  /** Ask for the fine map alone to be drawn again: what moved is the figure walked as or a flying craft, which this map leaves out. */
   nearOnly(): void {
     this.quiet = true;
     this.map.needsUpdate = true;
     this.quiet = false;
   }
 
+  /** Ask for the Sun's fine and far maps alone (the Sun moved, nothing overhead did: the straight-down sky map is unchanged). */
+  sunMoved(): void {
+    this.sunOnly = true;
+    this.map.needsUpdate = true;
+    this.sunOnly = false;
+  }
+
   /** What stands at the place has changed (a flight shown, its surroundings arrived): fit the map to it again. */
   refit(): void {
-    this.stale = this.pending = true;
+    this.stale = this.pending = this.skyPending = true;
   }
 
   /**
@@ -296,10 +312,11 @@ export class FarShadow {
    * map's alone), or null. Decides whether this map is drawn in this frame, and fits it first if
    * the light has moved or the place has changed. `atOnce`: whatever asked is followed in this frame (a test's still scene).
    */
-  before(walking: THREE.Object3D | null, atOnce = false): void {
+  before(walking: THREE.Object3D | null, atOnce = false, eye?: THREE.Vector3): void {
     const shadow = this.light.shadow;
     shadow.needsUpdate = this.sky.shadow.needsUpdate = false;
     if (!this.pending) return;
+    if (!atOnce && !this.stale && eye && this.sphere.radius > 0 && eye.distanceTo(this.sphere.center) > 2500) return;
     const fineWanted = this.map.needsUpdate;
     // on foot the fine map goes first, for as long as it is asked for and this one can wait
     if (walking && fineWanted && this.waited < PATIENCE) {
@@ -313,12 +330,16 @@ export class FarShadow {
     const now = performance.now();
     if (!moved && !atOnce && now - this.drawnAt < 1000 / RATE) return;
     this.drawnAt = now;
+    const wasStale = this.stale;
     if (moved) this.fit();
     if (this.sphere.radius <= 0) return; // (nothing there yet)
     this.pending = false;
     this.waited = 0;
     shadow.needsUpdate = true;
-    this.sky.shadow.needsUpdate = true; // (what is overhead changes when hardware does: the same cadence)
+    if (this.skyPending || wasStale) {
+      this.sky.shadow.needsUpdate = true; // (what is overhead changes when hardware or place does, not when only the Sun turns)
+      this.skyPending = false;
+    }
     if (walking) {
       // a frame of its own: the figure casts nothing into it, and the fine map keeps what it has until the next
       const hidden: THREE.Object3D[] = [];

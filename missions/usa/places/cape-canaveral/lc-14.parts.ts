@@ -1,3 +1,4 @@
+import { estimated } from '../../../../src/measure.ts';
 import type { Action, Flight, Keyframe, Machine, ModelDef, Move, Part, Runs } from '../../../../src/types.ts';
 
 /**
@@ -136,11 +137,10 @@ const BASCULE = 61.7;
 
 /** What the structure's wheels run on: its two rails on the paving (the place's) and on the transfer table. */
 /** The rails' joints, which the wheels knock over (sound/model.ts): not read off any drawing of the complex. */
-const JOINTS: Runs['joints'] = {
-  value: 39 * FT,
-  confidence: 'estimated',
-  source: 'a 39 ft length of rail, the American standard rail length of the time: ordinary practice, as taken at Complex 5 (lc-5.md)',
-};
+const JOINTS: Runs['joints'] = estimated(
+  39 * FT,
+  'a 39 ft length of rail, the American standard rail length of the time: ordinary practice, as taken at Complex 5 (lc-5.md)',
+);
 const ON_RAILS: Runs = {
   on: ['Tracks/steel-rail', 'TransferTable/steel-rail'],
   joints: JOINTS,

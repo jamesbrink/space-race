@@ -1,7 +1,50 @@
 import { createHash } from 'node:crypto';
 import { globSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
+import { flights as allFlights } from './missions/index.ts';
+import { exhibit, lacks, PLACES } from './src/app/address.ts';
+
+const VIRTUAL_CATALOG = 'virtual:flight-catalog';
+const RESOLVED_CATALOG = `\0${VIRTUAL_CATALOG}`;
+
+/**
+ * Generates the lightweight flight summary catalog and per-flight dynamic import loaders from missions/index.ts so that
+ * the front page and individual flight pages load only the flight they show instead of all 53 mission modules up front.
+ */
+function flightCatalogPlugin(): Plugin {
+  const catalog = allFlights.map((f) => {
+    const target = f.plan?.target;
+    const targets = target && typeof target === 'object' && 'flight' in target && typeof target.flight === 'string' ? [target.flight] : [];
+    return {
+      id: f.id,
+      callsign: f.callsign,
+      designation: f.designation,
+      nation: f.nation,
+      launch: f.launch,
+      crew: f.crew,
+      docking: Boolean(f.docking),
+      hasExhibit: Boolean(exhibit(f)),
+      lacks: Object.fromEntries(PLACES.map((p) => [p, lacks(f, p)])),
+      targets,
+    };
+  });
+  const loaderLines = allFlights.map((f) => {
+    const [nation, programme, flight] = f.id.split('/');
+    const rel = `/missions/${nation}/${programme}/flights/${flight}/flight.ts`;
+    return `  ${JSON.stringify(f.id)}: () => import(${JSON.stringify(rel)}),`;
+  });
+  const code = `export const CATALOG = ${JSON.stringify(catalog)};\nexport const LOADERS = {\n${loaderLines.join('\n')}\n};\n`;
+  return {
+    name: 'space-race-flight-catalog',
+    resolveId(id) {
+      if (id === VIRTUAL_CATALOG) return RESOLVED_CATALOG;
+    },
+    load(id) {
+      if (id === RESOLVED_CATALOG) return code;
+    },
+  };
+}
 
 /** This checkout's own .claude folder, whichever checkout this is. */
 const AGENTS = fileURLToPath(new URL('.claude/', import.meta.url));
@@ -38,6 +81,7 @@ const SOLID_STAMPS = Object.fromEntries(
 
 // GitHub Pages serves the site from /<repo>/; CI passes that in as BASE_PATH.
 export default defineConfig({
+  plugins: [flightCatalogPlugin()],
   base: process.env.BASE_PATH ?? '/',
   define: {
     'import.meta.env.SIM_STAMP': JSON.stringify(SIM_STAMP),
@@ -69,5 +113,26 @@ export default defineConfig({
       'three/addons/utils/BufferGeometryUtils.js',
     ],
   },
-  build: { target: 'es2022', chunkSizeWarningLimit: 900 },
+  build: {
+    target: 'es2022',
+    chunkSizeWarningLimit: 900,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'three', test: /node_modules\/three(\/|$)/, priority: 30 },
+            { name: 'viewer', test: /\/src\/viewer\/(?!tier\.ts|gl\.ts|programs\.ts|pictures\.ts)/, priority: 20 },
+            { name: 'sim', test: /\/src\/(sim\/(?!flown\.ts)|world\/(?!time\.ts)|deck|sound)\//, priority: 15 },
+            {
+              name: 'ui',
+              test: /\/src\/(ui\/(?!title\.ts|runmark\.ts|history\.ts|fullscreen\.ts)|app\/(session|home|runs|scope))/,
+              priority: 14,
+            },
+            { name: 'cape', test: /\/missions\/usa\/places\/cape-canaveral\//, priority: 12 },
+            { name: 'tyuratam', test: /\/missions\/ussr\/places\/tyuratam\//, priority: 12 },
+          ],
+        },
+      },
+    },
+  },
 });

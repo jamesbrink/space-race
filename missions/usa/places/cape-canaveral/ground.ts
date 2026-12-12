@@ -616,19 +616,53 @@ function landSpec(compass: Compass, date: string): LandSpec {
    * the complex's height, easing out to the natural lie over 40 m: nothing the models stand on moves.
    */
   const inlandAt = (x: number, z: number) => shoreAt(COAST, -z) - x + 26 * (fbm2(z * 0.006, 4, 5, 3) - 0.45);
-  const stripDistance = (x: number, z: number, [x0, z0, x1, z1, half]: readonly [number, number, number, number, number, ...number[]]) => {
-    const dx = x1 - x0;
-    const dz = z1 - z0;
-    const t = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz)));
-    return Math.hypot(x - x0 - dx * t, z - z0 - dz * t) - half;
+  const packStrips = (strips: readonly (readonly [number, number, number, number, number, ...number[]])[]) => {
+    const out = new Float64Array(strips.length * 10);
+    for (let i = 0; i < strips.length; i++) {
+      const [x0, z0, x1, z1, half] = strips[i]!;
+      const dx = x1 - x0;
+      const dz = z1 - z0;
+      const o = i * 10;
+      out[o] = x0;
+      out[o + 1] = z0;
+      out[o + 2] = dx;
+      out[o + 3] = dz;
+      out[o + 4] = 1 / (dx * dx + dz * dz);
+      out[o + 5] = half;
+      out[o + 6] = Math.min(x0, x1);
+      out[o + 7] = Math.max(x0, x1);
+      out[o + 8] = Math.min(z0, z1);
+      out[o + 9] = Math.max(z0, z1);
+    }
+    return out;
   };
+  const minStripDistance = (x: number, z: number, packed: Float64Array, best: number) => {
+    for (let o = 0; o < packed.length; o += 10) {
+      const half = packed[o + 5]!;
+      const bx = (x < packed[o + 6]! ? packed[o + 6]! - x : x > packed[o + 7]! ? x - packed[o + 7]! : 0) - half;
+      if (bx >= best) continue;
+      const bz = (z < packed[o + 8]! ? packed[o + 8]! - z : z > packed[o + 9]! ? z - packed[o + 9]! : 0) - half;
+      if (bz >= best) continue;
+      const x0 = packed[o]!;
+      const z0 = packed[o + 1]!;
+      const dx = packed[o + 2]!;
+      const dz = packed[o + 3]!;
+      let t = ((x - x0) * dx + (z - z0) * dz) * packed[o + 4]!;
+      if (t < 0) t = 0;
+      else if (t > 1) t = 1;
+      const d = Math.hypot(x - x0 - dx * t, z - z0 - dz * t) - half;
+      if (d < best) best = d;
+    }
+    return best;
+  };
+  const HARBOUR_PACKED = packStrips(HARBOUR);
+  const TRACKS_PACKED = packStrips(TRACKS);
+  const OWN_STRIPS_PACKED = own ? packStrips(own.strips) : null;
   const riverwardAt = (x: number, z: number) => {
     const n = -z;
     const banana = Math.max(x - shoreAt(RIVER, n), shoreAt(RIVER_WEST, n) - x, n - RIVER[RIVER.length - 1]![0]);
     const d = Math.min(Math.min(banana, x - shoreAt(INDIAN, n)), Math.max(shoreAt(HARBOR_WEST, n) - x, x - shoreAt(HARBOR_EAST, n)));
-    let r = d - 30 * (fbm2(x * 0.0035, z * 0.0035, 6, 3) - 0.45);
-    for (const strip of HARBOUR) r = Math.min(r, stripDistance(x, z, strip));
-    return r;
+    return minStripDistance(x, z, HARBOUR_PACKED, d - 30 * (fbm2(x * 0.0035, z * 0.0035, 6, 3) - 0.45));
   };
   const lc56At = (x: number, z: number) => {
     const px = (x - pad5.x) * COS + (z - pad5.z) * SIN,
@@ -639,11 +673,6 @@ function landSpec(compass: Compass, date: string): LandSpec {
     const gx = Math.abs(pz - 16.5) - 40.5,
       gy = Math.abs(px - 138.5) - 18.5;
     return Math.min(d, Math.hypot(Math.max(gx, 0), Math.max(gy, 0)) + Math.min(Math.max(gx, gy), 0));
-  };
-  const wayAt = (x: number, z: number) => {
-    let best = 1e9;
-    for (const strip of TRACKS) best = Math.min(best, stripDistance(x, z, strip));
-    return best;
   };
   /**
    * The track's ballast off the pads: the bed is 0.23 m under the pads' surface (site.py: the
@@ -686,12 +715,26 @@ function landSpec(compass: Compass, date: string): LandSpec {
     h += (inner - h) * smoothstep(110, 220, s);
     const r = riverwardAt(x, z);
     h = sea - 0.015 * Math.max(-r, 0) + (h - (sea - 0.015 * Math.max(-r, 0))) * smoothstep(-8, 70, r);
-    let d = Math.min(lc56At(x, z) - 25, wayAt(x, z) - 6);
-    for (const [cx, cz, cr] of CLEARINGS) d = Math.min(d, Math.hypot(x - cx, z - cz) - cr - 85);
+    let d = lc56At(x, z) - 25;
+    if (d > 0) d = Math.min(d, minStripDistance(x, z, TRACKS_PACKED, d + 6) - 6);
+    if (d > 0)
+      for (const [cx, cz, cr] of CLEARINGS) {
+        const cd = Math.hypot(x - cx, z - cz) - cr - 85;
+        if (cd < d) {
+          d = cd;
+          if (d <= 0) break;
+        }
+      }
     // A crawler approached on a graded embankment and the storage vessels stood on level foundations.
-    if (is39 && own) {
-      for (const [cx, cz, radius] of own.kept) d = Math.min(d, Math.hypot(x - cx, z - cz) - radius);
-      for (const strip of own.strips) d = Math.min(d, stripDistance(x, z, strip));
+    if (d > 0 && is39 && own) {
+      for (const [cx, cz, radius] of own.kept) {
+        const cd = Math.hypot(x - cx, z - cz) - radius;
+        if (cd < d) {
+          d = cd;
+          if (d <= 0) break;
+        }
+      }
+      if (d > 0 && OWN_STRIPS_PACKED) d = minStripDistance(x, z, OWN_STRIPS_PACKED, d);
     }
     let out = Math.min(h * smoothstep(0, 40, d), 0.05) - BED_DOWN * (1 - smoothstep(0.3, 2.8, trackAt(x, z)));
     // where the origin pad's own model is built below the ground (its `sunk`: a pit, a flume), in its frame

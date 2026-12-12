@@ -68,6 +68,17 @@ export class Origin {
   private readonly was: THREE.Vector3[] = [];
   private readonly m = new THREE.Matrix4();
   private readonly constants: number[] = [];
+  /** Cached local transform snapshots + parent world generation per Object3D so unchanged subtrees skip compose() and multiplyMatrices(). */
+  private readonly snapshots = new WeakMap<THREE.Object3D, Float64Array>();
+  /** Monotonic generation counter per Object3D bumped whenever its matrixWorld is recomputed. */
+  private readonly worldGen = new WeakMap<THREE.Object3D, number>();
+  private gen = 0;
+  /** Flat list of nodes whose matrixWorld translation was shifted for this draw, plus saved exact absolute xyz. */
+  private readonly shifted: THREE.Object3D[] = [];
+  private readonly skinned: THREE.SkinnedMesh[] = [];
+  private savedXYZ = new Float64Array(4096 * 3);
+  private readonly stackObj: THREE.Object3D[] = [];
+  private readonly stackDirty: number[] = [];
   private readonly renderer: Pick<THREE.WebGLRenderer, 'shadowMap'>;
   private readonly scene: THREE.Scene;
   private readonly camera: THREE.Camera;
@@ -108,6 +119,126 @@ export class Origin {
   /** Off: draw where things are, as three does by default (for comparing the two: they must look the same). */
   enabled = true;
 
+  /**
+   * Bring every Object3D under `scene` up to date in absolute scene coordinates, skipping compose() and
+   * multiplyMatrices() for any node whose local transform and parent have not changed since the previous draw,
+   * and collect all nodes whose world matrices will be shifted by `-eye`.
+   */
+  private syncAndCollect(scene: THREE.Scene): number {
+    const snaps = this.snapshots;
+    const gens = this.worldGen;
+    const shifted = this.shifted;
+    const skinned = this.skinned;
+    skinned.length = 0;
+    const stackObj = this.stackObj;
+    const stackDirty = this.stackDirty;
+    let count = 0;
+    let top = 1;
+    stackObj[0] = scene;
+    stackDirty[0] = 0;
+    while (top > 0) {
+      top--;
+      const o = stackObj[top]!;
+      let dirty = stackDirty[top]! !== 0 || o.matrixWorldNeedsUpdate;
+      const parent = o.parent;
+      const pid = parent ? parent.id : -1;
+      const pgen = parent ? (gens.get(parent) ?? 0) : 0;
+      if (o.matrixAutoUpdate) {
+        let s = snaps.get(o);
+        const p = o.position;
+        const q = o.quaternion;
+        const sc = o.scale;
+        if (
+          s?.length !== 12 ||
+          s[0] !== p.x ||
+          s[1] !== p.y ||
+          s[2] !== p.z ||
+          s[3] !== q.x ||
+          s[4] !== q.y ||
+          s[5] !== q.z ||
+          s[6] !== q.w ||
+          s[7] !== sc.x ||
+          s[8] !== sc.y ||
+          s[9] !== sc.z ||
+          s[10] !== pid ||
+          s[11] !== pgen
+        ) {
+          o.updateMatrix();
+          if (s?.length !== 12) {
+            s = new Float64Array(12);
+            snaps.set(o, s);
+          }
+          s[0] = p.x;
+          s[1] = p.y;
+          s[2] = p.z;
+          s[3] = q.x;
+          s[4] = q.y;
+          s[5] = q.z;
+          s[6] = q.w;
+          s[7] = sc.x;
+          s[8] = sc.y;
+          s[9] = sc.z;
+          s[10] = pid;
+          s[11] = pgen;
+          dirty = true;
+        }
+      } else {
+        let s = snaps.get(o);
+        const me = o.matrix.elements;
+        let same = Boolean(s?.length === 18 && s[16] === pid && s[17] === pgen);
+        if (same && s) {
+          for (let i = 0; i < 16; i++) {
+            if (s[i] !== me[i]) {
+              same = false;
+              break;
+            }
+          }
+        }
+        if (!same) {
+          if (s?.length !== 18) {
+            s = new Float64Array(18);
+            snaps.set(o, s);
+          }
+          s.set(me, 0);
+          s[16] = pid;
+          s[17] = pgen;
+          dirty = true;
+        }
+      }
+      if (dirty) {
+        if (o.matrixWorldAutoUpdate) {
+          if (parent === null) o.matrixWorld.copy(o.matrix);
+          else o.matrixWorld.multiplyMatrices(parent.matrixWorld, o.matrix);
+        }
+        o.matrixWorldNeedsUpdate = false;
+        gens.set(o, ++this.gen);
+      }
+      if (o.matrixWorldAutoUpdate) {
+        if (count * 3 + 3 > this.savedXYZ.length) {
+          const grown = new Float64Array(this.savedXYZ.length * 2);
+          grown.set(this.savedXYZ);
+          this.savedXYZ = grown;
+        }
+        const e = o.matrixWorld.elements;
+        const base = count * 3;
+        this.savedXYZ[base] = e[12]!;
+        this.savedXYZ[base + 1] = e[13]!;
+        this.savedXYZ[base + 2] = e[14]!;
+        shifted[count++] = o;
+        if ((o as THREE.SkinnedMesh).isSkinnedMesh && (o as THREE.SkinnedMesh).bindMode === THREE.AttachedBindMode)
+          skinned.push(o as THREE.SkinnedMesh);
+      }
+      const children = o.children;
+      const dFlag = dirty ? 1 : 0;
+      for (let i = children.length - 1; i >= 0; i--) {
+        stackObj[top] = children[i]!;
+        stackDirty[top] = dFlag;
+        top++;
+      }
+    }
+    return count;
+  }
+
   /** Draw (`render` draws the scene through the camera, in as many passes as it likes) from the eye. */
   draw(render: () => void): void {
     if (!this.enabled) {
@@ -133,31 +264,64 @@ export class Origin {
     const redrawn = (light: Shadowed) => redrawing && (light.shadow.autoUpdate || light.shadow.needsUpdate);
     this.fresh.length = 0;
     for (const light of this.lights) if (redrawn(light)) this.fresh.push(light);
-    scene.position.sub(eye);
+    // Bring dirty transforms up to date in absolute space once, then shift every matrixWorld translation by `-eye`
+    // directly instead of forcing Three.js to recompute all 4x4 matrices twice per frame.
+    const count = this.syncAndCollect(scene);
+    const ex = eye.x;
+    const ey = eye.y;
+    const ez = eye.z;
+    const shifted = this.shifted;
+    const saved = this.savedXYZ;
+    for (let i = 0; i < count; i++) {
+      const e = shifted[i]!.matrixWorld.elements;
+      e[12] = saved[i * 3]! - ex;
+      e[13] = saved[i * 3 + 1]! - ey;
+      e[14] = saved[i * 3 + 2]! - ez;
+    }
+    // Attached SkinnedMeshes compute bindMatrixInverse from their world matrix during updateMatrixWorld().
+    for (const sm of this.skinned) sm.bindMatrixInverse.copy(sm.matrixWorld).invert();
+    // Hemisphere lights encode direction in their position: keep their world direction invariant under `-eye`.
+    for (const light of this.skies) {
+      light.position.add(eye);
+      const e = light.matrixWorld.elements;
+      e[12] = e[12]! + ex;
+      e[13] = e[13]! + ey;
+      e[14] = e[14]! + ez;
+    }
     camera.position.sub(eye);
     camera.updateMatrixWorld();
-    for (const light of this.skies) light.position.add(eye); // a direction, not a place: it must not move
     this.planes.forEach((p, i) => {
       this.constants[i] = p.constant;
       p.constant += p.normal.dot(eye);
     });
     // a shadow map not drawn this frame was drawn from another eye: its lookup is moved to this one
     for (const light of this.lights) if (!this.fresh.includes(light)) this.lookup(light.shadow);
+    const prevAuto = scene.matrixWorldAutoUpdate;
+    scene.matrixWorldAutoUpdate = false;
     drawing = true;
     try {
       render();
     } finally {
       drawing = false;
-      scene.position.add(eye);
+      scene.matrixWorldAutoUpdate = prevAuto;
+      for (let i = 0; i < count; i++) {
+        const e = shifted[i]!.matrixWorld.elements;
+        e[12] = saved[i * 3]!;
+        e[13] = saved[i * 3 + 1]!;
+        e[14] = saved[i * 3 + 2]!;
+      }
+      for (const sm of this.skinned) sm.bindMatrixInverse.copy(sm.matrixWorld).invert();
+      shifted.length = 0;
+      this.skinned.length = 0;
+      this.stackObj.length = 0;
       camera.position.add(eye);
       camera.updateMatrixWorld();
       this.planes.forEach((p, i) => (p.constant = this.constants[i]!)); // as they were to the last bit, not shifted back
       this.skies.forEach((light, i) => light.position.copy(this.was[i]!));
-      scene.updateMatrixWorld();
       // a shadow map drawn just now: remember its lookup in the scene's frame
       for (const light of this.fresh) {
         const kept = this.shadows.get(light.shadow) ?? new THREE.Matrix4();
-        this.shadows.set(light.shadow, kept.copy(light.shadow.matrix).multiply(this.m.makeTranslation(-eye.x, -eye.y, -eye.z)));
+        this.shadows.set(light.shadow, kept.copy(light.shadow.matrix).multiply(this.m.makeTranslation(-ex, -ey, -ez)));
       }
     }
   }

@@ -18,7 +18,8 @@
  * burning out; the section goes so long after, and the re-entry module comes down on its offset centre of mass, its lift
  * turned by the bank the crew held (`AeroDef.lift`, `Hold.bank`), its drogue and its main.
  */
-import { derived, type Measure } from '../../../../src/measure.ts';
+import { derived, estimated, type Measure } from '../../../../src/measure.ts';
+import { SEDR } from './gemini-titan.ts';
 import { chuteEvent, type DescentCrew, type Guidance, type OrbitResults } from '../../../../src/sim/orbital.ts';
 import type {
   AttitudeDef,
@@ -614,5 +615,98 @@ export function geminiTitanPlan(o: GeminiTitanRecord): FlightPlan {
           ...(e.at.value === o.landing.at.value ? { lands: 'reentry-module' } : {}),
         })),
     },
+  };
+}
+
+/** Shared unit conversions, geometry stations, and standard references for Gemini-Titan orbital records. */
+export const GEMINI_UNITS = {
+  IN: 0.0254,
+  FT: 0.3048,
+  LB: 0.45359237,
+  LBF: 4.4482216,
+  NMI: 1852,
+} as const;
+
+/** Seconds from liftoff of a ground elapsed time, hours, minutes and seconds. */
+export const geminiGet = (h: number, m: number, s: number): number => h * 3600 + m * 60 + s;
+
+export const GEMINI_REFS = {
+  SP121: 'Gemini Midprogram Conference (NASA SP-121, 1966)',
+  SP138: 'Gemini Summary Conference (NASA SP-138, 1967)',
+  GI: 'Gemini Program Mission Report GT-1 (NTRS 19670095753)',
+  CR1106: 'Project Gemini: A Technical Summary (Malik and Souris, NASA CR-1106, 1968)',
+  KING_HELE:
+    '“a value of 2.2 is recommended for perigee heights of 150-400 km”, on the cross-section square to the motion (King-Hele, The Prediction of Satellite Lifetimes, RAE TR 87030, 1987, §9.1, after Cook 1965): a satellite’s, as Vostok’s and Mercury’s (vostok-3ka.ts SHIP_RAREFIED). Nothing published for Gemini',
+} as const;
+
+/** The launch vehicle's stations above the first stage engines' exit, m: station 1348.103 is the exit (titan-ii-glv.md). */
+export const geminiStation = (s: number): number => (1348.103 - s) * GEMINI_UNITS.IN;
+/** The spacecraft's Z stations above the same exit: Z13.44, the adapter's foot, sits on station 276.825 (gemini-titan.ts `BASE`). */
+export const geminiZ = (z: number): number => (1071.278 + z - 13.44) * GEMINI_UNITS.IN;
+
+const frustum = (r1: number, r2: number, h: number): number => Math.PI * (r1 + r2) * Math.hypot(h, r1 - r2);
+
+export const GEMINI_BODY = {
+  SECTION_DRIFT: estimated(0.5, 'scene approximation for the two adapter sections once released; the separation speeds were not found'),
+  NOSE_CAP: {
+    from: derived(geminiZ(233.97), `${SEDR}, Figure 2-3: base of the 5.31 in cap`),
+    to: derived(geminiZ(239.28), `${SEDR}, Figure 2-3: nose tip`),
+  },
+  SCANNER_COVER: {
+    from: estimated(geminiZ(166.5), 'aft end of the cover in NASA S65-21090, as modelled in gemini_spacecraft.py'),
+    to: estimated(geminiZ(190.5), 'forward end of the cover in the same photograph'),
+  },
+  AFT_LBF: 95,
+  FORWARD_LBF: 79,
+  SHIELD: Math.PI * (45 * GEMINI_UNITS.IN) ** 2,
+  BASE_DISC: Math.PI * (60 * GEMINI_UNITS.IN) ** 2,
+  OUTSIDE: frustum(60, 45, 90) + frustum(45, 15, 129) + Math.PI * 60 ** 2 + Math.PI * 15 ** 2,
+} as const;
+
+/** Factory of per-report check & manoeuvre attitude helpers shared across Gemini orbital records. */
+export function geminiHelpers(report: string) {
+  return {
+    aimed: (thrusters: 'aft' | 'forward' | 'docked', [forward, down, left]: readonly [number, number, number], from = 'Table 4.3-IV') => {
+      const k = thrusters === 'aft' ? 1 : -1;
+      const [x, y, z] = [k * forward, k * left, -k * down];
+      const why = `from the push, ${forward} ft/s forward, ${down} down and ${left} left (${report}, ${from}), the nose ${thrusters === 'aft' ? 'along it, the aft-firing pair pushing toward the nose' : 'against it, the push toward the tail'}`;
+      return {
+        yaw: derived((Math.atan2(y, x) * 180) / Math.PI, `degrees to the left of the motion, ${why}`),
+        below: derived((-Math.atan2(z, Math.hypot(x, y)) * 180) / Math.PI, `degrees below the level, ${why}`),
+      };
+    },
+    orbitAfter: (at: number, after: string, perigee: number, apogee: number, where: string) =>
+      (
+        [
+          ['perigee', perigee],
+          ['apogee', apogee],
+        ] as const
+      ).map(([which, nmi]) => ({
+        id: `after-${at}.${which}` as const,
+        label: `${which === 'perigee' ? 'Perigee' : 'Apogee'} after ${after}`,
+        value: nmi * GEMINI_UNITS.NMI,
+        unit: 'm',
+        tolerance: 6_000,
+        confidence: 'documented' as const,
+        source: `${report}, ${where}: ${nmi} nautical miles. Read at ${new Date(at * 1000).toISOString().slice(11, 19)}`,
+      })),
+    impulse: (id: string, label: string, fps: number, within: number, where: string) => ({
+      id: `${id}.velocity` as const,
+      label,
+      value: fps * GEMINI_UNITS.FT,
+      unit: 'm/s',
+      tolerance: within * GEMINI_UNITS.FT,
+      confidence: 'documented' as const,
+      source: `${report}, ${where}: ${fps} ft/s`,
+    }),
+    sighting: (at: number, label: string, value: number, within: number, where: string) => ({
+      id: `at-${at}.range` as const,
+      label,
+      value,
+      unit: 'm',
+      tolerance: within,
+      confidence: 'documented' as const,
+      source: `${report}, ${where}`,
+    }),
   };
 }

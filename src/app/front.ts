@@ -1,5 +1,5 @@
 import './front/front.css';
-import { flights } from '../../missions/index.ts';
+import { catalog } from './catalog.ts';
 import {
   formatAddress,
   formatBrowse,
@@ -58,7 +58,7 @@ void scene.ready.then(() => scene.canvas.classList.add('on'));
 let entering = false;
 const title = new Title(
   document.body,
-  flights,
+  catalog,
   (id, place) => void enter(id, place),
   () => void go(formatLineup(), () => import('./lineup.ts')),
   // the list narrowed to a nation or a programme: the address says so (the entry rewritten, not a step), so a link or
@@ -94,7 +94,7 @@ addEventListener('resize', compose);
 
 /** Go into a flight: its page is brought up under the picture, which is let go when the flight is there to be seen. */
 async function enter(id: string, place: Place = 'gallery'): Promise<void> {
-  const flight = flights.find((f) => f.id === id);
+  const flight = catalog.find((f) => f.id === id);
   if (flight) await go(formatAddress(id, opensIn(flight, place)), () => import('./main.ts').then((page) => page.opened));
 }
 

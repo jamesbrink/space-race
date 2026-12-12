@@ -211,6 +211,7 @@ export class Navball {
   private readonly root: HTMLElement;
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D | null;
+  private readonly rcs: HTMLElement;
   private readonly marks = new Map<Mark, HTMLElement>();
   /** What it hangs on the window and the frame (util/scope.ts): let go of with the page it is on. */
   private readonly scope = new Scope();
@@ -223,6 +224,7 @@ export class Navball {
   private last: NavSample | null = null;
   private drawn: number[] = [];
   private size = 0;
+  private cssWidth = 0;
   /** Where guidance wants the nose at a sample, or null: given by the page, which knows the flight deck. */
   target: (s: NavSample) => Vec3 | null = () => null;
   /** Something of another's to show beside the ball (the predicted path's figures). */
@@ -251,6 +253,7 @@ export class Navball {
     parent.append(root);
     this.canvas = root.querySelector('canvas')!;
     this.ctx = this.canvas.getContext('2d');
+    this.rcs = root.querySelector<HTMLElement>('.navball-rcs')!;
     this.aside = root.querySelector('.navball-aside')!;
     for (const el of root.querySelectorAll<HTMLElement>('[data-cell]')) this.cells.set(el.dataset.cell!, el);
     for (const el of root.querySelectorAll<HTMLElement>('[data-mark]')) this.marks.set(el.dataset.mark as Mark, el);
@@ -268,7 +271,12 @@ export class Navball {
       if (is(e, 'navball.show')) this.tuck(!this.tucked);
       if (is(e, 'navball.frame')) this.setFrame(this.mode === 'surface' ? 'orbit' : 'surface');
     });
-    this.scope.observer(() => this.draw(true)).observe(this.canvas);
+    this.scope
+      .observer(() => {
+        this.cssWidth = this.canvas.clientWidth;
+        this.draw(true);
+      })
+      .observe(this.canvas);
     source.listen((s) => {
       this.last = s;
       this.draw(false);
@@ -331,11 +339,11 @@ export class Navball {
     set('heading', `${(Math.round(ball.heading) % 360).toString().padStart(3, '0')}°`);
     set('pitch', `${ball.pitch.toFixed(0)}°`);
     set('roll', `${ball.roll.toFixed(0)}°`);
-    const rcs = this.root.querySelector<HTMLElement>('.navball-rcs')!;
+    const rcs = this.rcs;
     if (rcs.hidden !== !s.gas) rcs.hidden = !s.gas;
     if (s.gas) set('rcs', `${Math.round((100 * s.gas.left) / s.gas.full)} %`);
 
-    const css = this.canvas.clientWidth;
+    const css = this.cssWidth || (this.cssWidth = this.canvas.clientWidth);
     if (!css) return;
     const R = css / 2;
     const place = (id: Mark, at: OnBall | null): void => {
@@ -369,12 +377,72 @@ export class Navball {
   }
 }
 
+/** Precomputed unit-sphere (north, east, up) tables for the navball's static grid lines and labels. */
+interface SphereLine {
+  pts: Float64Array;
+}
+interface SphereLabel {
+  words: string;
+  n: number;
+  e: number;
+  u: number;
+  an: number;
+  ae: number;
+  au: number;
+  weight: number;
+}
+const unitDir = (bDeg: number, elDeg: number): [number, number, number] => {
+  const b = bDeg * DEG;
+  const el = elDeg * DEG;
+  const ce = Math.cos(el);
+  return [ce * Math.cos(b), ce * Math.sin(b), Math.sin(el)];
+};
+const packLine = (coords: [number, number, number][]): SphereLine => {
+  const pts = new Float64Array(coords.length * 3);
+  for (let i = 0; i < coords.length; i++) {
+    pts[i * 3] = coords[i]![0];
+    pts[i * 3 + 1] = coords[i]![1];
+    pts[i * 3 + 2] = coords[i]![2];
+  }
+  return { pts };
+};
+const BALL_MAJOR: SphereLine[] = [];
+const BALL_MINOR: SphereLine[] = [];
+for (let el = -80; el <= 80; el += 10) {
+  if (el === 0) continue;
+  const major = el % 30 === 0;
+  const step = major ? 4 : 6;
+  const pts: [number, number, number][] = [];
+  for (let b = 0; b <= 360; b += step) pts.push(unitDir(b, el));
+  (major ? BALL_MAJOR : BALL_MINOR).push(packLine(pts));
+}
+for (let b = 0; b < 360; b += 30) {
+  const pts: [number, number, number][] = [];
+  for (let el = -80; el <= 80; el += 4) pts.push(unitDir(b, el));
+  (b % 90 === 0 ? BALL_MAJOR : BALL_MINOR).push(packLine(pts));
+}
+const BALL_HORIZON = packLine(Array.from({ length: 121 }, (_, i) => unitDir(i * 3, 0)));
+const BALL_LABELS: SphereLabel[] = [];
+const addLabel = (words: string, b: number, el: number, weight: number) => {
+  const [n, e, u] = unitDir(b, el);
+  const [an, ae, au] = unitDir(b, el + 1);
+  BALL_LABELS.push({ words, n, e, u, an, ae, au, weight });
+};
+for (let el = 10; el <= 80; el += 10) {
+  for (const b of Math.abs(el) >= 70 ? [45, 225] : [45, 135, 225, 315]) {
+    addLabel(String(el), b, el, 500);
+    addLabel(String(-el), b, -el, 500);
+  }
+}
+POINTS.forEach((p, i) => addLabel(p, i * 30, 4.6, i % 3 === 0 ? 700 : 500));
+
 /** Paint the ball on a square canvas `px` across: the sphere of directions, drawn straight on (orthographic), the nose at the middle. */
 function paint(ctx: CanvasRenderingContext2D, ball: Ball, px: number, dpr: number): void {
   const c = px / 2;
   const R = c - dpr;
-  const x = (p: OnBall): number => c + p[0] * R;
-  const y = (p: OnBall): number => c - p[1] * R;
+  const [nx, ny, nz] = ball.north;
+  const [ex, ey, ez] = ball.east;
+  const [ux, uy, uz] = ball.zenith;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, px, px);
   ctx.save();
@@ -383,25 +451,36 @@ function paint(ctx: CanvasRenderingContext2D, ball: Ball, px: number, dpr: numbe
   ctx.clip();
 
   // the sky, and over it the ground: the half of the disc on the nadir's side of the horizon, which is seen as half an ellipse
-  const nadir = scale(ball.zenith, -1);
-  ctx.fillStyle = nadir[2] > 0.99999 ? GROUND : SKY;
+  const nadirX = -ux,
+    nadirY = -uy,
+    nadirZ = -uz;
+  ctx.fillStyle = nadirZ > 0.99999 ? GROUND : SKY;
   ctx.fillRect(0, 0, px, px);
-  const flat = Math.hypot(nadir[0], nadir[1]);
-  if (flat > 1e-5 && Math.abs(nadir[2]) <= 0.99999) {
+  const flat = Math.hypot(nadirX, nadirY);
+  if (flat > 1e-5 && Math.abs(nadirZ) <= 0.99999) {
     // the horizon meets the disc's edge at two opposite points: `e` is one; `m` is the horizon's nearest point to the eye
-    const e: Vec3 = [-nadir[1] / flat, nadir[0] / flat, 0];
-    let m = cross(nadir, e);
-    if (m[2] < 0) m = scale(m, -1);
+    const e0 = -nadirY / flat,
+      e1 = nadirX / flat;
+    let m0 = -nadirZ * e1,
+      m1 = nadirZ * e0;
+    const m2 = nadirX * e1 - nadirY * e0;
+    if (m2 < 0) {
+      m0 = -m0;
+      m1 = -m1;
+    }
     ctx.beginPath();
     for (let i = 0; i <= 48; i++) {
       const a = (Math.PI * i) / 48;
-      const p: OnBall = [e[0] * Math.cos(a) + m[0] * Math.sin(a), e[1] * Math.cos(a) + m[1] * Math.sin(a), 0];
-      if (i === 0) ctx.moveTo(x(p), y(p));
-      else ctx.lineTo(x(p), y(p));
+      const ca = Math.cos(a),
+        sa = Math.sin(a);
+      const px0 = c + (e0 * ca + m0 * sa) * R;
+      const py0 = c - (e1 * ca + m1 * sa) * R;
+      if (i === 0) ctx.moveTo(px0, py0);
+      else ctx.lineTo(px0, py0);
     }
     // back round the edge, through the point of it nearest the nadir (in the canvas's angles, y is down)
-    const from = Math.atan2(e[1], -e[0]);
-    const through = Math.atan2(-nadir[1], nadir[0]);
+    const from = Math.atan2(e1, -e0);
+    const through = Math.atan2(-nadirY, nadirX);
     const ahead = (((through - from) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) < Math.PI;
     ctx.arc(c, c, R * 1.02, from, from + Math.PI, !ahead);
     ctx.closePath();
@@ -409,75 +488,76 @@ function paint(ctx: CanvasRenderingContext2D, ball: Ball, px: number, dpr: numbe
     ctx.fill();
   }
 
-  /** A line on the sphere, through points at these bearings and elevations: only the part on the near half is drawn. */
-  const line = (points: OnBall[], width: number, alpha: number): void => {
+  /** Draw a batch of unit-sphere polylines sharing stroke width and opacity in one canvas stroke. */
+  const strokeLines = (lines: readonly SphereLine[], width: number, alpha: number): void => {
     ctx.beginPath();
-    let pen = false;
-    for (let i = 0; i < points.length; i++) {
-      const p = points[i]!;
-      if (p[2] <= 0) {
-        pen = false;
-        continue;
+    for (let li = 0; li < lines.length; li++) {
+      const pts = lines[li]!.pts;
+      let pen = false;
+      for (let i = 0; i < pts.length; i += 3) {
+        const pn = pts[i]!,
+          pe = pts[i + 1]!,
+          pu = pts[i + 2]!;
+        if (pn * nz + pe * ez + pu * uz <= 0) {
+          pen = false;
+          continue;
+        }
+        const sx = c + (pn * nx + pe * ex + pu * ux) * R;
+        const sy = c - (pn * ny + pe * ey + pu * uy) * R;
+        if (pen) ctx.lineTo(sx, sy);
+        else ctx.moveTo(sx, sy);
+        pen = true;
       }
-      if (pen) ctx.lineTo(x(p), y(p));
-      else ctx.moveTo(x(p), y(p));
-      pen = true;
     }
     ctx.lineWidth = width * dpr;
     ctx.strokeStyle = INK;
     ctx.globalAlpha = alpha;
     ctx.stroke();
-    ctx.globalAlpha = 1;
   };
-  const ring = (elevation: number, step = 4): OnBall[] => {
-    const out: OnBall[] = [];
-    for (let b = 0; b <= 360; b += step) out.push(ballPoint(ball, b * DEG, elevation * DEG));
-    return out;
-  };
-  // the ladder: a ring every 10 degrees, the 30s and 60s stronger; a meridian every 30 degrees; the horizon
-  for (let el = -80; el <= 80; el += 10)
-    if (el !== 0) line(ring(el, el % 30 === 0 ? 4 : 6), el % 30 === 0 ? 1 : 0.75, el % 30 === 0 ? 0.6 : 0.34);
-  for (let b = 0; b < 360; b += 30) {
-    const out: OnBall[] = [];
-    for (let el = -80; el <= 80; el += 4) out.push(ballPoint(ball, b * DEG, el * DEG));
-    line(out, b % 90 === 0 ? 1 : 0.75, b % 90 === 0 ? 0.6 : 0.34);
-  }
-  line(ring(0, 3), 2, 1);
+  strokeLines(BALL_MINOR, 0.75, 0.34);
+  strokeLines(BALL_MAJOR, 1, 0.6);
+  strokeLines([BALL_HORIZON], 2, 1);
 
-  /** Words on the sphere: upright along the meridian there, fading toward the edge. */
-  const text = (words: string, bearing: number, elevation: number, size: number, weight: number): void => {
-    const p = ballPoint(ball, bearing * DEG, elevation * DEG);
-    if (p[2] < 0.22) return;
-    const above = ballPoint(ball, bearing * DEG, (elevation + 1) * DEG);
-    ctx.save();
-    ctx.translate(x(p), y(p));
-    ctx.rotate(Math.atan2(above[0] - p[0], above[1] - p[1]));
-    ctx.globalAlpha = Math.min(1, (p[2] - 0.22) * 3.2);
-    ctx.font = `${weight} ${(size * dpr).toFixed(1)}px ui-monospace, 'SF Mono', Menlo, monospace`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineWidth = 2.5 * dpr;
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
-    ctx.strokeText(words, 0, 0);
-    ctx.fillStyle = INK;
-    ctx.fillText(words, 0, 0);
-    ctx.restore();
-  };
   const small = Math.max(7.5, (px / dpr) * 0.058);
-  // numerals on the ladder, between the meridians; near the poles, where the rings are small, on two sides only
-  for (let el = 10; el <= 80; el += 10) {
-    for (const b of Math.abs(el) >= 70 ? [45, 225] : [45, 135, 225, 315]) {
-      text(String(el), b, el, small, 500);
-      text(String(-el), b, -el, small, 500);
+  const font500 = `500 ${(small * dpr).toFixed(1)}px ui-monospace, 'SF Mono', Menlo, monospace`;
+  const font700 = `700 ${(small * 1.25 * dpr).toFixed(1)}px ui-monospace, 'SF Mono', Menlo, monospace`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 2.5 * dpr;
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+  ctx.fillStyle = INK;
+  let lastWeight = 0;
+  for (let i = 0; i < BALL_LABELS.length; i++) {
+    const l = BALL_LABELS[i]!;
+    const pz = l.n * nz + l.e * ez + l.u * uz;
+    if (pz < 0.22) continue;
+    const px1 = l.n * nx + l.e * ex + l.u * ux;
+    const py1 = l.n * ny + l.e * ey + l.u * uy;
+    const ax1 = l.an * nx + l.ae * ex + l.au * ux;
+    const ay1 = l.an * ny + l.ae * ey + l.au * uy;
+    if (l.weight !== lastWeight) {
+      ctx.font = l.weight === 700 ? font700 : font500;
+      lastWeight = l.weight;
     }
+    ctx.save();
+    ctx.translate(c + px1 * R, c - py1 * R);
+    ctx.rotate(Math.atan2(ax1 - px1, ay1 - py1));
+    ctx.globalAlpha = Math.min(1, (pz - 0.22) * 3.2);
+    ctx.strokeText(l.words, 0, 0);
+    ctx.fillText(l.words, 0, 0);
+    ctx.restore();
   }
-  // the compass along the horizon, standing on the line
-  POINTS.forEach((p, i) => text(p, i * 30, 4.6, i % 3 === 0 ? small * 1.25 : small, i % 3 === 0 ? 700 : 500));
+  ctx.globalAlpha = 1;
   // the zenith and the nadir
-  for (const pole of [ball.zenith, nadir]) {
-    if (pole[2] <= 0) continue;
+  if (uz > 0) {
     ctx.beginPath();
-    ctx.arc(x(pole), y(pole), 2.2 * dpr, 0, 2 * Math.PI);
+    ctx.arc(c + ux * R, c - uy * R, 2.2 * dpr, 0, 2 * Math.PI);
+    ctx.fillStyle = INK;
+    ctx.fill();
+  }
+  if (nadirZ > 0) {
+    ctx.beginPath();
+    ctx.arc(c + nadirX * R, c - nadirY * R, 2.2 * dpr, 0, 2 * Math.PI);
     ctx.fillStyle = INK;
     ctx.fill();
   }

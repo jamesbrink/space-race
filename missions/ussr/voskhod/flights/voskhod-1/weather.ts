@@ -1,3 +1,4 @@
+import { derived, doc, estimated } from '../../../../../src/measure.ts';
 import { ALOFT, HOURS } from './aloft.ts';
 import type { DayWeather } from '../../../../../src/types.ts';
 
@@ -23,40 +24,31 @@ export const WEATHER: DayWeather = {
   },
   high: {
     kind: 'cirrus',
-    cover: {
-      value: 0.1875,
-      confidence: 'derived',
-      source: `«высокие перистые облака» (${KAMANIN}), at the range: how much is not said. ${KAZALY}, 09:00 UTC: two oktas in all, none of it low or middle cloud, the high coded CH 1 (cirrus in filaments); ${ARALSK}, 06:00 UTC: one okta, the high coded CH 2 (dense cirrus). One and a half oktas taken, between the two`,
-    },
-    base: {
-      value: 9000,
-      confidence: 'estimated',
-      source: 'not measured: neither station gives a base for its high cloud; the Vostoks’ 9,000 m taken',
-    },
-    depth: { value: 0.2, confidence: 'estimated', source: 'not recorded: thin, seen through, as Kamanin’s “high cirrus”' },
+    cover: derived(
+      0.1875,
+      `«высокие перистые облака» (${KAMANIN}), at the range: how much is not said. ${KAZALY}, 09:00 UTC: two oktas in all, none of it low or middle cloud, the high coded CH 1 (cirrus in filaments); ${ARALSK}, 06:00 UTC: one okta, the high coded CH 2 (dense cirrus). One and a half oktas taken, between the two`,
+    ),
+    base: estimated(9000, 'not measured: neither station gives a base for its high cloud; the Vostoks’ 9,000 m taken'),
+    depth: estimated(0.2, 'not recorded: thin, seen through, as Kamanin’s “high cirrus”'),
   },
   wind: {
-    from: {
-      value: 40,
-      confidence: 'derived',
-      source: `not given at the range. ${KAZALY}: 050° at 03:00 UTC, 020° at 09:00; ${ARALSK}: 050° at 06:00. From the north-east, between them`,
-    },
-    speed: {
-      value: 3.5,
-      confidence: 'documented',
-      source: `«ветер — 3–4 метра в секунду» (${KAMANIN}), the range’s meteorologist’s for the launch; ${KAZALY} 3.1 m/s at 03:00 and 09:00 UTC, ${ARALSK} 3.1 m/s at 06:00`,
-    },
+    from: derived(
+      40,
+      `not given at the range. ${KAZALY}: 050° at 03:00 UTC, 020° at 09:00; ${ARALSK}: 050° at 06:00. From the north-east, between them`,
+    ),
+    speed: doc(
+      3.5,
+      `«ветер — 3–4 метра в секунду» (${KAMANIN}), the range’s meteorologist’s for the launch; ${KAZALY} 3.1 m/s at 03:00 and 09:00 UTC, ${ARALSK} 3.1 m/s at 06:00`,
+    ),
   },
-  visibility: {
-    value: 30_000,
-    confidence: 'estimated',
-    source: `«видимость — более 20 километров» (${KAMANIN}): more than 20 km. Kazaly and Aralsk each report 20 km, their own furthest mark. 30 km taken`,
-  },
-  haze: {
-    value: 1500,
-    confidence: 'estimated',
-    source: `not recorded: the dry air of the steppe, taken as the Vostoks’, to thin over 1.5 km. At 03:00 UTC Kazaly had three oktas of altocumulus (CM 3) and nothing else; by 09:00 it had gone (${KAZALY}): not drawn`,
-  },
+  visibility: estimated(
+    30_000,
+    `«видимость — более 20 километров» (${KAMANIN}): more than 20 km. Kazaly and Aralsk each report 20 km, their own furthest mark. 30 km taken`,
+  ),
+  haze: estimated(
+    1500,
+    `not recorded: the dry air of the steppe, taken as the Vostoks’, to thin over 1.5 km. At 03:00 UTC Kazaly had three oktas of altocumulus (CM 3) and nothing else; by 09:00 it had gone (${KAZALY}): not drawn`,
+  ),
   // the air over the pad and the surface's hours round liftoff: ERA5's (aloft.ts, tools/era5-aloft.mjs); a sounding of the
   // record's, when one is read, goes here in their place
   aloft: ALOFT,

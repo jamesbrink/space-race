@@ -1,5 +1,5 @@
 import { type Upcoming, upcoming } from '../../missions/upcoming.ts';
-import { flownByHand } from '../sim/plan.ts';
+import { flownByHand } from '../sim/flown.ts';
 import type { Flight, ModelDef, ViewDef } from '../types.ts';
 
 /**
@@ -234,7 +234,7 @@ export function exhibit(flight: Pick<Flight, 'models' | 'flies'>): ModelDef | nu
   return hardware.find((m) => m.galleryOnly) ?? hardware.find((m) => m.id === flight.flies?.model) ?? hardware[0] ?? null;
 }
 
-type Placed = Pick<Flight, 'models' | 'flies' | 'site' | 'plan' | 'docking'>;
+type Placed = Pick<Flight, 'models' | 'flies' | 'site' | 'plan' | 'docking'> | { readonly lacks: Readonly<Record<Place, string | null>> };
 
 /**
  * Why a flight cannot be gone to at a place, or null if it can. It has a gallery when it has a
@@ -243,6 +243,7 @@ type Placed = Pick<Flight, 'models' | 'flies' | 'site' | 'plan' | 'docking'>;
  * site, a plan with a rigid body to steer (or, into orbit, an ascent on its steering law), and says which model flies (`flies`).
  */
 export function lacks(flight: Placed, place: Place): string | null {
+  if ('lacks' in flight) return flight.lacks[place];
   if (place === 'gallery') return exhibit(flight) ? null : 'Gallery: no vehicle built yet';
   const sited = Boolean(flight.site) && flight.models.some((m) => m.backdrop !== 'studio');
   if (place === 'site') return sited ? null : 'Launch site: not built yet';

@@ -1,38 +1,35 @@
 import './gallery.css';
 import type { Vector3 } from 'three';
-import { MILESTONES, PEOPLE, PROGRAMMES, STORIES } from '../../missions/history.ts';
 import {
+  browseOf,
+  browseTo,
   exhibit,
   formatLineup,
   galleryAt,
-  browseOf,
-  browseTo,
   galleryFlight,
   keep,
   kept,
   lacks,
   PLACE_NAME,
-  programmeName,
   type Place,
   type Plinth,
   plinths,
   plinthViews,
+  programmeName,
   scaleFigure,
   WHOLE_VIEW,
 } from '../app/address.ts';
-import { Callout } from './callout.ts';
-import { crewMarkup, momentMarkup, namedMarkup, programmeMarkup, storyMarkup } from './history.ts';
-import { emblem, flag, icon } from './icons.ts';
-import { type Told, toldOf } from '../app/lineup/row.ts';
 import { CURTAIN, Curtain, follow } from '../app/curtain.ts';
 import { Demo, type Pacing, type Shot } from '../app/demo.ts';
-import { dock, fitName, handle, hintOnce, narrow, sayIn, viewHeight } from './fold.ts';
 import { prefs } from '../app/prefs.ts';
-import { type Sheet, sheet } from './sheet.ts';
-import './slider.ts';
 import type { Flight, ModelDef, Part, Spec } from '../types.ts';
 import { esc } from '../util/dom.ts';
+import { Callout } from './callout.ts';
+import { dock, fitName, handle, hintOnce, narrow, sayIn, viewHeight } from './fold.ts';
+import { emblem, flag, icon } from './icons.ts';
 import { RoverDrive } from './rover.ts';
+import { type Sheet, sheet } from './sheet.ts';
+import './slider.ts';
 import { dot, legend, lookoutsBar, si } from './ui.ts';
 import { lookoutsOf } from '../viewer/lookouts.ts';
 import { type Anchor, cleared, covers, type Frame, Labels, layOut } from '../viewer/labels.ts';
@@ -236,12 +233,10 @@ export const crumbs = (flight: Flight, here: Place): string =>
       : `<button data-flight-home title="${esc(flight.callsign)}: its gallery">${esc(flight.callsign)}</button>`
   } <b>/</b> <span>${PLACE_NAME[here]}</span>`;
 
-/** (View is the control block, which on a phone lives in the sheet: fold.ts; History is there only for a flight the history has a story for) */
-const TABS = ['View', 'Parts', 'Specs', 'Motors', 'History'] as const;
+/** (View is the control block, which on a phone lives in the sheet: fold.ts; History is added when the gallery loads) */
+const TABS = ['View', 'Parts', 'Specs', 'Motors'] as const;
 /** The tab chosen by hand, kept with the history's entry (address.ts `keep`): Back to the gallery opens it again. */
 const TAB_KEPT = 'galleryTab';
-/** What the history tells, as the gallery is given it. */
-const HISTORY = { milestones: MILESTONES, stories: STORIES, people: PEOPLE, programmes: PROGRAMMES };
 /** The keys that are the camera's (viewer/camera/input.ts): they go on to it. Every other key is the gallery's, or nobody's while it is up. */
 const CAMERA_KEYS = new Set([...CAMERA_HELD, ...keysOf('cam.home')]);
 /**
@@ -505,8 +500,7 @@ export class Gallery {
     const specs = m.specGroups ? f.specs.filter((s) => m.specGroups!.includes(s.group)) : f.specs;
     const motors = m.motorNames ? f.motors.filter((motor) => m.motorNames!.includes(motor.name)) : f.motors;
     const groups = [...new Set(specs.map((s) => s.group))];
-    const told = toldOf(f, HISTORY);
-    const tabs = TABS.filter((t) => (t !== 'Motors' || motors.length) && (t !== 'History' || told));
+    const tabs = TABS.filter((t) => t !== 'Motors' || motors.length);
     const pane = (name: string) => `data-pane="${name}" id="gallery-pane-${name}" role="tabpanel" aria-labelledby="gallery-tab-${name}"`;
     // (what can be looked out of from a seat: the cabin's windows, then its periscope)
     const seen = m.seats?.length ? lookoutsOf(m.cabin) : [];
@@ -584,7 +578,6 @@ export class Gallery {
         </section>`
             : ''
         }
-        ${told ? `<section ${pane('History')} hidden>${this.history(told)}</section>` : ''}
         <nav class="steps handle" aria-label="Part by part">
           <button data-step="-1" title="The part before (B)" aria-label="The part before"><i class="arrow back"></i><span>Previous</span></button>
           <button class="handle-open" aria-expanded="false" title="Views, taking it apart, the parts and the figures: open or put away"><b></b><span></span><output aria-live="off"></output><i class="chevron"></i></button>
@@ -650,37 +643,6 @@ export class Gallery {
     this.tab(narrow() ? 'View' : 'Parts');
   }
 
-  /**
-   * The History tab: what the history tells of the flight, as the Lineup's card tells it (ui/history.ts). Its story
-   * under its headline and its firsts, the way to it in the Lineup, why it has its name, who flew it (each opens to
-   * their own story), its moments of the race, and its programme (which opens to why it was, how, and what it left).
-   */
-  private history(told: Told): string {
-    const { story, crew, programme, milestones } = told;
-    return `
-      <article class="hist-card">
-        ${storyMarkup(story.headline, story.story, story.firsts)}
-        <p class="hist-actions"><button class="hist-go" data-lineup title="The Lineup: it beside every other vehicle, to one scale, in the order they flew">${icon('lineup')}See it in the Lineup<i class="arrow"></i></button></p>
-        ${story.named ? namedMarkup(story.named) : ''}
-        ${crew.length ? crewMarkup(crew) : ''}
-        ${
-          milestones.length
-            ? `<h3>In the race</h3><ol class="hist-moments">${milestones
-                .map((m) => `<li><div>${momentMarkup({ ...m, what: '' })}</div></li>`)
-                .join('')}</ol>`
-            : ''
-        }
-        ${
-          programme
-            ? `<h3>The programme</h3><ul class="hist-crew"><li><button data-programme aria-expanded="false"><span class="name">${emblem(programme.id)}${esc(programme.name)}</span><span class="what">${flag(programme.nation)}${esc(programme.nation)} · ${esc(programme.years)}</span><i class="chevron"></i></button>
-               <div class="hist-told">${programmeMarkup(programme)}</div></li></ul>`
-            : ''
-        }
-        <p class="fine hist-source">${esc(story.source)}</p>
-        ${legend}
-      </article>`;
-  }
-
   /** Everything that belongs to what stands there: its parts, its views. */
   private fill(): void {
     const all = this.vehicle.parts;
@@ -732,17 +694,17 @@ export class Gallery {
       if (remember && !narrow()) prefs.set('panelTucked', on);
     };
     tuckPanel(prefs.get('panelTucked'));
-    root.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) =>
-      b.addEventListener('click', () => {
-        const same = b.getAttribute('aria-selected') === 'true';
-        tuckPanel(false);
-        this.tab(b.dataset.tab!);
-        keep(TAB_KEPT, b.dataset.tab!);
-        // (on a phone the open tab pressed again puts the sheet away, as its handle does)
-        if (narrow()) this.sheet?.set(same && panel.classList.contains('open') ? 0 : this.sheet.stop || 1);
-        else panel.classList.add('open');
-      }),
-    );
+    this.q('.tabs').addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-tab]');
+      if (!b) return;
+      const same = b.getAttribute('aria-selected') === 'true';
+      tuckPanel(false);
+      this.tab(b.dataset.tab!);
+      keep(TAB_KEPT, b.dataset.tab!);
+      // (on a phone the open tab pressed again puts the sheet away, as its handle does)
+      if (narrow()) this.sheet?.set(same && panel.classList.contains('open') ? 0 : this.sheet.stop || 1);
+      else panel.classList.add('open');
+    });
     this.q('.close').addEventListener('click', () => {
       const tucked = panel.classList.contains('tucked');
       panel.classList.toggle('open', tucked);
@@ -907,13 +869,7 @@ export class Gallery {
       else if (b.dataset.switch !== undefined) this.throwSwitch(Number(b.dataset.switch));
       else if (b.hasAttribute('data-unseat')) this.sitIn(null);
     });
-    // the History tab: a person or the programme opens to its words, and the Lineup is gone to with this one chosen in it
-    root.querySelector('[data-pane=History]')?.addEventListener('click', (e) => {
-      const b = (e.target as HTMLElement).closest<HTMLElement>('button');
-      if (!b) return;
-      if (b.hasAttribute('data-lineup')) this.host.home(formatLineup('vehicles', [this.flight.id]));
-      else if (b.hasAttribute('aria-expanded')) b.setAttribute('aria-expanded', String(b.getAttribute('aria-expanded') !== 'true'));
-    });
+    // the History tab is populated lazily when the gallery loads (`ensureHistory`)
     this.q('.steps').addEventListener('click', (e) => {
       const by = (e.target as HTMLElement).closest<HTMLElement>('[data-step]')?.dataset.step;
       if (by && this.ready) this.step(Number(by));
@@ -1019,6 +975,49 @@ export class Gallery {
     }
   }
 
+  private historyLoading: Promise<void> | null = null;
+
+  /** Load missions/history.ts on demand when the gallery opens and insert the History tab if this flight has a story. */
+  private ensureHistory(): Promise<void> {
+    if (this.historyLoading) return this.historyLoading;
+    const run = (async () => {
+      const [{ MILESTONES, PEOPLE, PROGRAMMES, STORIES }, { toldOf }, { galleryHistoryMarkup }] = await Promise.all([
+        import('../../missions/history.ts'),
+        import('../app/lineup/row.ts'),
+        import('./history.ts'),
+      ]);
+      if (!this.scope.live) return;
+      const told = toldOf(this.flight, { milestones: MILESTONES, stories: STORIES, people: PEOPLE, programmes: PROGRAMMES });
+      if (!told) return;
+      const btn = Object.assign(document.createElement('button'), { id: 'gallery-tab-History', textContent: 'History' });
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', 'false');
+      btn.dataset.tab = 'History';
+      btn.setAttribute('aria-controls', 'gallery-pane-History');
+      this.q('.tabs .close').before(btn);
+      const section = Object.assign(document.createElement('section'), {
+        id: 'gallery-pane-History',
+        hidden: true,
+        innerHTML: galleryHistoryMarkup(told, legend),
+      });
+      section.dataset.pane = 'History';
+      section.setAttribute('role', 'tabpanel');
+      section.setAttribute('aria-labelledby', 'gallery-tab-History');
+      section.addEventListener('click', (e) => {
+        const b = (e.target as HTMLElement).closest<HTMLElement>('button');
+        if (!b) return;
+        if (b.hasAttribute('data-lineup')) this.host.home(formatLineup('vehicles', [this.flight.id]));
+        else if (b.hasAttribute('aria-expanded')) b.setAttribute('aria-expanded', String(b.getAttribute('aria-expanded') !== 'true'));
+      });
+      this.q('.steps.handle').before(section);
+    })().catch((error) => {
+      if (this.historyLoading === run) this.historyLoading = null;
+      throw error;
+    });
+    this.historyLoading = run;
+    return run;
+  }
+
   private async load(): Promise<void> {
     // the same curtain as the site's, saying what the gallery fetches: the vehicle, and its shaders built
     const curtain = new Curtain(this.q('.loading'));
@@ -1028,12 +1027,13 @@ export class Gallery {
       settle: { label: 'Warming up', share: 0.15 },
     });
     try {
+      const historyReady = this.ensureHistory();
       const stage = (this.own ??= new Stage(this.canvas));
       stage.sleep(false); // (one handed on from the last flight's gallery was put to sleep with it)
       stage.fullDetail = true;
       stage.exhibit = true; // (its seats can be sat in where it stands)
       stage.setLook(prefs.get('cel') ? 'cel' : 'real');
-      await stage.load(this.staged, (f, parts) => said.arrive(f, parts));
+      await Promise.all([stage.load(this.staged, (f, parts) => said.arrive(f, parts)), historyReady]);
       if (!this.scope.live) return void curtain.dismiss(); // (the page has gone to another flight meanwhile)
       said.arrive(1);
       const studio = asStudio(stage.place);

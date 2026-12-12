@@ -1,3 +1,4 @@
+import { assumed, estimated } from '../../../../src/measure.ts';
 import type { Keyframe, Machine, ModelDef, Move, Part, SiteDef } from '../../../../src/types.ts';
 import { CAPE_CANAVERAL } from './place.ts';
 
@@ -22,12 +23,8 @@ function site(pad: 'A' | 'B', latitude: number, longitude: number, zone: SiteDef
       confidence: 'estimated',
       source: KIT + ', surrounding land approximated at the elevation of the trench floor.',
     },
-    bearingX: {
-      value: 0,
-      confidence: 'assumed',
-      source: 'Apollo/Saturn V Orientation and Camera Target Locations, figure 3-1. Tower north of vehicle.',
-    },
-    seaLevel: { value: -29, confidence: 'estimated', source: 'Cape EGM96 geoid rounded to a metre, as at LC-34.' },
+    bearingX: assumed(0, 'Apollo/Saturn V Orientation and Camera Target Locations, figure 3-1. Tower north of vehicle.'),
+    seaLevel: estimated(-29, 'Cape EGM96 geoid rounded to a metre, as at LC-34.'),
     zone,
   };
 }
