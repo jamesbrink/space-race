@@ -1174,7 +1174,17 @@ def close_folds(verts: list[Vector], faces: Sequence[tuple[int, ...]], among: Se
     flickers; a limb bent in a seat does the same on the inside of the bend. Where two of the faces numbered in
     `among` lie so, each four-sided one has its later two corners brought on to its first two (a grid's face is
     (a, b, b', a'), a' the corner after a on its line), a fraction of a millimetre: the slivers are left no width to
-    lie over anything with. Only for a skin made as a grid (Tube.mesh, skin, build_shell)."""
+    lie over anything with. Only for a skin made as a grid (Tube.mesh, skin, build_shell).
+
+    And first, a face under a twentieth of a millimetre along its lines is closed whatever it lies over: it is two
+    needles in the file, a rounding of their corners apart, which face any way at all and are found lying in their
+    neighbours by one reader of the file and not by the next."""
+    for fi in among:
+        f = faces[fi]
+        if len(f) != 4 or f[2] in frozen or f[3] in frozen:
+            continue
+        if max((verts[f[3]] - verts[f[0]]).length, (verts[f[2]] - verts[f[1]]).length) < 0.005:
+            verts[f[3]], verts[f[2]] = verts[f[0]].copy(), verts[f[1]].copy()
     for _ in range(8):
         folded = lying_folded(verts, faces, among)
         if not folded:
@@ -1588,6 +1598,7 @@ class Trousers:
                 weight[r * n + j] = max(weight.get(r * n + j, 0.0), 0.5 * (1 - r / 4))
         relax(verts, faces, weight, max(2, round(6 / grain())))
         mb.add([tuple(v) for v in verts], faces, uvs)
+        mb.cloth = True  # (a skin of rings: emit may close it up where a pose folds it, behind a bent knee)
 
 
 # ---------------------------------------------------------------------- ventilator
