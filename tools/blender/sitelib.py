@@ -226,6 +226,8 @@ class Parts:
                 face=face,
                 origin=origin * UNIT,
                 width=0.45 if width is None else width * UNIT,
+                # (the walker knows a ladder by its box alone: a coarser level keeps its stringers and fewer rungs)
+                spacing=0.3 if srlib.DETAIL >= 1.0 else 0.6 if fine() else 1.5,
             )
         for (node, mat), (mb, smooth) in self.meshes.items():
             if not mb.faces:
@@ -337,7 +339,10 @@ def beam(mb: MeshBuilder, a, b, width: float, caps: bool | tuple[bool, bool] = T
     if long and far() and w < TWIG:
         return
     if long and ((srlib.DETAIL < 1.0 and w < SLIM) or (far() and w < STOUT)):
-        c0 = c1 = False
+        # ends open, and three sides for four: where its level is drawn such a member is a pixel or two across, and
+        # what is seen of it is its line (a triangle as wide as the square was)
+        _prism(mb, p0, p1, w / math.sqrt(3), 3, (False, False))
+        return
     _prism(mb, p0, p1, w / math.sqrt(2), 4, (c0, c1))
 
 
@@ -351,10 +356,10 @@ def _thinned(across: float, length: float, c0: bool, c1: bool, sides: int) -> tu
         return c0, c1, 0
     if (srlib.DETAIL < 1.0 and across < SLIM) or (far() and across < STOUT):
         c0 = c1 = False
-    if far() and across < SLIM:
-        sides = min(sides, 4)
+    if far() and across < STOUT:
+        sides = min(sides, 3 if across < SLIM else 5)
     elif srlib.DETAIL < 1.0 and across < SLIM:
-        sides = min(sides, 4 if across < WIRY else 5)
+        sides = min(sides, 3 if across < WIRY else 4)
     return c0, c1, sides
 
 
@@ -503,19 +508,22 @@ def truss(mb: MeshBuilder, corner, stations, chord: float, brace: float) -> None
 
 
 def handrail(mb: MeshBuilder, pts, height: float | None = None, post: float | None = None, rail: float | None = None) -> None:
-    """Posts and two rails along a polyline of deck-level points: 3 ft 6 in high unless told. From far off (under
-    detail 0.5) it is its top rail on every third post: its line and its height, which is what is seen of it."""
+    """Posts and two rails along a polyline of deck-level points: 3 ft 6 in high unless told. Under detail 1 it is its
+    top rail on every third post: its line and its height, which is what is seen of it from across a pad. From far off
+    (under detail 0.5) it is left out: a rail an inch and a half through is a tenth of a pixel where that level is drawn."""
+    if far():
+        return
     f = foot()
     height, post, rail = (3.5 * f if height is None else height), (0.16 * f if post is None else post), (0.13 * f if rail is None else rail)
     for seg, (a, b) in enumerate(zip(pts, pts[1:])):
         a, b = Vector(a), Vector(b)
         n = max(1, round((b - a).length / (5.0 * f)))
         for k in range(1 if seg else 0, n + 1):  # a corner post belongs to the run before it
-            if far() and k % 3 and k != n:
+            if not fine() and k % 3 and k != n:
                 continue
             p = a + (b - a) * k / n
             beam(mb, p, p + Vector((0, 0, height)), post)
-        for h in (height,) if far() else (height, height * 0.5):
+        for h in (height, height * 0.5) if fine() else (height,):
             beam(mb, a + Vector((0, 0, h)), b + Vector((0, 0, h)), rail)
 
 
@@ -662,6 +670,8 @@ def window(
     d = w.thick / 2 if glass_at is None else glass_at
     e = 0.04 * f
     w.box(glass, s0 + 0.01 * f, s1 - 0.01 * f, d - 0.03 * f, d + 0.03 * f, sill + 0.01 * f, head - 0.01 * f)
+    if far():  # from far off a window is its pane in the wall: the frame's bars are two inches wide
+        return
     d0, d1 = d - 0.12 * f, d + 0.12 * f
     w.box(frame, s0 - e, s0 + bar, d0, d1, sill - e, head + e)
     w.box(frame, s1 - bar, s1 + e, d0, d1, sill - e, head + e)
@@ -721,8 +731,10 @@ def stairs(
 
 
 def stair_rails(mb: MeshBuilder, foot_at, top_at, width: float, height: float | None = None) -> None:
-    """Handrails either side of a flight built by stairs(). From far off (under detail 0.5) each is its top rail on
-    every third post, as handrail()'s is."""
+    """Handrails either side of a flight built by stairs(). Under detail 1 each is its top rail on every third post,
+    and from far off (under detail 0.5) they are left out, as handrail()'s are."""
+    if far():
+        return
     f = foot()
     height = 3.0 * f if height is None else height
     a, b = Vector(foot_at), Vector(top_at)
@@ -731,11 +743,11 @@ def stair_rails(mb: MeshBuilder, foot_at, top_at, width: float, height: float | 
         off = side * (s * (width / 2 + 0.06 * f))
         n = max(1, round((b - a).length / (4.5 * f)))
         for k in range(n + 1):
-            if far() and k % 3 and k != n:
+            if not fine() and k % 3 and k != n:
                 continue
             q = a + (b - a) * k / n + off
             beam(mb, tuple(q), tuple(q + Vector((0, 0, height))), 0.13 * f)
-        for h in (height,) if far() else (height, height * 0.5):
+        for h in (height, height * 0.5) if fine() else (height,):
             beam(mb, tuple(a + off + Vector((0, 0, h))), tuple(b + off + Vector((0, 0, h))), 0.11 * f)
 
 
@@ -929,7 +941,7 @@ def wall_door(
     along = (w.u.x, w.u.y) if at_s0 else (-w.u.x, -w.u.y)
     turn = (-1.0 if opens == "out" else 1.0) * (1.0 if at_s0 else -1.0)
     door(parts, name, parent, h, along, s1 - s0, head - sill, swing=turn * 100.0, **kw)
-    if frame:
+    if frame and not far():  # (from far off a door is its leaf in the opening)
         steel = parts(parent, "frame/doors")
         b, proud = 0.22 * f, 0.04 * f
         for d0, d1 in ((-proud, 0.06 * f), (w.thick - 0.06 * f, w.thick + proud)):
