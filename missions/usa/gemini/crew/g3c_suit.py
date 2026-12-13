@@ -24,9 +24,11 @@ drawing of it (the same emblem); nothing else here is the Mark IV's.
 
 from __future__ import annotations
 
+import bisect
 import math
 import os
 import sys
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 import bpy
@@ -188,16 +190,8 @@ def materials() -> dict:
         return bpy.data.materials.get(name) or material(name, *args, image=image() if image else None, **kw)
 
     mission_patch = WEARER.mission_patch
+    # (opaque: the emblem's outline is cut in its mesh, emblem_patch, and no material but glass is drawn see-through)
     emblem = m(f"patch-{mission_patch[0]}", (1, 1, 1), 0.0, 0.9, image=mission_patch_image) if mission_patch else None
-    if emblem and not emblem.node_tree.nodes.get("Silhouette"):
-        nodes, links = emblem.node_tree.nodes, emblem.node_tree.links
-        texture = next(node for node in nodes if node.type == "TEX_IMAGE")
-        shader = next(node for node in nodes if node.type == "BSDF_PRINCIPLED")
-        mask = nodes.new("ShaderNodeMath")
-        mask.name, mask.operation = "Silhouette", "GREATER_THAN"
-        mask.inputs[1].default_value = 0.5
-        links.new(texture.outputs["Alpha"], mask.inputs[0])
-        links.new(mask.outputs[0], shader.inputs["Alpha"])
     return {
         "emblem": emblem,
         "walkout": m(f"walkout-sign-{WEARER.walkout_sign.lower()}", (1, 1, 1), 0.0, 0.9, image=walkout_sign_image) if WEARER.walkout_sign else None,
@@ -244,11 +238,73 @@ def materials() -> dict:
     }
 
 
+_SILHOUETTE: dict[str, tuple[float, ...]] = {}  # each emblem's picture's alpha as it was drawn, by the picture's name
+
+
 def mission_patch_image() -> bpy.types.Image:
+    """The emblem's artwork, made opaque: where the picture is clear it is given the suit's white (what the embroidery's
+    edge is sewn to), and its alpha, kept in _SILHOUETTE, is what emblem_patch cuts the mesh's outline by."""
     name, _width = WEARER.mission_patch
     image = bpy.data.images.load(os.path.join(os.path.dirname(__file__), "patches", f"{name}.png"), check_existing=True)
+    if image.name not in _SILHOUETTE:
+        px = list(image.pixels[:])
+        _SILHOUETTE[image.name] = tuple(px[3::4])
+        srgb = lambda c: 12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055  # noqa: E731
+        cloth = [srgb(c) for c in (0.80, 0.80, 0.78)]  # suit-nylon-satin-white, as a picture stores it
+        for i in range(0, len(px), 4):
+            a = px[i + 3]
+            if a < 1.0:
+                px[i : i + 4] = [*(px[i + k] * a + cloth[k] * (1 - a) for k in range(3)), 1.0]
+        image.pixels.foreach_set(px)
+        image.update()
     image.pack()
     return image
+
+
+def emblem_patch(mb: MeshBuilder, keys: Sequence[Vector], height: float, proud: float, image: bpy.types.Image) -> None:
+    """An embroidered emblem sewn to the cloth along `keys` (as mk.strap lays a picture: the picture from end to end of
+    the line, `height` across it), cut to the outline of its artwork: spokes from the middle of the picture out to where
+    its alpha ends, the edge turned down through the cloth. The outline is the furthest the artwork reaches along each
+    spoke, so a notch in it narrower than a spoke is closed over (in the suit's white: mission_patch_image)."""
+    rail = mk.strap(MeshBuilder(), keys, height, proud, dive=(0.0, 0.0), sink=0.3, bevel=0.05, picture=True)
+    at = [0.0]
+    for a, b in zip(rail, rail[1:]):
+        at.append(at[-1] + (b[0] - a[0]).length)
+    lift = proud + (0.2 if srlib.DETAIL < 0.5 else 0.0)  # (as a strap: stood further off the coarser cloth)
+    half = height / 2 - 0.05
+
+    def point(u: float, v: float, sunk: bool = False) -> Vector:
+        d = min(max(u, 0.0), 1.0) * at[-1]
+        i = min(bisect.bisect_right(at, d) - 1, len(at) - 2)
+        f = (d - at[i]) / (at[i + 1] - at[i])
+        (c0, n0, a0), (c1, n1, a1) = rail[i], rail[i + 1]
+        nm, ac = n0.lerp(n1, f).normalized(), a0.lerp(a1, f).normalized()
+        q, qn = _cloth.on(c0.lerp(c1, f) + ac * (half * (2 * v - 1)) + nm * 0.6)
+        return q - nm * 0.3 if sunk else q + qn * lift
+
+    w, h = image.size
+    alpha = _SILHOUETTE[image.name]
+    solid = lambda x, y: 0 <= x < w and 0 <= y < h and alpha[int(y) * w + int(x)] > 0.5  # noqa: E731
+    inked = [(x, y) for y in range(0, h, 2) for x in range(0, w, 2) if solid(x, y)]
+    cx, cy = sum(x for x, _ in inked) / len(inked), sum(y for _, y in inked) / len(inked)
+    n = sides(72, 24)
+    spokes = []
+    for k in range(n):
+        reach = 0.0
+        for part in (-0.4, -0.2, 0.0, 0.2, 0.4):
+            q, r = TAU * (k + part) / n, math.hypot(w, h)
+            while r > 0 and not solid(cx + r * math.cos(q), cy + r * math.sin(q)):
+                r -= 0.5
+            reach = max(reach, r)
+        spokes.append((reach * math.cos(TAU * k / n) / w, reach * math.sin(TAU * k / n) / h))
+    rings = max(2, round(4 / grain()))
+    flat = [[(cx / w + f * du, cy / h + f * dv) for du, dv in spokes] for f in (i / rings for i in range(rings + 1))]
+    o = point(cx / w, cy / h)
+    out = (point(cx / w + 0.05, cy / h) - o).cross(point(cx / w, cy / h + 0.05) - o).dot(_cloth.on(o)[1]) > 0
+    base = len(mb.verts)
+    # (skin's faces look along (round the ring) x (out along a spoke), which is against (u x v))
+    skin(mb, [[point(u, v) for u, v in row] for row in flat] + [[point(u, v, True) for u, v in flat[-1]]], None, closed=True, flip=out)
+    mb.uvs[base:] = [(u / CM, v / CM) for row in [*flat, flat[-1]] for u, v in row]
 
 
 def walkout_sign_image() -> bpy.types.Image:
@@ -548,7 +604,7 @@ def build_torso(M: dict) -> tuple[dict[int, Tube], Tube]:
     # the pressure zip from the crotch up the back to the neck, and a blue strap either side of it
     zip_line = t.trace(d(B.waist_z + 4.0), d(B.neck_z - 6.5), az(180), az(180), 60)
     band(tape, zip_line, 3.4, 0.3, sink=0.2)
-    band(teeth, zip_line, 0.6, 0.2, lift=0.3, sink=0.1, bevel=0.1)
+    band(teeth, zip_line[1:-1], 0.6, 0.2, lift=0.3, sink=0.1, bevel=0.1)  # (ending short of its tape: the two ends are not in one plane)
     _cloth.under += [(q, 1.7, 0.5, "zip") for q, _ in zip_line[::2]]
     for sx in (1, -1):
         line = t.trace(d(B.waist_z + 5.0), d(B.z_yoke - 6.0), az(sx * 146), az(sx * 149), 50)
@@ -584,7 +640,7 @@ def build_torso(M: dict) -> tuple[dict[int, Tube], Tube]:
         span = w * 0.1 / (a.at(FLAG_ALONG, mid + 0.05) - a.at(FLAG_ALONG, mid - 0.05)).length
         keys = [a.at(FLAG_ALONG, mid + span * (0.5 - k / 4), 1.0) for k in range(5)]
         emblem = MeshBuilder()
-        mk.strap(emblem, keys, h, 0.35, dive=(0.0, 0.0), sink=0.3, bevel=0.05, picture=True)
+        emblem_patch(emblem, keys, h, 0.35, image)
         shoulders(emblem, [_cloth.share_at(v) for v in emblem.verts])
         emit(emblem, "Torso_MissionPatch", M["emblem"], g, sharp_angle=None)
     if M["walkout"] is not None and not fl.rig().posed():
@@ -620,7 +676,7 @@ def _tie_down(t: Tube, chrome: MeshBuilder, cable: MeshBuilder, tape: MeshBuilde
     m = frame(pb, nb)
     turn = m @ Matrix.Rotation(math.atan2(-(m.inverted().to_3x3() @ Vector((0, 0, 1))).x, (m.inverted().to_3x3() @ Vector((0, 0, 1))).y), 4, "Z")
     chrome.box((3.3, 3.4, 1.5), turn @ Matrix.Translation((0, 0, 0.2)))
-    chrome.box((3.9, 0.7, 1.9), turn @ Matrix.Translation((0, -0.9, 0.4)))
+    chrome.box((3.9, 0.7, 1.6), turn @ Matrix.Translation((0, -0.9, 0.55)))  # (its foot 3 mm over the body's, inside it: no two faces in one plane)
     chrome.box((1.5, 1.6, 1.1), turn @ Matrix.Translation((0, 2.3, 0.25)))
     eye = turn @ Vector((0, 2.6, 0.45))
     for sx in (1, -1):
@@ -672,11 +728,12 @@ def build_harness(M: dict, t: Tube) -> None:
         along = ac.cross(nm) * (1 if ac.cross(nm).z > 0 else -1)  # up the strap
         m = mk.axes(c + nm * 0.62, along.cross(nm), along, nm)
         chrome.box((5.8, 6.2, 1.7), m @ Matrix.Translation((0, 0, 0.1)))
-        chrome.box((6.6, 1.3, 2.3), m @ Matrix.Translation((0, -1.4, 0.4)))
+        # (the bar's foot and the lugs' are inside the body, each at its own depth: no two faces in one plane)
+        chrome.box((6.6, 1.3, 1.9), m @ Matrix.Translation((0, -1.4, 0.6)))
         for y in (0.6, -3.0):
             roller.tube(m @ Vector((-2.2, y, 1.25)), m @ Vector((2.2, y, 1.25)), 0.62, 12)
         for x in (-1, 1):
-            chrome.box((0.8, 2.6, 1.9), m @ Matrix.Translation((x * 2.1, 4.0, 0.3)))
+            chrome.box((0.8, 2.6, 1.5), m @ Matrix.Translation((x * 2.1, 4.0, 0.5)))
     shoulders(web, web.share)
     emit(web, "Torso_HarnessWebbing", M["harness"], g)
     emit(chrome, "Torso_HarnessDisconnects", M["chrome"], g, sharp_angle=30)
