@@ -46,7 +46,7 @@ const BOX_SLACK = { metres: 0.05, share: 0.02 };
  * levels 1 and 2. A phone draws whatever is not near from them (lod.ts), and a level that keeps nine tenths of the
  * triangles costs it nearly the full model for everything across the site.
  */
-export const THIN = { over: 20000, share: [0.7, 0.4] };
+export const THIN = { over: 20000, share: [0.7, 0.45] };
 
 /** Every model's files: the full level, and its coarser levels by number. */
 export function models(match = null) {
