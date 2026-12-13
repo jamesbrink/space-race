@@ -3,7 +3,7 @@
 The orbital workshop, the airlock module with its fixed shroud, the multiple docking adapter and the Apollo Telescope
 Mount, as each visiting crew found them at docking. `workshop.py` builds it; each Skylab flight's `model/workshop.py`
 chooses its visit, and `workshop-gallery.ts` (`workshopModel`) shows it in that flight's Gallery as an exhibit of its
-own (`galleryCraft`). It is not a flight: Skylab 1's launch on SA-513 is not modelled.
+own (`galleryCraft`). The [Skylab 1 exhibit](../flights/skylab-1/README.md) reuses these three visits alongside the intact launch stack and the common transfer route.
 
 Skylab's own axes (MSC 04727, §1.1, fig. 1.1-3): +X along the cluster toward the docking adapter's axial port, +Z toward
 the Sun in the solar-inertial attitude, Y completing a right-handed set. In Blender +X is up (the viewer's +Y), Skylab Y

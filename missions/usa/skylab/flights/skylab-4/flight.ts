@@ -1,10 +1,11 @@
 import type { Flight } from '../../../../../src/types.ts';
 import { blockIICabin } from '../../../apollo/vehicles/cabin.ts';
 import { boardingHatches } from '../../../apollo/vehicles/hatch.ts';
-import { LC39B } from '../../../places/cape-canaveral/lc-39.ts';
-import { sa208Elevation, sl4Ingress as ingress, sl4Launcher } from '../../../places/cape-canaveral/lc39-skylab.ts';
 import { nodes } from '../../../apollo/vehicles/stack-gallery.ts';
+import { LC39B } from '../../../places/cape-canaveral/lc-39.ts';
+import { sl4Ingress as ingress, sa208Elevation, sl4Launcher } from '../../../places/cape-canaveral/lc39-skylab.ts';
 import { spacecraftMotors } from '../../vehicles/csm-motors.ts';
+import { insideWorkshop } from '../../vehicles/inside.ts';
 import { workshopModel } from '../../vehicles/workshop-gallery.ts';
 import { launchCrew } from './crew.ts';
 import { command, csmViews, port, service } from './csm118.ts';
@@ -66,5 +67,6 @@ export const flight: Flight = {
     sl4Launcher,
     ...launchCrew,
     workshopModel(4),
+    insideWorkshop(),
   ],
 };

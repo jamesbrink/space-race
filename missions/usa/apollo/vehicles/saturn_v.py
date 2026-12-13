@@ -428,7 +428,7 @@ def lunar_impact_radio(iu, white, black, alloy, steel, serial):
     fittings.build(prefix + "BatteryAndRadioFittings", alloy, mount, smooth=False)
 
 
-def build(*, lunar_module=None, adapter_number=None, impact_radio=None, aps_serial=None):
+def build(*, lunar_module=None, adapter_number=None, impact_radio=None, aps_serial=None, two_stage=False):
     white = material("saturn-white", (0.86, 0.87, 0.83), roughness=0.64)
     black = material("saturn-black", (0.025, 0.03, 0.035), roughness=0.7)
     steel = material("saturn-engine-steel", (0.22, 0.24, 0.25), metallic=0.7, roughness=0.52)
@@ -443,8 +443,9 @@ def build(*, lunar_module=None, adapter_number=None, impact_radio=None, aps_seri
     second = group("SaturnSecondStage")
     collar = group("LowerInterstage")
     taper = group("SaturnInterstage")
-    third = group("SaturnThirdStage")
-    iu = group("InstrumentUnit")
+    if not two_stage:
+        third = group("SaturnThirdStage")
+        iu = group("InstrumentUnit")
     r, u = LOWER_RADIUS, UPPER_RADIUS
     # Dark fields align across the S-IC forward skirt and S-II interstage.
     barrel("SIC_", first, [(FAIRING_TOP, 685, r, r, 0x55), (685, 1560, r, r, 0), (1560, FIRST_TOP, r, r, 0x55)], white, black)
@@ -453,11 +454,12 @@ def build(*, lunar_module=None, adapter_number=None, impact_radio=None, aps_seri
     # Two stacked roll-pattern rows on the conical interstage. Their quarters differ.
     mid = (SECOND_TOP + TAPER_TOP) / 2
     barrel("SIVB_Interstage_", taper, [(SECOND_TOP, mid, r, (r + u) / 2, 0b11000011), (mid, TAPER_TOP, (r + u) / 2, u, 0b00001111)], white, black)
-    barrel("SIVB_", third, [(TAPER_TOP, THIRD_TOP, u, u, 0)], white, black)
-    if impact_radio:
-        lunar_impact_radio(iu, white, black, alloy, steel, impact_radio)
-    else:
-        barrel("IU_", iu, [(THIRD_TOP, IU_TOP, u, u, 255)], white, black)
+    if not two_stage:
+        barrel("SIVB_", third, [(TAPER_TOP, THIRD_TOP, u, u, 0)], white, black)
+        if impact_radio:
+            lunar_impact_radio(iu, white, black, alloy, steel, impact_radio)
+        else:
+            barrel("IU_", iu, [(THIRD_TOP, IU_TOP, u, u, 255)], white, black)
     fairings(first, white, fairing_black, shield)
     # (fiberglass honeycomb: its finish is not known, the colour is estimated)
     sii_shield = material("saturn-sii-heat-shield", (0.42, 0.40, 0.36), roughness=0.8, double_sided=True)
@@ -468,7 +470,8 @@ def build(*, lunar_module=None, adapter_number=None, impact_radio=None, aps_seri
         corrugations(first, "SIC_ForwardStringers", r, r, 1564, FIRST_TOP - 1, 144, white, black, 0x55)
         corrugations(collar, "SII_InterstageStringers", r, r, FIRST_TOP + 1, COLLAR_TOP - 1, 144, white, black, 0x55)
         corrugations(second, "SII_ForwardStringers", r, r, SECOND_TOP - 125, SECOND_TOP - 2, 144, white, black)
-        corrugations(third, "SIVB_ForwardStringers", u, u, THIRD_TOP - 105, THIRD_TOP - 2, 96, white, black)
+        if not two_stage:
+            corrugations(third, "SIVB_ForwardStringers", u, u, THIRD_TOP - 105, THIRD_TOP - 2, 96, white, black)
 
     first_engines(group("FirstStageEngines"), steel, alloy)
     engines = group("SecondStageEngines")
@@ -476,26 +479,28 @@ def build(*, lunar_module=None, adapter_number=None, impact_radio=None, aps_seri
         mount = group(f"SII_J2_{i + 1}", engines)
         mount.location = radial(0 if i == 4 else SII_ENGINE_CIRCLE_RADIUS, TAU * i / 4, SII_GIMBAL - structure.ds(100))
         structure.j2_engine(mount, steel, alloy, saturn_ib.J2_EXIT_INNER_RADIUS, BELL_RIM)
-    third_engine = group("ThirdStageEngine")
-    third_engine.location.z = (THIRD_TOP - saturn_ib.SIVB_TOP) * IN
-    structure.j2_engine(third_engine, steel, alloy, saturn_ib.J2_EXIT_INNER_RADIUS, BELL_RIM)
-    if aps_serial:
-        from sivb_aps import propulsion_pods
+    if not two_stage:
+        third_engine = group("ThirdStageEngine")
+        third_engine.location.z = (THIRD_TOP - saturn_ib.SIVB_TOP) * IN
+        structure.j2_engine(third_engine, steel, alloy, saturn_ib.J2_EXIT_INNER_RADIUS, BELL_RIM)
+        if aps_serial:
+            from sivb_aps import propulsion_pods
 
-        propulsion_pods(third, u, TAPER_TOP, white, steel, alloy, aps_serial)
-    else:
-        for i in range(2):
-            a = i * math.pi + math.pi / 2
-            mesh = MeshBuilder()
-            mesh.box((27 * IN, 30 * IN, 59 * IN), Matrix.Translation(radial(u + 6, a, TAPER_TOP + 44)) @ Matrix.Rotation(a, 4, "Z"))
-            mesh.build(f"SIVB_APSPod_{i}", white, third)
+            propulsion_pods(third, u, TAPER_TOP, white, steel, alloy, aps_serial)
+        else:
+            for i in range(2):
+                a = i * math.pi + math.pi / 2
+                mesh = MeshBuilder()
+                mesh.box((27 * IN, 30 * IN, 59 * IN), Matrix.Translation(radial(u + 6, a, TAPER_TOP + 44)) @ Matrix.Rotation(a, 4, "Z"))
+                mesh.build(f"SIVB_APSPod_{i}", white, third)
 
     first_tanks = group("FirstStageTankStructure")
     second_tanks = group("SecondStageTankStructure")
-    third_tanks = group("ThirdStageTankStructure")
-    third_tanks.location.z = third_engine.location.z
-    equipment = group("InstrumentUnitEquipment")
-    third_stage_skirt(third, metal)
+    if not two_stage:
+        third_tanks = group("ThirdStageTankStructure")
+        third_tanks.location.z = third_engine.location.z
+        equipment = group("InstrumentUnitEquipment")
+        third_stage_skirt(third, metal)
     if interior():
         # Boeing D5-15782 Fig. 1-1 locates the LOX aft crown, its rim and the
         # distinct RP-1 crown below. The 262.4-inch intertank spans the rims.
@@ -523,6 +528,9 @@ def build(*, lunar_module=None, adapter_number=None, impact_radio=None, aps_seri
         weld = station(1855)
         forward = SECOND_TOP - 11.5 * 12
         tanks(second_tanks, "SII_Tank", 194, [(weld, 120, -1), (weld, 144, 1), (forward, 128, 1)], [(weld, forward)], metal, warm)
+    if two_stage:
+        return
+    if interior():
         structure.second_stage(third_tanks, metal, warm, steel)
         instrument_unit(equipment, steel, metal, impact_radio)
     else:

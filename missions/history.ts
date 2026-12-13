@@ -1032,6 +1032,15 @@ export const MILESTONES: readonly Milestone[] = [
     confidence: 'documented',
   },
   {
+    date: '1973-05-14T17:30:00Z',
+    flight: 'usa/skylab/skylab-1',
+    nation: 'USA',
+    title: 'First American space station',
+    text: 'The final Saturn V carried Skylab into orbit. The station had already lost its thermal shield and one of the two workshop solar wings.',
+    source: 'AS-513 Flight Evaluation Report, §17. KSC Skylab Program, XI-1.',
+    confidence: 'documented',
+  },
+  {
     date: '1973-05-25T13:00:00Z',
     flight: 'usa/skylab/skylab-2',
     nation: 'USA',
@@ -1710,6 +1719,14 @@ export const STORIES: Readonly<Record<string, FlightStory>> = {
       source: CALLSIGNS,
       confidence: 'documented',
     },
+  },
+  'usa/skylab/skylab-1': {
+    flight: 'usa/skylab/skylab-1',
+    headline: 'Two blows to the workshop',
+    story:
+      'At 63 seconds the meteoroid shield tore loose. It broke the restraints on one folded solar wing and left a strip across the other. More than eight minutes later, the exhaust from the separating second stage struck the partly opened wing and tore it off. The crew waiting in Florida had eleven days to prepare for a different mission.',
+    firsts: ['First American space station'],
+    source: 'AS-513 Flight Evaluation Report, §17. KSC Skylab Program, XI-1.',
   },
   'usa/skylab/skylab-2': {
     flight: 'usa/skylab/skylab-2',

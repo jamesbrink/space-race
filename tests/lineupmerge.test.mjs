@@ -502,3 +502,46 @@ test('a one-sided marking is culled only when every triangle faces away from the
   mesh.visible = false;
   assert.deepEqual(backFacingMarkings(level, eye), []);
 });
+
+test('identical coarse panes share a broadside draw, but retain their own draws down the row', async (t) => {
+  t.mock.method(THREE.FileLoader.prototype, 'loadAsync', async (url) => Uint8Array.of(Number(url)).buffer);
+  const shelf = new Shelf(async (_bytes, url) => {
+    const geometry = new THREE.PlaneGeometry(1, 1);
+    if (url === '3') geometry.attributes.uv.setX(0, 0.5);
+    const material = new THREE.MeshPhysicalMaterial({
+      name: 'glass',
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: url === '4' ? 0.55 : 0.16,
+      depthWrite: false,
+    });
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.renderOrder = 2;
+    return new THREE.Group().add(mesh);
+  });
+  const roots = await Promise.all(
+    ['1', '2', '3', '4'].map(async (url) => (await shelf.take(url, false, { key: '', of: () => null })).root),
+  );
+  const stands = roots.map((root, i) => {
+    root.position.set(i, 0, -20);
+    root.updateMatrixWorld(true);
+    return { standing: true, coarsest: 0, shown: 0, levels: [root] };
+  });
+  const groups = sharedPaint(stands);
+  assert.equal(groups.length, 1);
+  const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
+  const frustum = new THREE.Frustum().setFromProjectionMatrix(camera.projectionMatrix);
+  const hidden = [];
+  showSharedPaint(groups, frustum, hidden, camera);
+  assert.equal(groups[0].batch.renderOrder, 2);
+  assert.equal(groups[0].batch.count, 2);
+  assert.deepEqual(
+    hidden,
+    roots.slice(0, 2).map((root) => root.children[0]),
+  );
+  camera.rotation.y = Math.PI / 2;
+  camera.updateMatrixWorld(true);
+  showSharedPaint(groups, frustum, [], camera);
+  assert.equal(groups[0].batch.visible, false);
+  for (const root of roots) shelf.give(root);
+});
