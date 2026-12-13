@@ -5,8 +5,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { flight } from '../missions/usa/mercury/flights/mr-3-freedom-7/flight.ts';
-import { atmosphere } from '../src/sim/atmosphere.ts';
 import { skyOf } from '../src/sim/air.ts';
+import { atmosphere } from '../src/sim/atmosphere.ts';
 import { ballisticOf, fly } from '../src/sim/fly.ts';
 import {
   advance,

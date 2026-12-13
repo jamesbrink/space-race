@@ -2,7 +2,6 @@
 // push a point by the same air (src/sim/air.ts airAt), the same drag (airDrag), the same thrust (src/sim/thrust.ts) and the
 // same gravity (world/orbit.ts), so at one state they agree to rounding: a part in 10^12 of the push.
 import assert from 'node:assert/strict';
-import { calm } from './ballistic.mjs';
 import { test } from 'node:test';
 import { flight as freedom7 } from '../missions/usa/mercury/flights/mr-3-freedom-7/flight.ts';
 import { flight as vostok1 } from '../missions/ussr/vostok/flights/vostok-1/flight.ts';
@@ -14,6 +13,7 @@ import { sequenceOf, stackOf } from '../src/sim/staged.ts';
 import { nozzleThrust } from '../src/sim/thrust.ts';
 import { frameOf } from '../src/world/earthframe.ts';
 import { geodeticToEcef, length, scale, siteFrame, sub } from '../src/world/frames.ts';
+import { calm } from './ballistic.mjs';
 
 /** Two pushes the same to a part in 10^12 of the larger. */
 const same = (a, b, what) => {

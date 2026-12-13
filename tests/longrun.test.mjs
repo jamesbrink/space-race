@@ -4,11 +4,11 @@
 // Its coast is kept by how fast its motion changes (sim/orbital.ts `flyOrbit`, sim/rails.ts), and read between the
 // samples kept as the run that kept them all (tests/rails.test.mjs holds that on a flight short enough to fly twice).
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import v8 from 'node:v8';
 import vm from 'node:vm';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { flight as apollo8 } from '../missions/usa/apollo/flights/apollo-8/flight.ts';
 import { flight } from '../missions/usa/gemini/flights/gt-7/flight.ts';
 import { flight as skylab2 } from '../missions/usa/skylab/flights/skylab-2/flight.ts';

@@ -13,18 +13,19 @@
 //     retrorockets (which Freedom 7 fired at apogee, as a test: about 150 m/s, taking 30 km off the
 //     range) and lift, so it is held to the flight flown hands off: 2 per cent in range and apogee.
 //     (Hands off, the live spacecraft still saves itself coming down: the range is held, the time is not.)
-import { hasLeft } from '../src/sim/craft.ts';
+
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { flight } from '../missions/usa/mercury/flights/mr-3-freedom-7/flight.ts';
-import { BALLISTIC } from './ballistic.mjs';
 import { autopilot, flyLive } from '../src/sim/autopilot.ts';
+import { hasLeft } from '../src/sim/craft.ts';
 import { ballisticOf, coast } from '../src/sim/fly.ts';
 import { AIR_TOP, elements, HORIZONS, predict, predictor, programmeAxis } from '../src/sim/predict.ts';
 import { turn } from '../src/sim/rigid.ts';
 import { vehicle } from '../src/sim/vehicle.ts';
 import { EARTH, WGS84_A } from '../src/world/bodies.ts';
 import { angleBetween, DEG, length, siteFrame, sub } from '../src/world/frames.ts';
+import { BALLISTIC } from './ballistic.mjs';
 
 const near = (got, want, tolerance, what) =>
   assert.ok(Math.abs(got - want) <= tolerance, `${what}: got ${got}, want ${want} within ${tolerance}`);

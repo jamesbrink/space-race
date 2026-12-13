@@ -17,9 +17,9 @@
  */
 import { DAY, flight } from '../../../missions/usa/mercury/flights/mr-3-freedom-7/flight.ts';
 import { plan } from '../../../missions/usa/mercury/vehicles/mercury-redstone.ts';
+import { derived, doc } from '../../../src/measure.ts';
 import type { FlightPlan } from '../../../src/sim/plan.ts';
 import type { AbortRecord } from '../../../src/types.ts';
-import { derived, doc } from '../../../src/measure.ts';
 
 const IN = 0.0254;
 const FT = 0.3048;

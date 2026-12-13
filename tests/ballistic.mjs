@@ -5,8 +5,8 @@
 import { globSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { ballisticOf } from '../src/sim/fly.ts';
 import { STILL } from '../src/sim/air.ts';
+import { ballisticOf } from '../src/sim/fly.ts';
 
 const root = join(import.meta.dirname, '..');
 const files = globSync('missions/*/*/flights/*/flight.ts', { cwd: root });

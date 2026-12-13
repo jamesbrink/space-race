@@ -6,11 +6,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { flight as gatv5002 } from '../missions/usa/gemini/flights/gatv-5002/flight.ts';
 import { flight as gatv5004 } from '../missions/usa/gemini/flights/gatv-5004/flight.ts';
+import { turn } from '../src/sim/rigid.ts';
 import { guidanceOf, lawOf, stagesOf, steer } from '../src/sim/staged.ts';
 import { stagedPilot, stagedVehicle } from '../src/sim/stagedlive.ts';
 import { frameOf } from '../src/world/earthframe.ts';
 import { DEG, siteFrame } from '../src/world/frames.ts';
-import { turn } from '../src/sim/rigid.ts';
 
 /** A target flown by hand: no guidance, no sequencer, its steps given at the record's instants (`late` moves one). */
 function byHand(flight, { until, late = {}, hands = () => ({ pitch: 0, yaw: 0, roll: 0 }), each = () => {} }) {

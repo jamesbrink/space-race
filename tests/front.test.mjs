@@ -25,12 +25,12 @@ import {
   SITE_DIR,
   skyAt,
 } from '../src/app/front/view.ts';
+import { ease } from '../src/util/math.ts';
 import { EARTH } from '../src/world/bodies.ts';
 import { skyFrom } from '../src/world/ephemeris.ts';
 import { angleBetween, cross, DEG, dot, length, rotate, scale, sub, unit } from '../src/world/frames.ts';
 import { MOON_RADIUS, selenographic } from '../src/world/moon.ts';
 import { julianDate } from '../src/world/time.ts';
-import { ease } from '../src/util/math.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const near = (got, want, tolerance, what) =>

@@ -7,11 +7,10 @@
 // has quietly gone away or grown, so the list cannot drift from the truth either way.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { HARDWARE, plan as planOf } from '../missions/usa/mercury/vehicles/mercury-redstone.ts';
 import { atmosphere } from '../src/sim/atmosphere.ts';
 import { along, ballisticOf, coast, fly, sampleAt } from '../src/sim/fly.ts';
-import { G0, EARTH_J2 as J2, P0 } from '../src/world/bodies.ts';
-import { gravity } from '../src/world/orbit.ts';
-import { EARTH, EARTH_ROTATION_RATE, WGS84_A } from '../src/world/bodies.ts';
+import { EARTH, EARTH_ROTATION_RATE, G0, EARTH_J2 as J2, P0, WGS84_A } from '../src/world/bodies.ts';
 import {
   add,
   cross,
@@ -28,7 +27,7 @@ import {
   sub,
   unit,
 } from '../src/world/frames.ts';
-import { HARDWARE, plan as planOf } from '../missions/usa/mercury/vehicles/mercury-redstone.ts';
+import { gravity } from '../src/world/orbit.ts';
 import { BALLISTIC, dayOf, edited } from './ballistic.mjs';
 import { holdChecks, missesOf } from './misses.mjs';
 

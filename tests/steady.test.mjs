@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { NODES } from '../src/viewer/exhaust.ts';
 import { Exploder } from '../src/viewer/explode.ts';
 import { Gait } from '../src/viewer/onfoot/gait.ts';
-import { TRAIL_STEP, Trail } from '../src/viewer/trail.ts';
 import { Works } from '../src/viewer/onfoot/works.ts';
+import { TRAIL_STEP, Trail } from '../src/viewer/trail.ts';
 
 // Things that move by themselves start, go and stop without a step: a trail on a second run
 // through the flight, a lift setting off, a truck's front wheels along its route, a second landing.

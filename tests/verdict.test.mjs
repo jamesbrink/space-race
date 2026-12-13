@@ -1,11 +1,11 @@
 // src/sim/verdict.ts: how a flight flown by hand ended, in words, against the limits the flight's data gives.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BALLISTIC, edited, R } from './ballistic.mjs';
 import { autopilot, flyLive, Tally } from '../src/sim/autopilot.ts';
 import { vehicle } from '../src/sim/vehicle.ts';
 import { verdict } from '../src/sim/verdict.ts';
 import { siteFrame } from '../src/world/frames.ts';
+import { BALLISTIC, edited, R } from './ballistic.mjs';
 
 // every ballistic flight (tests/ballistic.mjs), each held as Freedom 7 was first
 for (const flight of BALLISTIC) {

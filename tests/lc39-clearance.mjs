@@ -6,12 +6,11 @@ import { flight as apollo14 } from '../missions/usa/apollo/flights/apollo-14/fli
 import { flight as apollo15 } from '../missions/usa/apollo/flights/apollo-15/flight.ts';
 import { flight as apollo16 } from '../missions/usa/apollo/flights/apollo-16/flight.ts';
 import { flight as apollo17 } from '../missions/usa/apollo/flights/apollo-17/flight.ts';
+import { flight as apolloSoyuz } from '../missions/usa/apollo/flights/apollo-soyuz/flight.ts';
+import { sa210FirstMotion } from '../missions/usa/places/cape-canaveral/lc39-skylab.ts';
 import { flight as skylab2 } from '../missions/usa/skylab/flights/skylab-2/flight.ts';
 import { flight as skylab3 } from '../missions/usa/skylab/flights/skylab-3/flight.ts';
 import { flight as skylab4 } from '../missions/usa/skylab/flights/skylab-4/flight.ts';
-
-import { flight as apolloSoyuz } from '../missions/usa/apollo/flights/apollo-soyuz/flight.ts';
-import { sa210FirstMotion } from '../missions/usa/places/cape-canaveral/lc39-skylab.ts';
 
 // First vehicle motion relative to range zero, from the vehicle records or the noted sister-flight estimate.
 export const flights = [

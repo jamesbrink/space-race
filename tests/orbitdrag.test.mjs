@@ -2,12 +2,12 @@
 // in the thick air, bridged by the Knudsen number on the 1976 standard's mean free path (atmosphere.ts `meanFreePath`).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { flight } from '../missions/ussr/vostok/flights/vostok-1/flight.ts';
 import { atmosphere, meanFreePath } from '../src/sim/atmosphere.ts';
 import { along } from '../src/sim/fly.ts';
 import { decay, injectionState, ORBIT_DRAG, orbitDrag, rarefaction, shipOf } from '../src/sim/orbital.ts';
 import { frameOf } from '../src/world/earthframe.ts';
 import { siteFrame } from '../src/world/frames.ts';
-import { flight } from '../missions/ussr/vostok/flights/vostok-1/flight.ts';
 
 const near = (a, b, tolerance, what = '') => assert.ok(Math.abs(a - b) <= tolerance, `${what} ${a} is not within ${tolerance} of ${b}`);
 

@@ -6,15 +6,16 @@
 // (fixtures/pad-abort), each with a tolerance set before the simulator flew it; a figure outside its tolerance is written
 // down in src/sim/misses.ts with why, and the test holds the run to that: an unrecorded miss fails, and so does a recorded one that
 // has gone away or moved.
-import { hasLeft } from '../src/sim/craft.ts';
+
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { flight as freedom7 } from '../missions/usa/mercury/flights/mr-3-freedom-7/flight.ts';
 import { autopilot, blend, Tally } from '../src/sim/autopilot.ts';
+import { hasLeft } from '../src/sim/craft.ts';
 import { ballisticOf } from '../src/sim/fly.ts';
-import { G0 } from '../src/world/bodies.ts';
 import { TICK, vehicle } from '../src/sim/vehicle.ts';
 import { verdict } from '../src/sim/verdict.ts';
+import { G0 } from '../src/world/bodies.ts';
 import { siteFrame } from '../src/world/frames.ts';
 import { BALLISTIC, calm, doing, edited, R } from './ballistic.mjs';
 import { ELEVATION, padAbort, RECORD } from './fixtures/pad-abort/plan.ts';

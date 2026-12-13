@@ -1,7 +1,7 @@
-import { ShoulderRig } from '../src/viewer/camera/foot.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
+import { ShoulderRig } from '../src/viewer/camera/foot.ts';
 
 // The walker's camera and the figure it draws, in a real `Walker` on a small site: neither is
 // put anywhere at once. (The page's globals are stood in for: nothing here listens to a key.)

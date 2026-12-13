@@ -4,12 +4,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
-import { GRISSOM, HUNT_CLUB_1, HUNT_CLUB_3 } from '../missions/usa/mercury/flights/mr-4-liberty-bell-7/recovery.ts';
 import { AFLOAT } from '../missions/usa/mercury/flights/mr-4-liberty-bell-7/afloat.ts';
+import { GRISSOM, HUNT_CLUB_1, HUNT_CLUB_3 } from '../missions/usa/mercury/flights/mr-4-liberty-bell-7/recovery.ts';
 import { WEATHER } from '../missions/usa/mercury/flights/mr-4-liberty-bell-7/weather.ts';
 import { surfaceAt, wavesOf } from '../src/sim/sea.ts';
-import { trackAt } from '../src/viewer/recovery.ts';
 import { seaSlopes } from '../src/viewer/globe.ts';
+import { trackAt } from '../src/viewer/recovery.ts';
 import { chopOf, chopSlope, fillSwell, SWELL_HALF, swellGeometry, swellGlsl, swellHeight } from '../src/viewer/swell.ts';
 import { geodeticToEcef } from '../src/world/frames.ts';
 

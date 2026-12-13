@@ -5,14 +5,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { useEphemeris } from '../src/world/ephemeris.ts';
 import { MOON } from '../src/world/bodies.ts';
+import { useEphemeris } from '../src/world/ephemeris.ts';
 import { angleBetween, cross, DEG, dot, length } from '../src/world/frames.ts';
 import {
   fromMoon,
   fromSelenographic,
-  meanEarthAxes,
   MOON_RADIUS,
+  meanEarthAxes,
   moonAxes,
   physicalLibration,
   principalAxes,

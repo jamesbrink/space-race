@@ -4,17 +4,17 @@
 // to it. What it does to the flight against the record is stated here, improvements and worsenings both, and held, so
 // that a change to the wind or to how it is flown shows.
 import assert from 'node:assert/strict';
-import { calm, doing } from './ballistic.mjs';
 import { test } from 'node:test';
 import { flight } from '../missions/usa/mercury/flights/mr-3-freedom-7/flight.ts';
+import { airAt, blowOf, STANDARD } from '../src/sim/air.ts';
 import { autopilot, flyLive } from '../src/sim/autopilot.ts';
 import { fly } from '../src/sim/fly.ts';
-import { airAt, blowOf, STANDARD } from '../src/sim/air.ts';
 import { predict } from '../src/sim/predict.ts';
 import { vehicle } from '../src/sim/vehicle.ts';
 import { EARTH_ROTATION_RATE } from '../src/world/bodies.ts';
-import { cross, DEG, dot, enuAxes, geodeticToEcef, length, siteFrame, sub } from '../src/world/frames.ts';
 import { LIFTOFF } from '../src/world/earthframe.ts';
+import { cross, DEG, dot, enuAxes, geodeticToEcef, length, siteFrame, sub } from '../src/world/frames.ts';
+import { calm, doing } from './ballistic.mjs';
 
 const SITE = siteFrame(flight.site);
 const SEA = flight.site.seaLevel.value;

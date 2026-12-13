@@ -1,15 +1,16 @@
 // src/viewer/chute.ts: how a parachute opens against the simulator's seconds, the cloth's line, how it is cut, and
 // that what is built from them hangs together. The looks are judged by eye; these are the parts that are arithmetic.
-import { R } from './ballistic.mjs';
+
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import * as THREE from 'three';
 import { globSync } from 'node:fs';
 import { join } from 'node:path';
+import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
+import * as THREE from 'three';
 import { flight } from '../missions/usa/mercury/flights/mr-3-freedom-7/flight.ts';
 import { downOf } from '../src/sim/descent.ts';
 import { bands, Chute, FILLED, mouth, paid, profile, STREAM, TEARS, tornMouth } from '../src/viewer/chute.ts';
+import { R } from './ballistic.mjs';
 
 const near = (got, want, tolerance, what) =>
   assert.ok(Math.abs(got - want) <= tolerance, `${what}: got ${got}, want ${want} within ${tolerance}`);

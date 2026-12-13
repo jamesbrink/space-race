@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { flight } from '../missions/usa/apollo/flights/apollo-7/flight.ts';
 import { afloatAt, floatOn } from '../src/sim/afloat.ts';
-import { targetAt } from '../src/sim/orbital-target.ts';
+import { guided } from '../src/sim/fliers.ts';
 import { shipOf, targetFrom } from '../src/sim/orbital.ts';
+import { targetAt } from '../src/sim/orbital-target.ts';
 import { placeFrom } from '../src/sim/pursuit.ts';
 import { between, orbitalFlown, recordOf } from '../src/sim/run.ts';
-import { guided } from '../src/sim/fliers.ts';
+import { wavesOf } from '../src/sim/sea.ts';
 import { sequenceOf } from '../src/sim/staged.ts';
 import { stagedPilot, stagedVehicle } from '../src/sim/stagedlive.ts';
-import { wavesOf } from '../src/sim/sea.ts';
 import { ecefToSite, ecefToSiteDirection, length, siteFrame, sub } from '../src/world/frames.ts';
 import { hermite, step } from '../src/world/orbit.ts';
 

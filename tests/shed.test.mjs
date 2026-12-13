@@ -10,23 +10,24 @@
 //   - what the record gives (the parting speed, 30 ft/s give or take 3) is held to the arithmetic,
 //     since the simulator is given the figure.
 // Nothing in the simulator or in a flight's data was changed to bring a figure in.
-import { hasLeft } from '../src/sim/craft.ts';
+
 import assert from 'node:assert/strict';
 import { globSync } from 'node:fs';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { flight } from '../missions/usa/mercury/flights/mr-3-freedom-7/flight.ts';
 import { atmosphere } from '../src/sim/atmosphere.ts';
 import { autopilot, blend } from '../src/sim/autopilot.ts';
+import { hasLeft } from '../src/sim/craft.ts';
 import { ballisticOf, chuteArea, coast, fly } from '../src/sim/fly.ts';
-import { G0 } from '../src/world/bodies.ts';
 import { airForces, part } from '../src/sim/forces.ts';
 import { CAUTION, HOLDS, SNAPS, standing, strain, UNSTRAINED } from '../src/sim/loads.ts';
 import { predict } from '../src/sim/predict.ts';
 import { aboutAxis, turn } from '../src/sim/rigid.ts';
 import { recordRelease, ShedRun, Sheds, shedder } from '../src/sim/shed.ts';
 import { TICK, vehicle } from '../src/sim/vehicle.ts';
+import { G0 } from '../src/world/bodies.ts';
 import { add, cross, DEG, dot, length, scale, siteFrame, sub, unit } from '../src/world/frames.ts';
 import { BALLISTIC, R, unlimited } from './ballistic.mjs';
 

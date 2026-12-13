@@ -19,9 +19,9 @@ import { flyWhole, guidanceOf, sequenceOf, stagesOf, steer } from '../src/sim/st
 import { stagedPilot, stagedVehicle } from '../src/sim/stagedlive.ts';
 import { EARTH, G0 } from '../src/world/bodies.ts';
 import { frameOf } from '../src/world/earthframe.ts';
-import { step as orbitStep } from '../src/world/orbit.ts';
 import { add, DEG, dot, enuAxes, length, scale, siteFrame, sub } from '../src/world/frames.ts';
 import { meanOf, periodsOf } from '../src/world/meanelements.ts';
+import { step as orbitStep } from '../src/world/orbit.ts';
 import { missesOf } from './misses.mjs';
 import { part } from './part.mjs';
 

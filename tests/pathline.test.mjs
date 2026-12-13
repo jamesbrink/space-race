@@ -5,11 +5,9 @@
 // rule is checked on a family of paths, not on one flight's.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { apsides } from '../src/sim/predict.ts';
 import { flight as apollo8 } from '../missions/usa/apollo/flights/apollo-8/flight.ts';
 import { moonOnEarthFlight } from '../src/sim/core/gravity.ts';
-import { frameOf } from '../src/world/earthframe.ts';
-import { useEphemeris } from '../src/world/ephemeris.ts';
+import { apsides } from '../src/sim/predict.ts';
 import {
   aboutWeight,
   carried,
@@ -35,6 +33,8 @@ import {
   turnsPast,
   whenSwept,
 } from '../src/viewer/pathline.ts';
+import { frameOf } from '../src/world/earthframe.ts';
+import { useEphemeris } from '../src/world/ephemeris.ts';
 
 // (the Moon where the page has it without DE440: Meeus's)
 useEphemeris(null);
