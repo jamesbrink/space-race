@@ -26,7 +26,7 @@ import type * as THREE from 'three';
  * is laid or painted over surface and marks alike (`…-joint`, `paint-line-…`). A new site that lays something flat
  * on a slab names its material by the same rule and needs nothing here.
  */
-const LAYERS: readonly [RegExp, number][] = [
+export const LAYERS: readonly [RegExp, number][] = [
   [/^concrete-stain/, 1],
   [/^concrete-scorch/, 2],
   [/(-joint$|^paint-line-)/, 3],
