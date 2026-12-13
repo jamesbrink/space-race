@@ -87,7 +87,8 @@ Both Gemini X suits show the mission emblem on the outside of the right sleeve i
 NASA's index to Gemini XI photographs records Gordon's shoulder patch in flight
 (entry S66-54657/S66-54594). The right-sleeve placement is carried over from X for the rest of the
 late crews. Emblem widths of 10.0, 7.6 and 8.9 cm for X, XI and XII are estimates. The three textures
-use NASA's insignia artwork with transparent backgrounds. Name tapes follow the photographs where
+use NASA's insignia artwork with transparent backgrounds; each emblem's mesh is cut to the artwork's
+outline, and its picture is drawn opaque (where the artwork is clear it is given the suit's white). Name tapes follow the photographs where
 legible. Gordon's tie-down cable stands a few millimetres further off the cloth to keep the cable
 and the coarser suit mesh clear.
 [NASA S66-42424](https://www.nasa.gov/image-detail/amf-s66-42424/),
@@ -122,6 +123,8 @@ Everything [g3c-suit.md](g3c-suit.md) lists of the G3C's garment, and:
 - **The covers of Gemini 8's and 9A's pilots** are White's, a thickness: Scott's "revised material lay-up"
   and Cernan's seven layers of superinsulation are not told apart. Cernan's legs are coloured, not thickened
   further.
+- **An emblem's outline is as far as its artwork reaches** along each of 72 spokes from its middle: a notch
+  narrower than a spoke (between a serif of Gemini X's numeral and the disc) is closed over, in the suit's white.
 - **The emblems from Gemini 6A through 9A** (under the NASA insignia on Schirra, in NASA S65-61916)
   are not built.
 - **Gemini 5's emblem** was approved (*On the Shoulders of Titans*, p. 256), but where it was worn on the
