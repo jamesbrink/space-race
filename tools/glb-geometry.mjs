@@ -48,7 +48,7 @@ export function matrixOf(n) {
 /**
  * Read a GLB: `gltf` its JSON, `frames` each node's matrix in the model's frame (by node index), `parents` each node's
  * parent index (-1 at the top), `tops` the scene's top-level node indices, and `triangles(i)` node i's own mesh as
- * `{ positions: Float32Array, indices: Uint32Array }[]` in the node's own frame, one a primitive (none for a node
+ * `{ positions: Float32Array, indices: Uint32Array, normals: Float32Array | null, material: number | undefined }[]` in the node's own frame, one a primitive (none for a node
  * without a mesh).
  */
 export async function readGlb(file) {
@@ -75,7 +75,8 @@ export async function readGlb(file) {
       const positions = Float32Array.from(plain(p.attributes.POSITION));
       const indices =
         p.indices === undefined ? Uint32Array.from(positions.subarray(0, positions.length / 3).keys()) : Uint32Array.from(plain(p.indices));
-      return { positions, indices };
+      const normals = p.attributes.NORMAL === undefined ? null : Float32Array.from(plain(p.attributes.NORMAL));
+      return { positions, indices, normals, material: p.material };
     }
     const dec = new d.Decoder();
     const mesh = new d.Mesh();
@@ -86,6 +87,11 @@ export async function readGlb(file) {
     const at = d._malloc(points * 12);
     dec.GetAttributeDataArrayForAllPoints(mesh, dec.GetAttributeByUniqueId(mesh, ext.attributes.POSITION), d.DT_FLOAT32, points * 12, at);
     const positions = new Float32Array(d.HEAPF32.buffer, at, points * 3).slice();
+    let normals = null;
+    if (ext.attributes.NORMAL !== undefined) {
+      dec.GetAttributeDataArrayForAllPoints(mesh, dec.GetAttributeByUniqueId(mesh, ext.attributes.NORMAL), d.DT_FLOAT32, points * 12, at);
+      normals = new Float32Array(d.HEAPF32.buffer, at, points * 3).slice();
+    }
     d._free(at);
     const faces = mesh.num_faces();
     const to = d._malloc(faces * 12);
@@ -94,7 +100,7 @@ export async function readGlb(file) {
     d._free(to);
     d.destroy(mesh);
     d.destroy(dec);
-    return { positions, indices };
+    return { positions, indices, normals, material: p.material };
   };
   const frames = new Array(gltf.nodes.length);
   const parents = new Array(gltf.nodes.length).fill(-1);
