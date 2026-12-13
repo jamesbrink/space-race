@@ -537,7 +537,7 @@ def build(parts: Parts) -> None:
     if fine():
         for y in (18.5, 25.2, 31.9):  # ribs on its sides
             for sx in (-1, 1):
-                sbox(grey, sx, 7.39, 7.5, y - 0.12, y + 0.12, 9.0, 17.6)
+                sbox(grey, sx, 7.39, 7.5, y - 0.12, y + 0.12, 9.3, 17.6)  # (standing on the deck beside the office)
     # what was in it: a desk with its chair and telephone, lockers, a filing cabinet, an intercom panel
     # by the door, a clock. Of the period's kind (tools/blender/interiors.py), none of it from a photograph.
     interiors.desk(parts, g, interiors.at(L(-3.8, 29.1, 9.32), 90.0))
@@ -581,9 +581,9 @@ def build(parts: Parts) -> None:
         def corner(i: int, z: float, sx=sx):
             return L(sx * leg_x(z) + LEG * (1 if i in (0, 3) else -1), MAST_Y + LEG * (1 if i < 2 else -1), z)
 
-        for z0, z1 in zip(zs, zs[1:]):
-            for i in range(4):
-                beam(red, corner(i, z0), corner(i, z1), 0.75)
+        for bay, (z0, z1) in enumerate(zip(zs, zs[1:])):
+            for i in range(4):  # (a chord is closed at its head alone: its foot is in the shoe, and bay meets bay open)
+                beam(red, corner(i, z0), corner(i, z1), 0.75, caps=(False, bay == bays - 1))
             for i in range(4):
                 j = (i + 1) % 4
                 beam(red, corner(i, z1), corner(j, z1), 0.36)
@@ -620,9 +620,9 @@ def build(parts: Parts) -> None:
     def jib(i: int, y: float):
         return L(2.8 * (1 if i in (0, 3) else -1), y, zc1 if i < 2 else zc0 + 0.02)
 
-    for y0, y1 in zip(jy, jy[1:]):
-        for i in range(4):
-            beam(red, jib(i, y0), jib(i, y1), 0.55)
+    for bay, (y0, y1) in enumerate(zip(jy, jy[1:])):
+        for i in range(4):  # (closed at the girder's two ends, not where bay meets bay)
+            beam(red, jib(i, y0), jib(i, y1), 0.55, caps=(bay == 0, bay == len(jy) - 2))
         for i in range(4):
             j = (i + 1) % 4
             beam(red, jib(i, y1), jib(j, y1), 0.3)
@@ -648,7 +648,7 @@ def build(parts: Parts) -> None:
             lbeam(dark, (dx, yt, zc0 - 1.2), (dx, yt, zc0 - 16.0), 0.06)
         lbox(dark, (-0.8, yt - 0.6, zc0 - 18.0), (0.8, yt + 0.6, zc0 - 16.0))
         dark.lathe(
-            ftp([(0, 0), (0.15, 0.0), (0.15, -1.0), (0.5, -1.4), (0.5, -1.6), (0.3, -1.8), (0, -1.8)]),
+            ftp([(0, -1.8), (0.3, -1.8), (0.5, -1.6), (0.5, -1.4), (0.15, -1.0), (0.15, 0.0), (0, 0)]),  # (from the bottom up: it faces outward)
             10,
             matrix=Matrix.Translation(P(*L(0.0, yt, zc0 - 18.05))),
         )

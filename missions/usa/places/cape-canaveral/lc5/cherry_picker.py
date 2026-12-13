@@ -269,7 +269,7 @@ def build(parts: Parts) -> dict:
     tb(seat, (11.4, -2.8, 4.6), (12.9, 2.8, 5.3))  # bench seat
     tb(seat, (11.25, -2.8, 5.3), (11.7, 2.8, 7.3))  # its back
     tb(inner, (11.6, -2.6, 3.68), (12.7, 2.6, 4.6))  # seat box
-    tb(inner, (14.85, -2.95, 5.35), (15.45, 2.95, 6.12))  # dashboard
+    tb(inner, (14.85, -2.9, 5.35), (15.45, 2.9, 6.12))  # dashboard, its ends inside the doors' inner panels
     for k in range(3):  # its dials
         inner.disc(P(*T(14.84, 1.0 + k * 0.45, 5.85)), (-1, 0, 0), 0.16 * FT, 0.03 * FT, 12)
     ttube(seat, (15.2, 1.45, 4.6), (14.15, 1.45, 6.45), 0.11, 10)  # steering column
@@ -307,7 +307,7 @@ def build(parts: Parts) -> dict:
         tb(pleat, (14.2, -2.4, 4.2), (15.4, -1.2, 5.0))  # the heater
         ttube(seat, (14.7, -0.5, 3.68), (14.35, -0.5, 4.85), 0.045, 8)  # the power take-off lever
         ttube(chrome, (14.35, -0.5, 4.85), (14.33, -0.5, 4.97), 0.07, 10)
-        tb(white, (11.3, -2.9, 8.1), (14.4, 2.9, 8.2))  # headliner
+        tb(white, (11.3, -2.9, 8.07), (14.4, 2.9, 8.2))  # headliner, a centimetre under the roof's lining
         for sy in (-1, 1):  # sun visors
             y0, y1 = sorted((sy * 0.35, sy * 2.6))
             tb(white, (14.0, y0, 7.95), (14.4, y1, 8.05))
@@ -316,7 +316,7 @@ def build(parts: Parts) -> dict:
         for k in range(9):  # pleats in the bench's back and cushion
             y = -2.4 + k * 0.6
             tb(pleat, (11.7, y - 0.04, 5.45), (11.73, y + 0.04, 7.15))
-            tb(pleat, (11.5, y - 0.04, 5.3), (12.8, y + 0.04, 5.33))
+            tb(pleat, (11.5, y - 0.04, 5.27), (12.8, y + 0.04, 5.33))
         for k in range(10):  # the mat's ribs under the driver's feet
             y = 0.3 + k * 0.25
             tb(pleat, (12.9, y - 0.03, 3.68), (14.8, y + 0.03, 3.7))
@@ -350,14 +350,15 @@ def build(parts: Parts) -> dict:
         tplate(shell, [(15.45, sy * 3.05, 6.1), (15.8, sy * 3.05, 6.1), (14.85, sy * 3.05, 8.25), (14.5, sy * 3.05, 8.25)], 0.3)  # screen pillar
         tplate(
             parts(drv, "glass") if sy > 0 else glass,
-            [(11.55, sy * 3.12, 6.1), (15.45, sy * 3.12, 6.1), (14.5, sy * 3.12, 8.25), (11.55, sy * 3.12, 8.25)],
+            # (its edges stop a sixth of an inch inside the opening's: the posts that cross it end at the opening's own)
+            [(11.55, sy * 3.12, 6.115), (15.443, sy * 3.12, 6.115), (14.507, sy * 3.12, 8.235), (11.55, sy * 3.12, 8.235)],
             0.04,
         )
         # door: its shut lines, handle, and a mirror on an arm
         yo = sorted((sy * 3.17, sy * 3.23))
         if sy < 0:  # the driver's door is a leaf of its own: its edges are its shut lines
             for x in (11.75, 15.3):
-                tb(void, (x, yo[0], 3.7), (x + 0.05, yo[1], 6.1))  # door shut lines
+                tb(void, (x, yo[0], 3.7), (x + 0.05, yo[1], 6.08))  # door shut lines
             tb(void, (11.8, yo[0], 3.7), (15.3, yo[1], 3.75))
         tb(parts(drv, "deck") if sy > 0 else metal, (11.95, sy * 3.2 - 0.1 * (sy < 0), 5.5), (12.4, sy * 3.2 + 0.1 * (sy > 0), 5.6))
         tbeam(chassis, (15.2, sy * 3.2, 6.5), (15.5, sy * 4.3, 6.9), 0.08)
