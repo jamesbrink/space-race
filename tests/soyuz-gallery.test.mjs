@@ -78,7 +78,6 @@ for (const [flight, leftOpens] of [
       if (passive) {
         assert.equal(root.getObjectByName('DockingProbe'), undefined);
         assert.ok(root.getObjectByName('DockingCone').getObjectByName('Drogue_Guide'));
-        assert.equal(!!root.getObjectByName('EvaHandrails'), flight === soyuz5);
       }
       if ([soyuz2, soyuz5, soyuz6, soyuz7, soyuz8, soyuz9].includes(flight)) {
         assert.equal(!!root.getObjectByName('EvaHandrails'), flight === soyuz5);
@@ -112,6 +111,11 @@ for (const [flight, leftOpens] of [
       if (flight === soyuz4 || flight === soyuz5) pairs.push(['EvaHandrails', 'OrbitalModule']);
       const rest = pairs.map(([a, b]) => relative(a, b));
       const box = framesOf(file);
+      if (independent) {
+        const cap = box.box('BO_Crown');
+        const diameter = flight === soyuz9 ? 1.202 : 0.212;
+        assert.ok(Math.abs(cap.hi[0] - cap.lo[0] - diameter) < 0.005, 'the blunt neck and rounded dome have different closures');
+      }
       const length = independent ? 6.98 : passive ? 7.19 : flight === soyuz10 ? 7.5 : 7.6;
       assert.ok(Math.abs(box.box(joint).hi[1] - box.box('ServiceModule').lo[1] - length) < 0.002);
       const centre = (name) => {
