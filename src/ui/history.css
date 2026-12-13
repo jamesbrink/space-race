@@ -53,3 +53,18 @@
   .hist-actions button { min-height: 44px; padding: 0 14px; }
   .hist-crew button { min-height: 44px; }
 }
+
+/* Timed observations. The baseline stays fixed as the gap closes. */
+.hist-times { display: flex; gap: 5px; margin: 8px 0 12px; }
+.hist-times button { flex: 1; min-height: 40px; font: 12px var(--mono); color: var(--ink); border: 1px solid var(--line); border-radius: 2px; }
+.hist-times button:is(:hover, :focus-visible) { border-color: var(--faint); }
+.hist-times button[aria-pressed=true] { background: rgba(255,196,107,.1); border-color: var(--amber); color: var(--amber); }
+.hist-approach figure { margin: 0 0 10px; padding: 10px 12px; background: rgba(0,0,0,.24); border-block: 1px solid var(--line); }
+.hist-approach figcaption { display: flex; align-items: center; justify-content: space-between; color: var(--ink); font: 12px var(--mono); }
+.hist-approach figcaption strong, .hist-approach figcaption span:last-child { color: var(--amber); }
+.hist-range { margin: 18px 14px; height: 12px; background: repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px 10%) left center / 100% 100%, linear-gradient(var(--line),var(--line)) left center / 100% 1px no-repeat; border-right: 1px solid var(--line); }
+.hist-range > div { position: relative; top: 50%; height: 1px; background: var(--amber); }
+.hist-range .emblem { margin: 0; position: absolute; width: 28px; height: 28px; top: -14px; left: -14px; transform: rotate(90deg); color: var(--ink); }
+.hist-range .emblem svg { width: 100%; height: 100%; }
+.hist-range .emblem:last-child { left: calc(100% - 14px); transform: rotate(-90deg); color: var(--amber); }
+.hist-approach small { display: block; }

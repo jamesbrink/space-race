@@ -2,7 +2,7 @@ import type { Flight } from '../../../../../src/types.ts';
 import { TAIL, TURN } from '../../../places/tyuratam/site-1.parts.ts';
 import { SITE31, site31Pad } from '../../../places/tyuratam/site-31.ts';
 import { soyuzWalker } from '../../crew/walkout.ts';
-import { OCTOBER_1969 } from '../../encounters.ts';
+import { approachEvents, OCTOBER_1969 } from '../../encounters.ts';
 import { earlyGallery, independentSpecs } from '../../vehicles/early-gallery.ts';
 import { CRAFT, onSoyuzPad, orbital } from '../../vehicles/gallery.ts';
 import { WEATHER } from './weather.ts';
@@ -85,6 +85,7 @@ export const flight: Flight = {
     { t: 0, event: 'Shonin and Kubasov leave Site 31.' },
     { t: elapsed(OCTOBER_1969.targetLaunch), event: 'Soyuz 7 lifts off from Site 1.' },
     { t: elapsed(OCTOBER_1969.chaserLaunch), event: 'Soyuz 8 leaves the pad used by Soyuz 6 two days earlier.' },
+    ...approachEvents(elapsed),
     { t: landing, event: 'The observers are the first crew back on Earth.' },
   ],
   specs: [

@@ -3,7 +3,7 @@ import { TAIL, TURN } from '../../../places/tyuratam/site-1.parts.ts';
 import { SITE1 } from '../../../places/tyuratam/site-1.ts';
 import { soyuzPad } from '../../../places/tyuratam/soyuz-pad.ts';
 import { soyuzWalker } from '../../crew/walkout.ts';
-import { OCTOBER_1969 } from '../../encounters.ts';
+import { approachEvents, OCTOBER_1969 } from '../../encounters.ts';
 import { earlyGallery, passiveSpecs } from '../../vehicles/early-gallery.ts';
 import { onSoyuzPad } from '../../vehicles/gallery.ts';
 import { WEATHER } from './weather.ts';
@@ -49,6 +49,7 @@ export const flight: Flight = {
   timeline: [
     { t: 0, event: 'Filipchenko, Volkov and Gorbatko join Soyuz 6 in orbit after launch from Site 1.' },
     { t: elapsed(OCTOBER_1969.chaserLaunch), event: 'The approaching ship launches from Site 31.' },
+    ...approachEvents(elapsed),
     { t: elapsed(OCTOBER_1969.observerReturn), event: 'Soyuz 6 returns without seeing a docking.' },
     { t: landing, event: 'The three men land together.' },
   ],

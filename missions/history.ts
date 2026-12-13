@@ -5,6 +5,7 @@
  */
 import type { Confidence } from '../src/measure.ts';
 import { targetLaunches } from './usa/gemini/vehicles/target-launches.ts';
+import { groupApproach } from './ussr/soyuz/encounters.ts';
 
 /** One moment of the Space Race, on the timeline. */
 export interface Milestone {
@@ -24,6 +25,8 @@ export interface Milestone {
 
 /** What the Lineup's card says about one flight beyond its own data (its figures come from flight.ts, never from here). */
 export interface FlightStory {
+  /** Separate timed range reports from a group flight. */
+  approach?: typeof groupApproach;
   flight: string;
   /** One line under the name: what this flight was for. */
   headline: string;
@@ -1324,6 +1327,7 @@ export const STORIES: Readonly<Record<string, FlightStory>> = {
     },
   },
   'ussr/soyuz/soyuz-6': {
+    approach: groupApproach,
     flight: 'ussr/soyuz/soyuz-6',
     headline: 'Three ships at once, and a welding machine',
     story:
@@ -1338,6 +1342,7 @@ export const STORIES: Readonly<Record<string, FlightStory>> = {
     },
   },
   'ussr/soyuz/soyuz-7': {
+    approach: groupApproach,
     flight: 'ussr/soyuz/soyuz-7',
     headline: 'The target for a docking that never came',
     story:
@@ -1353,6 +1358,7 @@ export const STORIES: Readonly<Record<string, FlightStory>> = {
     },
   },
   'ussr/soyuz/soyuz-8': {
+    approach: groupApproach,
     flight: 'ussr/soyuz/soyuz-8',
     headline: 'Shatalov and Yeliseyev fly again, nine months on',
     story:

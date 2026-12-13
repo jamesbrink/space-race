@@ -160,3 +160,28 @@ test('every programme is one the flights are filed under', () => {
     for (const k of ['name', 'why', 'how', 'legacy', 'source']) plain(`${p.id}: ${k}`, p[k]);
   }
 });
+
+test('the observer and both ships share three timed range reports and remain apart', () => {
+  const ships = [6, 7, 8].map((n) => built.find((f) => f.id === 'ussr/soyuz/soyuz-' + n));
+  const record = STORIES[ships[0].id].approach;
+  assert.deepEqual(
+    [record.observer, record.target, record.chaser],
+    ships.map((f) => f.designation),
+  );
+  assert.deepEqual(
+    record.reports.map((r) => [r.utc.slice(11, 16), r.metres.value]),
+    [
+      ['09:10', 10000],
+      ['09:20', 4000],
+      ['09:40', 1700],
+    ],
+  );
+  for (const flight of ships) {
+    assert.equal(STORIES[flight.id].approach, record);
+    for (const { utc, metres } of record.reports) {
+      assert.equal(metres.confidence, 'documented');
+      const moment = flight.timeline.find((e) => Date.parse(flight.launch) + 1000 * e.t === Date.parse(utc));
+      assert.ok(moment.event.includes(metres.value / 1000 + ' km'));
+    }
+  }
+});
