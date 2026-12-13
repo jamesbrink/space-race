@@ -1,8 +1,9 @@
 import type { Flight } from '../../../../../src/types.ts';
+import { ASTP } from '../../../../astp.ts';
 import { rocket, specification } from '../../vehicles/stack-gallery.ts';
 
 const report = 'Apollo Soyuz Mission Evaluation Report JSC-10607';
-export const launchUTC = '1975-07-15T19:50:00Z';
+export const launchUTC = ASTP.apolloLaunch;
 const utc = (time: string) => (Date.parse(time) - Date.parse(launchUTC)) / 1000;
 const duration = utc('1975-07-24T21:18:24Z');
 
@@ -10,7 +11,7 @@ const duration = utc('1975-07-24T21:18:24Z');
 // Gallery's clock takes the Apollo range zero in the table's footnote.
 // Countdown reports MC32/1, MC34/1, MC42/1, MC49/1 and MC50/1–MC51/2 supply the ground events.
 export const timeline: Flight['timeline'] = [
-  { t: utc('1975-07-15T12:20:00Z'), event: 'Soyuz 19 launches from Baikonur with Leonov and Kubasov' },
+  { t: utc(ASTP.soyuzLaunch), event: 'Soyuz 19 launches from Baikonur with Leonov and Kubasov' },
   { t: -10500, event: 'Launch Control reports the crew’s van at Pad 39B' }, // MC32/1, approximately 16:55 GMT.
   { t: -10080, event: 'Launch Control reports Stafford inside CSM-111' }, // Launch commentary MC34/1, 17:02 GMT.
   { t: -8880, event: 'The command module pressure hatch is closed around 17:22 GMT' }, // SP-4209 p. 319.
@@ -30,13 +31,13 @@ export const timeline: Flight['timeline'] = [
   { t: utc('1975-07-16T01:05:45Z'), event: 'The upper stage begins its deorbit sequence' },
   { t: utc('1975-07-16T01:28:30Z'), event: 'Apollo makes the first phasing burn to catch Soyuz 19' },
   { t: utc('1975-07-17T15:16:42Z'), event: 'The final transfer burn puts Apollo on an intercept with Soyuz' },
-  { t: utc('1975-07-17T16:09:09Z'), event: 'First capture at the international docking ring, with Apollo active' },
+  { t: utc(ASTP.capture), event: 'First capture at the international docking ring, with Apollo active' },
   // NASA History, ASTP chronology, gives hatch opening to the nearest minute.
-  { t: utc('1975-07-17T19:17:00Z'), event: 'Stafford opens the hatch into Soyuz and shakes hands with Leonov' },
-  { t: utc('1975-07-19T12:03:20Z'), event: 'First undocking. Apollo backs away to shade Soyuz for a solar corona experiment' },
-  { t: utc('1975-07-19T12:33:39Z'), event: 'Second docking, this time with the Soyuz mechanism active' },
-  { t: utc('1975-07-19T15:26:12Z'), event: 'Final undocking. The ultraviolet absorption experiment follows' },
-  { t: utc('1975-07-21T10:50:54Z'), event: 'Soyuz 19 lands in Kazakhstan' },
+  { t: utc(ASTP.handshake), event: 'Stafford opens the hatch into Soyuz and shakes hands with Leonov' },
+  { t: utc(ASTP.undock), event: 'First undocking. Apollo backs away to shade Soyuz for a solar corona experiment' },
+  { t: utc(ASTP.redock), event: 'Second docking, this time with the Soyuz mechanism active' },
+  { t: utc(ASTP.separate), event: 'Final undocking. The ultraviolet absorption experiment follows' },
+  { t: utc(ASTP.soyuzLanding), event: 'Soyuz 19 lands in Kazakhstan' },
   { t: utc('1975-07-23T19:47:00Z'), event: 'Apollo jettisons the docking module for the Doppler tracking experiment' },
   { t: utc('1975-07-24T20:37:47Z'), event: 'CSM-111 makes its deorbit burn on revolution 138' },
   { t: utc('1975-07-24T20:44:09Z'), event: 'The command module separates from the service module' },

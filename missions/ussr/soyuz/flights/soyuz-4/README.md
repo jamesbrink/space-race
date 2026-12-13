@@ -15,7 +15,7 @@ NASA translation, pp. 2–5](https://ntrs.nasa.gov/api/citations/19690007583/dow
   wings toward the Sun and fired the correction engine to set up the next day's rendezvous.
   [Shatalov's press conference, pp. 3–4](https://ntrs.nasa.gov/api/citations/19690007583/downloads/19690007583.pdf) ·
   [Sven Grahn, tracking account](https://planet4589.org/space/archive/sven/trackind/soyuz45/soyuz45.html)
-- **15 January.** Boris Volynov, Yevgeniy Khrunov and Aleksey Yeliseyev launched aboard Soyuz 5
+- **15 January.** Boris Volynov, Yevgeniy Khrunov and Aleksey Yeliseyev launched aboard [Soyuz 5](../soyuz-5/README.md)
   from Site 1. Shatalov reported seeing the trail of their launch vehicle when he passed near
   Tyuratam. Both ships manoeuvred to set up the automatic approach.
   [Crew press conference, pp. 4, 6](https://ntrs.nasa.gov/api/citations/19690007583/downloads/19690007583.pdf) ·

@@ -1,4 +1,5 @@
 import type { Flight, Part } from '../../../../../src/types.ts';
+import { OCTOBER_1968 } from '../../encounters.ts';
 import { TAIL, TURN } from '../../../places/tyuratam/site-1.parts.ts';
 import { SITE31, site31Pad } from '../../../places/tyuratam/site-31.ts';
 import { soyuzWalker } from '../../crew/walkout.ts';
@@ -153,7 +154,7 @@ const spacecraft: Part[] = [
   },
 ];
 
-const launch = '1968-10-26T08:34:18Z';
+const launch = OCTOBER_1968.chaserLaunch;
 const landing = '1968-10-30T07:25:03Z';
 const elapsed = (utc: string) => (Date.parse(utc) - Date.parse(launch)) / 1000;
 const duration = elapsed(landing);
@@ -203,7 +204,7 @@ export const flight: Flight = {
   ],
   timeline: [
     { t: 0, event: 'Liftoff from Site 31 at Tyuratam.' },
-    { t: elapsed('1968-10-26T09:15:00Z'), event: 'During rendezvous, Mishin’s diary logs the two spacecraft about 80 m apart.' },
+    { t: elapsed(OCTOBER_1968.approach), event: 'During rendezvous, Mishin’s diary logs the two spacecraft about 80 m apart.' },
     { t: elapsed('1968-10-30T06:45:05Z'), event: 'The braking engine starts the return burn, as recorded in Mishin’s diary.' },
     { t: duration, event: 'Guided descent and landing north of Karaganda.' },
   ],

@@ -3,25 +3,22 @@ import type { Flight } from '../src/types.ts';
 import { flight as apollo7 } from './usa/apollo/flights/apollo-7/flight.ts';
 import { flight as apollo8 } from './usa/apollo/flights/apollo-8/flight.ts';
 import { flight as apollo9 } from './usa/apollo/flights/apollo-9/flight.ts';
-import { flight as apollo11 } from './usa/apollo/flights/apollo-11/flight.ts';
-import { flight as apollo16 } from './usa/apollo/flights/apollo-16/flight.ts';
-import { flight as skylab2 } from './usa/skylab/flights/skylab-2/flight.ts';
-import { flight as skylab4 } from './usa/skylab/flights/skylab-4/flight.ts';
-import { flight as skylab3 } from './usa/skylab/flights/skylab-3/flight.ts';
-import { flight as apollo17 } from './usa/apollo/flights/apollo-17/flight.ts';
-import { flight as apollo15 } from './usa/apollo/flights/apollo-15/flight.ts';
-import { flight as apollo14 } from './usa/apollo/flights/apollo-14/flight.ts';
-import { flight as apollo13 } from './usa/apollo/flights/apollo-13/flight.ts';
-import { flight as apollo12 } from './usa/apollo/flights/apollo-12/flight.ts';
 import { flight as apollo10 } from './usa/apollo/flights/apollo-10/flight.ts';
+import { flight as apollo11 } from './usa/apollo/flights/apollo-11/flight.ts';
+import { flight as apollo12 } from './usa/apollo/flights/apollo-12/flight.ts';
+import { flight as apollo13 } from './usa/apollo/flights/apollo-13/flight.ts';
+import { flight as apollo14 } from './usa/apollo/flights/apollo-14/flight.ts';
+import { flight as apollo15 } from './usa/apollo/flights/apollo-15/flight.ts';
+import { flight as apollo16 } from './usa/apollo/flights/apollo-16/flight.ts';
+import { flight as apollo17 } from './usa/apollo/flights/apollo-17/flight.ts';
 import { flight as apolloSoyuz } from './usa/apollo/flights/apollo-soyuz/flight.ts';
+import { flight as targetatda } from './usa/gemini/flights/atda/flight.ts';
+import { flight as target5001 } from './usa/gemini/flights/gatv-5001/flight.ts';
 import { flight as target5002 } from './usa/gemini/flights/gatv-5002/flight.ts';
 import { flight as target5003 } from './usa/gemini/flights/gatv-5003/flight.ts';
 import { flight as target5004 } from './usa/gemini/flights/gatv-5004/flight.ts';
-import { flight as targetatda } from './usa/gemini/flights/atda/flight.ts';
 import { flight as target5005 } from './usa/gemini/flights/gatv-5005/flight.ts';
 import { flight as target5006 } from './usa/gemini/flights/gatv-5006/flight.ts';
-import { flight as target5001 } from './usa/gemini/flights/gatv-5001/flight.ts';
 import { flight as gt3 } from './usa/gemini/flights/gt-3/flight.ts';
 import { flight as gt4 } from './usa/gemini/flights/gt-4/flight.ts';
 import { flight as gt5 } from './usa/gemini/flights/gt-5/flight.ts';
@@ -38,12 +35,18 @@ import { flight as ma8 } from './usa/mercury/flights/ma-8-sigma-7/flight.ts';
 import { flight as ma9 } from './usa/mercury/flights/ma-9-faith-7/flight.ts';
 import { flight as mr3 } from './usa/mercury/flights/mr-3-freedom-7/flight.ts';
 import { flight as mr4 } from './usa/mercury/flights/mr-4-liberty-bell-7/flight.ts';
+import { flight as skylab2 } from './usa/skylab/flights/skylab-2/flight.ts';
+import { flight as skylab3 } from './usa/skylab/flights/skylab-3/flight.ts';
+import { flight as skylab4 } from './usa/skylab/flights/skylab-4/flight.ts';
 import { flight as soyuz1 } from './ussr/soyuz/flights/soyuz-1/flight.ts';
+import { flight as soyuz2 } from './ussr/soyuz/flights/soyuz-2/flight.ts';
 import { flight as soyuz3 } from './ussr/soyuz/flights/soyuz-3/flight.ts';
 import { flight as soyuz4 } from './ussr/soyuz/flights/soyuz-4/flight.ts';
+import { flight as soyuz5 } from './ussr/soyuz/flights/soyuz-5/flight.ts';
 import { flight as soyuz10 } from './ussr/soyuz/flights/soyuz-10/flight.ts';
 import { flight as soyuz12 } from './ussr/soyuz/flights/soyuz-12/flight.ts';
 import { flight as soyuz16 } from './ussr/soyuz/flights/soyuz-16/flight.ts';
+import { flight as soyuz19 } from './ussr/soyuz/flights/soyuz-19/flight.ts';
 import { flight as soyuzT2 } from './ussr/soyuz/flights/soyuz-t-2/flight.ts';
 import { flight as voskhod1 } from './ussr/voskhod/flights/voskhod-1/flight.ts';
 import { flight as voskhod2 } from './ussr/voskhod/flights/voskhod-2/flight.ts';
@@ -92,9 +95,11 @@ export const flights: Flight[] = [
   target5001,
   soyuz1,
   apollo7,
+  soyuz2,
   soyuz3,
   apollo8,
   soyuz4,
+  soyuz5,
   apollo9,
   apollo10,
   apollo11,
@@ -110,6 +115,7 @@ export const flights: Flight[] = [
   soyuz12,
   skylab4,
   soyuz16,
+  soyuz19,
   apolloSoyuz,
   soyuzT2,
 ];

@@ -218,7 +218,7 @@ system.
 | Rotating ring | 14,920 mm inside, 19,350 mm over its corners | documented (for the later system) | the Soviet description |
 | The turning part | 20,352 mm above the zero mark, 6,750 mm below it | documented (for the later system) | the same |
 | The rocket's tail | 6.75 m under the deck, level with the foot of the turning part | derived | "about 7 m below" in print; the description's 6,750 |
-| Where it hangs | the four supports' heads under the strap-ons' tips, 19,759 mm above the tail (13.01 m above the deck) | derived | the vehicle model ([vostok-8k72k.md](../vehicles/vostok-8k72k.md)) |
+| Where it hangs | the four supports' heads under the strap-ons' tips, 19,759 mm above the tail (13.01 m above the deck) | derived | the vehicle model ([vostok-8k72k.md](../../vostok/vehicles/vostok-8k72k.md)) |
 | Supports | four trusses between the strap-ons, hinged on the ring, leaning in to the waist, counterweighted to fall back as the rocket rises | documented (that there are four and how they let go) | Siddiqi pp. 273-276; Chertok vol. 2 |
 | Their shape, members, platforms, counterweights | as built | estimated | the film of April 1961; the structure as it stands today |
 | Guides | four arms at the tail | documented (that there are four); estimated (their shape) | the Soviet description |
@@ -295,7 +295,7 @@ standing at a Vostok, such a lean would not show.
 ### The morning's people and vehicles
 
 On the pad ([site1/road_vehicles.py](site1/road_vehicles.py), [site1/morning.py](site1/morning.py); the figures are
-[../crew/ground-party.md](../crew/ground-party.md)). The main source is the film «Первый рейс к звёздам» (ЦСДФ,
+[ground-party.md](../../vostok/crew/ground-party.md)). The main source is the film «Первый рейс к звёздам» (ЦСДФ,
 1961): at 43:08 the bus on the road; at 43:26, looking down from the erector's head, the bus just stopped and everyone
 on the concrete; at 43:33 and 43:42 the same people at eye height; at 44:05 the stair. Places are measured off the
 43:26 frame against the bus (9.19 m long, 2.5 m broad), good to two or three metres across the tracks and some eight
@@ -331,7 +331,7 @@ along them. Positions are metres east and north of the rocket's axis.
 
 ### The people of 6 August 1961
 
-On the pad for Vostok 2 ([site1/august.py](site1/august.py); the figures are [../crew/ground-party.md](../crew/ground-party.md),
+On the pad for Vostok 2 ([site1/august.py](site1/august.py); the figures are [ground-party.md](../../vostok/crew/ground-party.md),
 in summer dress). The source is the film «Снова к звёздам» (Моснаучфильм, 1961). The copy read (YouTube DnpzmTv9Tck,
 960 by 720, an upscale of a standard-definition transfer) is mirrored (the helmet reads backward) and faded: its frames
 were flipped back to read. A black-and-white copy that is not mirrored (KfUtzQ581R4, 640 by 480) has the same scenes
@@ -1296,9 +1296,9 @@ is still open. This is what was read, so that it is not read again, and what wou
 
 ## Soyuz crews at Site 1, 1967–1980
 
-Soyuz 1, 10, 12, 16 and T-2 used the same launch axis. The deck, pits, four support arms, northeast mast, approach rails, command bunker and three storage bays use the Site 1 geometry and dimensions above. The rail approach includes the inset flangeways through the concrete platform. The surrounding steppe uses the site's relief. The permanent works are assumed to retain their earlier dimensions through these launches. The gallery stacks share the reconstructed 35.695 m from the nozzle plane to the spacecraft aft face. Placing that face 28.945 m above the deck hangs their nozzles 6.750 m below it. The ring's turn relative to the deck is carried over from the existing reconstruction and is an estimate for these five launches.
+Soyuz 1, 2, 5, 10, 12, 16, 19 and T-2 used the same launch axis. The deck, pits, four support arms, northeast mast, approach rails, command bunker and three storage bays use the Site 1 geometry and dimensions above. The rail approach includes the inset flangeways through the concrete platform. The surrounding steppe uses the site's relief. The permanent works are assumed to retain their earlier dimensions through these launches. The gallery stacks share the reconstructed 35.695 m from the nozzle plane to the spacecraft aft face. Placing that face 28.945 m above the deck hangs their nozzles 6.750 m below it. The ring's turn relative to the deck is carried over from the existing reconstruction and is an estimate for these launches.
 
-Soyuz 1 already had tall access steelwork beside its shroud. In the photograph reproduced as figure 7.1-2 in NASA/TM-2020-220573, successive platforms flank the spacecraft almost to the escape tower. NASA photograph S75-32339 shows the towers part-way open in 1974, with the separate low support arms holding the rocket. The model takes the tower shape from these photographs. Its two halves carry eight half-round work platforms each, the lowest at 17.1 m above the deck and the highest at 36.0 m. Platform count, height, spacing, tower cross-sections, ladders, colours, and the 86° swing are estimated. Detailed drawings and individual modification dates between the five launches remain unverified. [Soyuz 1 on its pad, fig. 7.1-2](https://ntrs.nasa.gov/api/citations/20200003165/downloads/20200003165.pdf) · [Soyuz installation, NASA S75-32339](https://www.nasa.gov/missions/apollo-soyuz/the-apollo-soyuz-mission/)
+Soyuz 1 already had tall access steelwork beside its shroud. In the photograph reproduced as figure 7.1-2 in NASA/TM-2020-220573, successive platforms flank the spacecraft almost to the escape tower. NASA photograph S75-32339 shows the towers part-way open in 1974, with the separate low support arms holding the rocket. The model takes the tower shape from these photographs. Its two halves carry eight half-round work platforms each, the lowest at 17.1 m above the deck and the highest at 36.0 m. Platform count, height, spacing, tower cross-sections, ladders, colours, and the 86° swing are estimated. Detailed drawings and individual modification dates between the launches remain unverified. [Soyuz 1 on its pad, fig. 7.1-2](https://ntrs.nasa.gov/api/citations/20200003165/downloads/20200003165.pdf) · [Soyuz installation, NASA S75-32339](https://www.nasa.gov/missions/apollo-soyuz/the-apollo-soyuz-mission/)
 
 The site opens with the towers upright. The clock and the pad slider can lower them to view the cleared pad. The times assigned to these working positions are illustrative. Each mission uses its own launch timestamp for the Sun and Moon and its own day's weather (the flight's weather.ts). A crew lift carries a walker from the apron to the fairing access cover at the 33.3 m level. The lift is assumed from the Soyuz 3 film at Site 31. Its position, cage, guide inclination, stops and speed are estimated. Boarding represents passage through the shroud and spacecraft hatches to the selected couch. [Space Test Pilot, reel 4](https://www.net-film.ru/en/film-57387/)
 
