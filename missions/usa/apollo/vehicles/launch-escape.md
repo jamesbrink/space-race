@@ -27,6 +27,15 @@ The News Reference, p. 142, and NASA TN D-7083, p. 5, explain that unequal
 nozzle throat areas produce a resultant offset. It must not replace the
 individual nozzle cant. No abort force model is assigned to this geometry.
 
+## The tower's jettison
+
+On every flight the tower and boost cover leave on the tower jettison motor, whose thrust lies 3.784° off its own
+axis: the twenty qualification motors' average, about 4° nominal, made by one of its two nozzle throats being about
+16 per cent larger than the other, "required for the removal of the jettisoned LES from the CM path" (NASA TN D-6295,
+April 1971, pp. 2 and 19). The stack, still under thrust, overtakes the tower some ten seconds later; the offset is
+what puts it 13 m or more off the stack's axis when it does (saturn-v-plan.ts `TOWER_JETTISON_CANT`). Which side the
+motor throws it to is not in anything read: the simulator throws it to the body's −Z, by judgement.
+
 ## Tower and viewing port
 
 The *Apollo News Reference* pp. 140–142 gives the ten-foot truss, roughly four-foot square at its feet and three-foot square at its head. Its main and secondary tubes use the nominal 3.5- and 2.5-inch sizes. The diagonal feet intersect the forward cover at the radius implied by the square. Bay spacing, member assignment, attachments and nozzle contours are estimated. The Q-ball envelope is 13.37 inches long and 13.3 inches across its base.
@@ -35,4 +44,5 @@ The boost cover uses the nominal 11-foot height, 13-foot diameter and eight-inch
 
 ## Simplifications
 
-The cover omits the access door, blow-out panels, detailed laminate and attachment hardware. Internal escape-system components, canards, wiring and abort dynamics are omitted. The tower and cover move together in the gallery.
+The cover omits the access door, blow-out panels, detailed laminate and attachment hardware. Internal escape-system components, canards, wiring and abort dynamics are omitted. The tower and cover move together in the gallery. The tower jettison motor's offset throws the tower to a side chosen by
+judgement, and its thrust is taken through the tower's centre of mass, so it does not turn it.

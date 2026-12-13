@@ -53,7 +53,7 @@ pnpm test:camera      # needs `pnpm dev` running: the camera driven with real in
 pnpm test:studio      # needs `pnpm dev` running: each gallery view of a cabin's inside (read from the flights) opens the cutaway, and what it is of is on the screen and lit, both looks, 1280, 820 and 390
 pnpm test:frozen      # needs `pnpm dev` running: a frozen stage draws the same frame twice, in both looks: the first flight, then a flight at each other complex
 pnpm test:places      # needs `pnpm dev` running: going between a flight's places with slow loads and real keys
-pnpm test:separation  # needs `pnpm dev` running: every drop of every flight on the record's clock: on the vehicle until it leaves, then off it at every level and moving away (`--flight`, `--from`)
+pnpm test:separation  # needs `pnpm dev` running: every drop of every flight on the record's clock: on the vehicle until it leaves, then off it at every level and farther at each look, or, overtaken by a stack still under thrust, farther off its axis and clear of it (`--flight`, `--from`)
 pnpm test:fires       # needs `pnpm dev` running: every engine burning on the record's flight has its fire, hung where it should be
 pnpm test:chute       # needs `pnpm dev` running: a parachute's lines drawn over the land, the sea and the cloud behind them, both looks, 1280 and 390
 pnpm test:clouds      # needs `pnpm dev` running: the clouds stand in the air, not round the eye: a camera flown up through each flight's layers at a vehicle's speed, both looks; and far from the site, from orbit round the Earth, they are clouds and not streaks

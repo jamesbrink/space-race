@@ -125,3 +125,7 @@ Energia's history, ch. 6, «примерно на 200 кг»). It is flown as [s
 - The 11A511U's gain is likewise a size on Block I's mass: what each of its changes gave is not known. Its blocks' masses are
   the 11A511's, its engines' throttles at the ends of their burns the 8K72K's readings, and its heavier escape tower flies the
   first tower's estimated mass.
+- The escape tower leaves on a motor of its own whose thrust, length and angle off its axis are estimated: four
+  tonnes-force for a second and a half, 3.784° to the body's −Z, the Apollo tower jettison motor's measured offset taken
+  for the kind (NASA TN D-6295). Without some such offset the stack, still under thrust, overtakes the tower on its own
+  axis some ten seconds on; with it, it passes it 30 m off.

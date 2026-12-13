@@ -152,8 +152,9 @@ export interface AscentSample {
   r: Vec3;
   v: Vec3;
   axis: Vec3;
-  /** Total thrust, N. */
+  /** Total thrust, N; and the angle between the long axis and the motion through the air, wind and all, degrees (sim/loads.ts). */
   thrust: number;
+  alpha: number;
 }
 
 /**
@@ -463,13 +464,10 @@ export function sequenceOf(plan: FlightPlan) {
       };
     });
   const drop = (id: string): number => timeOf(doing((a) => 'separate' in a && a.separate === id)) ?? Infinity;
-  // what leaves that is no stage and no spacecraft (a fairing): a body with no engine and no air, let go by a joint of its own;
-  // and a joint (not made in flight) that lets go no body of the plan's, as Gemini's fairings do: no mass leaves by it
+  // the drops: each body with no engine nor air (a fairing) by its own joint; a joint letting no plan body go (Gemini's fairings)
   const drops: { body: BodyDef | null; joint: string; at: number }[] = c.bodies
     .filter((b) => !b.aero && !c.engines.some((e) => e.body === b.id && (e.tanks.length || e.flown)))
-    .flatMap((body) =>
-      c.joints.filter((j) => j.gone.length === 1 && j.gone[0] === body.id).map((j) => ({ body, joint: j.id, at: drop(j.id) })),
-    );
+    .flatMap((body) => c.joints.filter((j) => String(j.gone) === body.id).map((j) => ({ body, joint: j.id, at: drop(j.id) })));
   for (const j of c.joints) if (!j.gone.length && !j.formed) drops.push({ body: null, joint: j.id, at: drop(j.id) });
   const instants = [
     ...plan.events.flatMap((e) => (e.record && e.at ? [{ id: e.record.id, at: e.at.value }] : [])),
@@ -858,6 +856,7 @@ export function ascend(
       v: s.v,
       axis: f.axis,
       thrust: f.thrust,
+      alpha: f.air.airspeed > 1 ? angleBetween(f.axis, f.air.wind) / DEG : 0,
     };
   };
 
@@ -1751,7 +1750,7 @@ export function recordSamples(
       v: s.v,
       axis,
       attitude: roll ? multiply(lie(s.axis), aboutAxis([1, 0, 0], along(roll, s.t) * DEG)) : lie(s.axis),
-      alpha: angleBetween(s.axis, sub(s.v, cross(spin, s.r))) / DEG,
+      alpha: s.alpha,
       burning: s.thrust > 0 ? [{ engine: stack, thrust: s.thrust }] : [],
       centre: add(s.r, scale(axis, centre)),
     });

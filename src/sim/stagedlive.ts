@@ -1443,5 +1443,6 @@ export function ascentSample(v: StagedVehicle, s: StagedState): AscentSample {
     v: s.v,
     axis: turn(s.q, X),
     thrust: v.thrust(s),
+    alpha: x.alpha,
   };
 }
