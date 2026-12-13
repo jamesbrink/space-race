@@ -164,10 +164,36 @@ def wheel(
     section = [(r * 0.62, -half * 0.8), (r * 0.9, -half), (r, -half * 0.6), (r, half * 0.6), (r * 0.9, half), (r * 0.62, half * 0.8)]
     disc = [(r * 0.64, half * 0.75), (r * 0.6, half * 0.75), (r * 0.5, half * 0.1), (r * 0.26, half * 0.05), (r * 0.2, half * 0.3), (0.0, half * 0.2)]
     segs = sitelib.wheel_sides(20 if sitelib.fine() else 12)
+    coach = paint == "bus-blue"
+    if coach:
+        segs = sitelib.wheel_sides(48 if sitelib.fine() else 24)
+        # Rounded shoulders and a continuous bead. The tread keeps the running radius.
+        profile = [(0.55, -0.75), (0.62, -0.91), (0.76, -1), (0.87, -0.98), (0.95, -0.89), (0.99, -0.74), (1, -0.59)]
+        section = [(r * a, half * b) for a, b in profile + [(a, -b) for a, b in reversed(profile)]]
+        disc = [
+            (r * a, half * b) for a, b in [(0.57, 0.8), (0.53, 0.84), (0.48, 0.76), (0.44, 0.41), (0.36, 0.28), (0.29, 0.3), (0.23, 0.48), (0, 0.48)]
+        ]
     for off in (-(half + 0.02), half + 0.02) if dual else (0.0,):
         m = Matrix.Translation(Vector(hub) + Vector((0.0, off, 0.0))) @ Matrix.Rotation(-side * math.pi / 2, 4, "X")
         tyre.lathe(section, segs, matrix=m)
         rim.lathe(disc, segs, matrix=m)
+        if coach:
+            rim.lathe([(0, -half * 0.45), (0.53 * r, -half * 0.8), (0.57 * r, -half * 0.8)], segs, matrix=m)
+            if off * side >= 0 and sitelib.fine():
+                trim = parts(node, "chrome", True)
+                trim.lathe([(0.278, 0.105), (0.295, 0.116), (0.292, 0.124), (0.274, 0.119), (0.268, 0.108)], segs, matrix=m)
+                trim.lathe([(0.105, 0.054), (0.11, 0.075), (0.094, 0.113), (0.075, 0.124), (0, 0.133)], segs, matrix=m)
+                for i in range(8):
+                    a = i * math.pi / 4
+                    local = m @ Matrix.Translation((0.152 * math.cos(a), 0.152 * math.sin(a), 0.034))
+                    trim.lathe([(0.015, 0), (0.015, 0.027), (0.012, 0.031), (0, 0.031)], 6, matrix=local)
+                for rr, depth in [(0.38, 0.140), (0.457, 0.136)]:
+                    tyre.lathe(
+                        [(rr - 0.005, depth - 0.005), (rr - 0.003, depth + 0.004), (rr + 0.003, depth + 0.004), (rr + 0.005, depth - 0.005)],
+                        segs,
+                        matrix=m,
+                    )
+            continue
         rim.lathe([(0.0, -half * 0.5), (r * 0.6, -half * 0.75), (r * 0.64, -half * 0.75)], segs, matrix=m)  # its back
 
 
@@ -195,7 +221,7 @@ def _outline(x0: float, x1: float, hw: float, r_rear: float, r_front: float, mar
     """A body's plan (the vehicle's frame, any unit): straight sides, rounded ends, anticlockwise from above, starting at
     the rear's middle. `marks` are stations along the sides that must be points of it (a pillar's edge, a wheel arch)."""
     pts = []
-    n = 6 if sitelib.fine() else 3
+    n = 12 if sitelib.fine() else 5
 
     # (each point carries its outward normal: a plan drawn in along normals taken from its neighbours folds over itself
     # where a close pair of points meets a corner)
@@ -234,7 +260,7 @@ def bus(parts: Parts) -> None:
     x0, x1, hw = -BUS_REAR * MM, L - BUS_REAR * MM, W / 2
     z = {k: v * MM for k, v in BUS_Z.items()}
     R, tw = BUS_TYRE[0] * MM, BUS_TYRE[1] * MM
-    arch = R + 0.11
+    arch = R + 0.082
     cream, blue, glass = parts(node, "bus-cream", True), parts(node, "bus-blue", True), parts(node, "glass")
     lining, curtain, dark = parts(node, "lining"), parts(node, "curtain"), parts(node, "well")
     # the side windows (the film's side view): a quarter light at the back, four large ones with their curtains drawn,
@@ -242,11 +268,17 @@ def bus(parts: Parts) -> None:
     door = (x1 - 1.62, x1 - 0.97)
     pillars = [x0 + 1.3 + 1.25 * i for i in range(5)] + [door[0] - 0.035, door[1] - 0.07]
     fine = sitelib.fine()
-    step = 0.09 if fine else 0.22
+    steps = 32 if fine else 16
     marks = set(pillars) | {p + 0.07 for p in pillars} | set(door)
     for ax in (0.0, wb):
-        k = int(arch / step)
-        marks |= {ax + step * i for i in range(-k, k + 1)} | {ax - arch, ax + arch}
+        # Sample by angle, including both crossings of the paint boundary.
+        split = math.sqrt(arch**2 - (z["skirt"] - R) ** 2)
+        marks |= {ax + arch * math.cos(math.pi * i / steps) for i in range(steps + 1)} | {
+            ax - split,
+            ax + split,
+            ax - arch - 0.006,
+            ax + arch + 0.006,
+        }
     plan = _outline(x0, x1, hw, 0.75, 0.95, marks)
     n = len(plan)
 
@@ -260,8 +292,8 @@ def bus(parts: Parts) -> None:
         if abs(abs(y) - hw) > 1e-6:
             return z["foot"]
         for ax in (0.0, wb):
-            if abs(x - ax) < arch:
-                return max(z["foot"], R + math.sqrt(arch**2 - (x - ax) ** 2))
+            if abs(x - ax) <= arch + 1e-7:
+                return max(z["foot"], R + math.sqrt(max(0, arch**2 - (x - ax) ** 2)))
         return z["foot"]
 
     def band(mb, za, zb, inset_a=0.0, inset_b=0.0, only=None, flip=False, lifted=False) -> None:
@@ -299,7 +331,7 @@ def bus(parts: Parts) -> None:
     band(cream, z["sill"], z["sill"] + 0.04, 0.0, lean * 0.05, only=glazed)
     band(cream, z["head"] - 0.05, z["head"], lean * 0.94, lean, only=glazed)
     # the roof: rings drawn in and up from the windows' head to a flat crown
-    rings = 7 if fine else 3
+    rings = 12 if fine else 5
     crown = H - z["head"]
     last = (lean, z["head"])
     for k in range(1, rings + 1):
@@ -314,48 +346,103 @@ def bus(parts: Parts) -> None:
     crown_ring = [at(i, last[0], last[1]) for i in range(n)]
     middle = tuple(sum(p[k] for p in crown_ring) / n for k in range(3))
     cream.add([middle, *crown_ring], [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)])
-    # the underside, and the wells the wheels stand in
-    parts(node, "well").add([(p[0], p[1], z["foot"] + 0.02) for p in plan], [tuple(reversed(range(n)))])
-    for ax, track in ((0.0, BUS_TRACK[1] * MM), (wb, BUS_TRACK[0] * MM)):
-        for s in (-1, 1):
-            ya, yb = sorted((s * (hw - 0.012), s * (track / 2 - tw - 0.12)))
-            _inside_box(dark, (ax - arch, ya, z["foot"]), (ax + arch, yb, R + arch + 0.03), "+y" if s > 0 else "-y")
+    # The belly and the cabin floor used to pass through the wheels. Recess both around
+    # the actual arch, capped on its inboard side and open down to the road.
+    chrome = parts(node, "chrome", True)
+    base = z["foot"]
+    floor_z = 0.92
+    for i in range(n):
+        j = (i + 1) % n
+        x, y = plan[i][:2]
+        xx, yy = plan[j][:2]
+        side = 1 if y > 0 else -1
+        side_strip = abs(abs(y) - hw) < 1e-6 and abs(y - yy) < 1e-6
+        if not side_strip:
+            continue
+        a, b = foot(i), foot(j)
+        recessed = max(a, b) > base
+        wall = side * 0.43
+        dark.add([(x, y, a), (x, wall, a), (xx, wall, b), (xx, yy, b)], [(0, 1, 2, 3)])
+        if recessed:
+            dark.add([(x, wall, base), (xx, wall, base), (xx, wall, b), (x, wall, a)], [(0, 1, 2, 3)])
+    # Underside of the centre aisle and rounded ends.
+    lo, hi = x0 + 0.75, x1 - 0.95
+    dark.add([(lo, -0.43, base), (lo, 0.43, base), (hi, 0.43, base), (hi, -0.43, base)], [(0, 1, 2, 3)])
+    for end in (lo, hi):
+        cap = [(x, y, base) for x, y, *_ in plan if (x <= lo + 1e-7 if end == lo else x >= hi - 1e-7)]
+        cap.sort(key=lambda p: math.atan2(p[1], p[0] - end), reverse=True)
+        dark.add(cap, [tuple(range(len(cap)))])
+    for ax in (0.0, wb):
+        for side in (-1, 1):
+            # Rolled edge round the cutout, continuing down each end of the skirt.
+            path = [(ax - arch, base + 0.009), (ax - arch, R)]
+            path.extend((ax - arch * math.cos(math.pi * i / steps), R + arch * math.sin(math.pi * i / steps)) for i in range(1, steps + 1))
+            path.append((ax + arch, base + 0.009))
+            loops = []
+            for x, h in path:
+                dx, dz = (x - ax) / arch, max(0, h - R) / arch
+                loops.append(
+                    [
+                        (x + dx * u, side * (hw + v), h + dz * u)
+                        for u, v in [(-0.004, -0.008), (-0.004, 0.012), (0.009, 0.025), (0.027, 0.015), (0.027, -0.008)]
+                    ]
+                )
+            sitelib.solid(chrome, loops)
 
     # ---- the inside, seen through the glass: a floor, a lining to the walls and the roof, curtains at the side windows,
     # the driver's place, a few seats. (This bus was fitted out for the cosmonauts, with armchairs and a table: not drawn.)
-    floor_z = 0.92
-    lining.add([at(i, 0.05, floor_z) for i in range(n)], [tuple(range(n))])
-    band(lining, floor_z, z["sill"], 0.05, 0.05, flip=True)
+    # The raised liner clears the crowns of the tyres. Seat bases extend into it.
+    lining.add([at(i, 0.05, 1.16) for i in range(n)], [tuple(range(n))])
+    band(lining, 1.16, z["sill"], 0.05, 0.05, flip=True)
     band(lining, z["sill"], z["head"], 0.05, 0.05 + lean, only=lambda i, j: not glazed(i, j), flip=True)
     band(lining, z["head"], H - 0.12, 0.05 + lean, 0.45, flip=True)
     lining.add([at(i, 0.45, H - 0.12) for i in range(n)], [tuple(reversed(range(n)))])
-    band(
-        curtain,
-        z["sill"] + 0.05,
-        z["head"] - 0.06,
-        0.06,
-        0.06 + lean * 0.9,
-        only=lambda i, j: (
-            glazed(i, j) and abs(abs((plan[i][1] + plan[j][1]) / 2) - hw) < 1e-3 and pillars[0] < (plan[i][0] + plan[j][0]) / 2 < pillars[4]
-        ),
-    )
+    # Drawn curtains, folded inward so that the pleats stay inside the glazing.
+    for side in (-1, 1):
+        for left, right in zip(pillars[:4], pillars[1:5], strict=True):
+            folds = 32 if fine else 8
+            start = left + 0.073
+            cloth = []
+            for k in range(folds + 1):
+                x = start + (right - start - 0.004) * k / folds
+                y = side * (hw - 0.072 - 0.031 * (k % 2))
+                cloth.extend([(x, y, z["sill"] + 0.05 + 0.008 * (k % 2)), (x, y - side * lean * 0.9, z["head"] - 0.06)])
+            curtain.add(cloth, [(i, i + 2, i + 3, i + 1) if side < 0 else (i, i + 1, i + 3, i + 2) for i in range(0, 2 * folds, 2)])
+
+    def seat_back(x, centre, width, top):
+        loops = []
+        for xx, edge in [(x - 0.11, 0.022), (x - 0.08, 0), (x, 0), (x + 0.027, 0.017)]:
+            profile = sitelib.arch(xx, width / 2 - edge, 1.21, top - edge, 0.08)
+            loops.append([(a - 0.14 * (h - 1.21), b + centre, h) for a, b, h in profile])
+        sitelib.solid(seats, loops)
+
     seats = parts(node, "seat")
     for row in range(4 if fine else 0):
         xs = x0 + 2.2 + row * 0.95
         for s in (-1, 1):
             ya, yb = sorted((s * 0.3, s * (hw - 0.16)))
-            box(seats, (xs, ya, floor_z), (xs + 0.45, yb, floor_z + 0.42))
-            box(seats, (xs - 0.1, ya, floor_z + 0.3), (xs + 0.02, yb, floor_z + 1.0))
+            box(seats, (xs, ya, 1.153), (xs + 0.45, yb, floor_z + 0.42))
+            seat_back(xs, (ya + yb) / 2, yb - ya, floor_z + 1.0)
     if fine:  # the driver's seat on the left, the wheel on its column, the hump over the front
-        box(seats, (x1 - 1.75, 0.35, floor_z), (x1 - 1.3, 0.9, floor_z + 0.45))
-        box(seats, (x1 - 1.85, 0.35, floor_z + 0.3), (x1 - 1.73, 0.9, floor_z + 1.05))
+        box(seats, (x1 - 1.75, 0.35, 1.153), (x1 - 1.3, 0.9, floor_z + 0.45))
+        seat_back(x1 - 1.75, 0.625, 0.55, floor_z + 1.05)
         box(dark, (x1 - 0.95, -hw + 0.3, floor_z), (x1 - 0.45, hw - 0.3, floor_z + 0.5))
         col = Matrix.Translation((x1 - 1.0, 0.62, floor_z + 0.78)) @ Matrix.Rotation(math.radians(-62), 4, "Y")
         dark.lathe([(0.0, -0.45), (0.022, -0.45), (0.022, 0.0), (0.0, 0.0)], 6, matrix=col)
         dark.lathe([(0.2, -0.015), (0.235, -0.015), (0.235, 0.015), (0.2, 0.015), (0.2, -0.015)], 14, matrix=col)
 
     # ---- what is hung on it
-    chrome = parts(node, "chrome", True)
+    # Bright waist moulding, rain gutter and window rubbers.
+    band(chrome, z["band"] + 0.032, z["band"] + 0.052, -0.017, -0.018)
+    band(chrome, z["head"] - 0.012, z["head"] + 0.013, lean - 0.017, lean - 0.019)
+    band(dark, z["sill"] + 0.026, z["sill"] + 0.052, -0.003, -0.003, only=glazed)
+    band(dark, z["head"] - 0.066, z["head"] - 0.04, lean - 0.012, lean - 0.012, only=glazed)
+    for x in pillars:
+        for side in (-1, 1):
+            if x + 0.07 > x1 - 0.95:
+                continue
+            for edge in (x - 0.006, x + 0.076):
+                dark.tube((edge, side * (hw - 0.003), z["sill"] + 0.038), (edge, side * (hw - lean + 0.007), z["head"] - 0.054), 0.011, 8)
 
     def strip(mb, i0: int, i1: int, za: float, zb: float, out: float) -> None:
         """A bar round part of the plan, standing `out` proud between two heights."""
@@ -370,8 +457,10 @@ def bus(parts: Parts) -> None:
     strip(chrome, rear_run[0], rear_run[0] + len(rear_run) - 1, 0.44, 0.56, 0.07)
     lamps, tails = parts(node, "headlamp", True), parts(node, "taillamp", True)
     for s in (-1, 1):
-        for dy, zz, r, back in ((0.78, 0.86, 0.105, 0.135), (0.5, 0.86, 0.07, 0.025)):
-            m = Matrix.Translation((x1 - back, s * dy, zz)) @ Matrix.Rotation(math.radians(90), 4, "Y")
+        for dy, zz, r in ((0.78, 0.86, 0.105), (0.5, 0.86, 0.07)):
+            angle = math.asin((dy - hw + 0.95) / 0.95)
+            face = Matrix.Translation((x1 - 0.95 + 0.95 * math.cos(angle), s * dy, zz)) @ Matrix.Rotation(s * angle, 4, "Z")
+            m = face @ Matrix.Translation((0.014, 0, 0)) @ Matrix.Rotation(math.pi / 2, 4, "Y")
             lamps.lathe([(0.0, -0.02), (r, -0.02), (r * 0.8, 0.03), (0.0, 0.05)], 12, matrix=m)
             chrome.lathe([(r, -0.04), (r + 0.02, -0.04), (r + 0.02, 0.012), (r, 0.012)], 12, matrix=m)
         tails.lathe(
