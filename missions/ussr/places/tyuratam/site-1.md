@@ -1290,7 +1290,7 @@ is still open. This is what was read, so that it is not read again, and what wou
 
 - **Coarser levels leave out more of the place.** Under detail 1 a fence post's point is square, a lamp pole has no
   lashings and no stay, the spoil heap has fewer lines up its face and the flame pit's ground a grid half as fine again;
-  under 0.5 a pole's lamp has no holder. The grey filler's stencils stand 8 mm proud of its ribs, the lift car's rails
+  under 0.5 a pole's lamp has no holder, its shade is a dish of six sides and the pit's grid is three times as coarse. Under detail 1 a girder's lightening holes have eight sides and no wall, and the erector's wheels a plainer section (the flange and the tread as they are). The grey filler's stencils stand 8 mm proud of its ribs, the lift car's rails
   stop a centimetre short of its sheets' ends, and the truss legs' heads are open inside the knee: so that no two faces
   lie in one plane, not from any record.
 
