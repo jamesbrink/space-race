@@ -327,6 +327,10 @@ export interface ShedBody {
     speed: Measure;
     /** Angle spanned by a hollow cylindrical sector around the axis, in degrees. */
     sectorDegrees?: number;
+    /** The bearing is in the model (from +X toward −Z). Resolve it in the vehicle frame at liftoff. */
+    modelFrame?: boolean;
+    /** For a shell that tips open, speed is the foot's. How much faster the nose leaves, m/s. */
+    noseLead?: Measure;
     /** Radial position and contact radius while folded, up to the deployment time. */
     stowed?: { until: Measure; across: Measure; radius: Measure };
   };

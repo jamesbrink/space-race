@@ -13,7 +13,7 @@ import { handRange } from '../../sim/lever.ts';
 import { crewWords, flyEjected, heightsBall, shipOf } from '../../sim/orbital.ts';
 import { type AbortMode, abortAt, type FlightPlan, type TowerEscape } from '../../sim/plan.ts';
 import { aboutAxis, conjugate, multiply, turn } from '../../sim/rigid.ts';
-import { firesOf, floatUprighting, grown, orbitalEvents, orbitalFlown, orbitalRelease } from '../../sim/run.ts';
+import { firesOf, floatUprighting, grown, modelBearing, orbitalEvents, orbitalFlown, orbitalRelease } from '../../sim/run.ts';
 import { Sheds } from '../../sim/shed.ts';
 import { drawnOf, flowOf, flyOn, integral, recordSamples, sequenceOf, stagesOf } from '../../sim/staged.ts';
 import { ascentSample, type StagedState, StagedTally, type StagedVehicle, type Step, stagedPilot } from '../../sim/stagedlive.ts';
@@ -470,6 +470,7 @@ export function begin(deck: OrbitDeck, s: StagedState, from: number, tally?: Sta
   const sheds = new Sheds(deck.recordPlan, siteFrame(deck.flight.site), deck.flight.site.seaLevel.value, {
     frame: deck.frame,
     site: stands.site,
+    modelBearing: modelBearing(deck.flight, v.start().q),
     names: stands.names,
     floor: stands.under,
   });
@@ -543,7 +544,7 @@ export function dropsFrom(deck: OrbitDeck, s: StagedState, from = -Infinity): vo
     const when = was < from ? was : at;
     if (!Number.isFinite(when)) return;
     run.dropped[i] = when;
-    const def = plan.craft[0]!.sheds?.find((x) => x.on === d.on);
+    const def = d.on ? run.sheds?.definition(d.on) : undefined;
     if (!def) return;
     if (when < from) {
       const previous = record.sheds?.get(def.on);

@@ -242,6 +242,13 @@ the braking engine's `RetroEngine_Nozzle` has it.
 
 ## What the model gets wrong or leaves out
 
+- **Fairing release.** The two halves start along the model’s hatch axis. For the scene their feet leave at an
+  estimated 2 m/s and their noses at twice that speed. Their relative speed divided by
+  the shell length gives the initial angular rate. The centre moves with the same rigid
+  body. The release is instantaneous and the subsequent rotation follows the simulated
+  air loads and inertia. The later Soyuz ST manual (sources.md, Vostok) illustrates the
+  kind of opening. The pivot travel, forces and rates on these flights are unknown.
+
 - **Hot staging is flown on the model's own lattice and deflector, both estimated** (vostok-1/orbital.ts, Block E's
   `hot`; sim/staging.ts): lit with the core on, 0.67 of the lattice's side open and the jet leaving the deflector 24
   degrees below the level, so 27 per cent of its thrust pushes the stack, the turn taken as losing no speed (an upper

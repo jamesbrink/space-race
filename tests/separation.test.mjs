@@ -5,6 +5,7 @@ import { Quaternion, Vector3 } from 'three';
 import { CSM_MATING_HEIGHT } from '../missions/usa/apollo/vehicles/saturn-ib-plan.ts';
 import { nlerp, turn } from '../src/sim/rigid.ts';
 import { between, either, orbitalRecord } from '../src/sim/run.ts';
+import { framesOf } from './glb.mjs';
 import { Sheds } from '../src/sim/shed.ts';
 import { Ascent } from '../src/viewer/ascent.ts';
 import { useEphemeris } from '../src/world/ephemeris.ts';
@@ -165,6 +166,35 @@ for (const file of globSync('missions/*/*/flights/*/flight.ts', { cwd: new URL('
             `${shell.shedder.def.name} passes clear at T+${after.t}`,
           );
           before = after;
+        }
+      }
+      // Check the rendered shells against their own GLB pivots. Separation in the
+      // wrong plane or even through one another can pass a distance-only test.
+      const model = flight.models.find((m) => m.id === flight.flies.model);
+      const frames = framesOf(new URL(`../public/${model.url}`, import.meta.url));
+      const ascent = Ascent.of(flight);
+      const up = new Vector3(0, 1, 0);
+      const pad = new Quaternion().setFromAxisAngle(up, model.rotationY ?? 0);
+      for (const shell of [left, right]) {
+        const index = flight.flies.drops.findIndex((d) => d.on === shell.shedder.def.on);
+        const foot = new Vector3(...frames.point(flight.flies.drops[index].nodes[0]));
+        const outward = new Vector3(foot.x, 0, foot.z).normalize();
+        let previous = 0;
+        for (const dt of [0, 0.05, 0.25, 0.5, 1]) {
+          const p = new Vector3(),
+            r = new Vector3(),
+            q = new Quaternion(),
+            s = new Quaternion();
+          assert.ok(ascent.place(t + dt, pad, p, q) && ascent.shed(index, t + dt, pad, r, s));
+          const direction = outward.clone().applyQuaternion(q);
+          const gap = foot.clone().applyQuaternion(s).add(r).sub(foot.clone().applyQuaternion(q).add(p)).dot(direction);
+          const opening = up.clone().applyQuaternion(s).dot(direction);
+          if (dt === 0) assert.ok(Math.abs(gap) < 1e-5 && Math.abs(opening) < 1e-5, 'no step at release');
+          else {
+            assert.ok(gap > previous, `${shell.shedder.def.name} foot recedes at +${dt} (${gap})`);
+            assert.ok(opening > 0.05 * dt, `nose tips outward at +${dt} (${opening})`);
+          }
+          previous = gap;
         }
       }
       const atRelease = apart(0);

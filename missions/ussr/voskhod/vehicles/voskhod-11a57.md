@@ -133,6 +133,9 @@ Top-level nodes in the GLB. These names are the `node` fields in [voskhod-11a57.
 
 ## What the model gets wrong or leaves out
 
+- **Fairing release.** The halves use the Vostok model’s estimated motion (vostok-8k72k.md), scaled by
+  this shell’s length. The hardware that opens them and its timing are unresolved.
+
 Everything listed in [vostok-8k72k.md](../../vostok/vehicles/vostok-8k72k.md) for the core, the
 boosters, their engines and the lattice, and besides:
 

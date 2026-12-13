@@ -108,6 +108,8 @@ export interface Shedder {
 }
 
 export interface ShedOptions {
+  /** Bearing in vehicle axes of the model's +X direction, degrees at liftoff. */
+  modelBearing?: number;
   /** The ground's height above the sea under a place, m: by default the pad's own level within a kilometre of it and the sea beyond, as the vehicle's is. */
   floor?: (latitude: number, longitude: number) => number;
   /** The frame the vehicle that let it go is flown in (world/earthframe.ts): fixed at liftoff unless given. */
@@ -717,6 +719,7 @@ export class Sheds {
   private readonly seaLevel: number;
   private readonly options: ShedOptions;
 
+  private readonly definitions = new Map<string, ShedBody>();
   private readonly hulls = new Map<string, Hull>();
   private crewHull: Hull | null = null;
 
@@ -725,14 +728,27 @@ export class Sheds {
     this.site = site;
     this.seaLevel = seaLevel;
     this.options = options;
-    for (const d of sourceOf(plan).sheds) this.hulls.set(d.on, hullOf(d));
+    for (const d of sourceOf(plan).sheds) {
+      const side = d.sideways;
+      const def =
+        side?.modelFrame && options.modelBearing !== undefined
+          ? { ...d, sideways: { ...side, bearing: side.bearing + options.modelBearing, modelFrame: false } }
+          : d;
+      this.definitions.set(d.on, def);
+      this.hulls.set(d.on, hullOf(def));
+    }
+  }
+
+  /** Both contact geometry and the outgoing motion use the pad's orientation. */
+  definition(on: string): ShedBody | undefined {
+    return this.definitions.get(on);
   }
 
   /** Something has left: it is flown from here on. A second release by the same event is not taken. */
   add(release: Release): ShedRun | undefined {
     const had = this.runs.get(release.on);
     if (had) return had;
-    const def = sourceOf(this.plan).sheds.find((d) => d.on === release.on);
+    const def = this.definition(release.on);
     if (!def) return undefined;
     const run = new ShedRun(shedder(this.plan, this.site, this.seaLevel, def, release, this.options), this.atSite(def));
     this.runs.set(release.on, run);
@@ -1050,7 +1066,14 @@ export function apart(def: ShedBody, release: Release, thrust?: number): Release
     // Keep the velocity of this off-axis point and the inherited spin in the half's own frame.
     const q = fromAxes(along, cross(out, along), out);
     const spin = turn(release.q, release.w);
-    return { ...release, r, v: add(add(release.v, cross(spin, offset)), scale(out, def.sideways!.speed.value)), q, w: unturn(q, spin) };
+    const side = def.sideways!;
+    // +X forward, +Z out. Rotation about −Y opens the nose. Give the centre
+    // its share of that motion too, so the foot keeps the specified outward
+    // speed as the vehicle accelerates through the opening. No attitude step.
+    const rate = side.noseLead ? side.noseLead.value / (def.to.value - def.from.value) : 0;
+    const speed = side.speed.value + rate * (release.centre - def.from.value);
+    const w = add(unturn(q, spin), [0, -rate, 0]);
+    return { ...release, r, v: add(add(release.v, cross(spin, offset)), scale(out, speed)), q, w };
   }
   // the joint, from its centre of mass, and how hard the swing turns it about there
   const arm = add(scale(along, a.pivot.station.value - release.centre), scale(out, a.pivot.across.value - across));

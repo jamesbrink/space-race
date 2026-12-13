@@ -304,23 +304,26 @@ export function ascent11A511(day: Ascent11A511): AscentRecord {
         },
         forward: true,
       },
-      ...fairingHalves({
-        on: 'fairing',
-        name: 'The fairing',
-        from: derived(SHIP_0, 'on Block I’s adapter, at the spacecraft’s aft end (soyuz_11a511.py)'),
-        to: derived(FAIRING_TIP, 'the fairing’s tip (soyuz_11a511.py: estimated)'),
-        radius: estimated(1.46, 'the cylinder 2.92 m across (soyuz-11a511.md: estimated)'),
-        mass: FAIRING_MASS,
-        centre: estimated(40, 'a little below the middle of a cylinder and its cone, by judgement'),
-        gyration: { roll: estimated(1.2, 'a thin shell 1.46 m in radius'), across: estimated(2.9, 'a 9.6 m shell') },
-        ahead: estimated(3, 'its nose at 0.45'),
-        astern: estimated(6.7, 'its open foot, at 1.0'),
-        side: {
-          dragArea: estimated(28, '9.6 m × 2.92 m at 1.0'),
-          from: derived(SHIP_0, 'the body’s own stretch, as above'),
-          to: derived(FAIRING_TIP, 'the body’s own stretch, as above'),
+      ...fairingHalves(
+        {
+          on: 'fairing',
+          name: 'The fairing',
+          from: derived(SHIP_0, 'on Block I’s adapter, at the spacecraft’s aft end (soyuz_11a511.py)'),
+          to: derived(FAIRING_TIP, 'the fairing’s tip (soyuz_11a511.py: estimated)'),
+          radius: estimated(1.46, 'the cylinder 2.92 m across (soyuz-11a511.md: estimated)'),
+          mass: FAIRING_MASS,
+          centre: estimated(40, 'a little below the middle of a cylinder and its cone, by judgement'),
+          gyration: { roll: estimated(1.2, 'a thin shell 1.46 m in radius'), across: estimated(2.9, 'a 9.6 m shell') },
+          ahead: estimated(3, 'its nose at 0.45'),
+          astern: estimated(6.7, 'its open foot, at 1.0'),
+          side: {
+            dragArea: estimated(28, '9.6 m × 2.92 m at 1.0'),
+            from: derived(SHIP_0, 'the body’s own stretch, as above'),
+            to: derived(FAIRING_TIP, 'the body’s own stretch, as above'),
+          },
         },
-      }),
+        -90,
+      ), // access half on the model’s +Z side
       ...shellSectors(
         {
           on: 'aft-section',
