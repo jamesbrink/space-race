@@ -34,10 +34,10 @@ def build(parts: Parts) -> None:
             frame,
             [(west, y - 1.1, z), (west, y - half, z), (x + half, y - half, z), (x + half, y + half, z), (west, y + half, z), (west, y + 1.1, z)],
         )
-        # An outside run clears the gallery edge. Break at each landing, with a gap in the rail.
-        parts.ladder(
-            NAME, f"gallery_{i + 1}", (west - 0.5, y, GALLERIES[i - 1] if i else 0), (west - 0.5, y, z), face=(1, 0, 0), mat="grey", width=1.65
-        )
+        # An outside run clears the gallery edge. Break at each landing, with a gap in the rail. Alternate runs stand
+        # three inches further out: a run's stringers go a metre past its landing, beside the next run's and not in them.
+        out = west - (0.78 if i % 2 else 0.5)
+        parts.ladder(NAME, f"gallery_{i + 1}", (out, y, GALLERIES[i - 1] if i else 0), (out, y, z), face=(1, 0, 0), mat="grey", width=1.65)
 
     # The main arm rises from about one third of the shaft and bends back toward the vehicle (66-H-989). Its own node,
     # origin on its foot: its tip stands 3 ft from the axis beside the Agena, inside the Atlas's 5 ft radius, so it has

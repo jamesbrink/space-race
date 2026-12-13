@@ -162,7 +162,7 @@ def base(parts: Parts) -> None:
     parts(G, "black/exhaust", True).tube(P(-RAIL_X - 1.6, D0 - 2.0, H(12.5)), P(-RAIL_X - 1.6, D0 - 2.0, H(17.5)), 0.3 * FT, 10)
     if fine():
         for y in (D0 - 7.0, D0 - 4.75, D0 - 2.5):
-            sbox(parts(G, "black/louvres"), -1, RAIL_X + 2.4, RAIL_X + 2.5, y - 0.9, y + 0.9, 7.5, 11.0)
+            sbox(parts(G, "black/louvres"), -1, RAIL_X + 2.4, RAIL_X + 2.5, y - 0.9, y + 0.9, 7.5, 10.7)  # (their heads under the first floor's)
 
 
 # ------------------------------------------------------------------- the frame
@@ -449,7 +449,7 @@ def lift(parts: Parts, gemini: bool = False) -> None:
         ((xi + 0.07, CAR / 2), (xi + CAR - 0.07, CAR / 2)),
         ((xi + CAR - 0.07, -CAR / 2), (xi + CAR - 0.07, CAR / 2)),
     ):
-        beam(frame, (*a, H(h0 + 3.5)), (*b, H(h0 + 3.5)), 0.1)
+        beam(frame, (*a, H(h0 + 3.5)), (*b, H(h0 + 3.5)), 0.1, caps=False)  # (its ends are at the corner posts, in the mesh's planes)
         if gemini:
             # Keep the wire mesh behind the cage’s posts at the parked site.
             a = (xi + CAR / 2 + (a[0] - xi - CAR / 2) * 0.96, a[1] * 0.96)
