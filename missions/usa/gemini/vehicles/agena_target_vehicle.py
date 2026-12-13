@@ -165,7 +165,7 @@ def build_forward(ax: Axis, M: dict, flag, whole: bool, revised_rack: bool, tank
         rivets(bolts, ax, R, H(s), 72)
     for k in range(12):
         for i in range(12):
-            bolts.disc(ax.p(TAU * k / 12, R, H(S_TDA + 3.0 + i * 4.6)), ax.radial(TAU * k / 12), 0.2 * IN, 0.07 * IN)
+            bolts.disc(ax.p(TAU * k / 12, R, H(S_TDA + 3.0 + i * 4.6)), ax.radial(TAU * k / 12), 0.2 * IN, 0.07 * IN, segs=tda.stud_sides())
     # the paint, as NASA S66-25782 has the side toward the crew's camera (+Y), and taken to be the same on the other:
     # white, with a bare band next the tanks, black panels for the temperature inside, and the flag high on the side,
     # 19 in long. Each is measured on the photograph against the vehicle's 60 in: estimated

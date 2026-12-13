@@ -135,7 +135,10 @@ def slab(mb: MeshBuilder, centre: Vector, u: Vector, v: Vector, size) -> None:
 
 
 def rod(mb: MeshBuilder, a: Vector, b: Vector, radius: float, segs: int = 8) -> None:
-    mb.tube(a, b, radius * IN, segs)
+    # (a rod has fewer sides from far off: srlib keeps eight sides or fewer as a shape, at every level, and a workshop
+    # that is largely rods then sent as many triangles to the far levels as to the near one)
+    sides = segs if srlib.DETAIL >= 1.0 else min(segs, 6) if srlib.DETAIL >= 0.5 else min(segs, 4)
+    mb.tube(a, b, radius * IN, sides)
 
 
 def ring_strip(mb: MeshBuilder, r: float, x0: float, x1: float, theta0: float, theta1: float, segs: int) -> None:
