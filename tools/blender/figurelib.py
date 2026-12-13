@@ -14,7 +14,7 @@ can walk it, or carried once to a pose by its joints for a cabin (`Rig`, `Bend`,
 What is here:
   - the body's measures and where its joints are           Body, joints
   - how much of each point follows each joint              joint_weights, lower_weights, leg_share
-  - a limb as a skin that can be asked where it is         Tube, Folds, skin, band, ring, lacing, buckle
+  - a limb as a skin that can be asked where it is         Tube, Folds, skin, band, ring, lacing, buckle, hose
   - the trunk from the waist up with both shoulders        build_shell
   - the garment from the waist down as one skin            Trousers
   - a hand, with the grip the viewer carries things by     Hand, gloved_hand, hand_of
@@ -606,6 +606,9 @@ def emit(mb: MeshBuilder, name: str, mat, parent, **kw) -> bpy.types.Object | No
     if _rig.posed():
         limb = LIMB.get(name.split("_")[0])
         pts = [_rig.carry(v, limb) for v in mb.verts]
+        if getattr(mb, "cloth", False) and not _rig.dry:
+            # (a skin that lay clean standing can lie folded on itself bent into a seat: the inside of an elbow, an armpit)
+            close_folds(pts, mb.faces, range(len(mb.faces)))
         _rig.points[name] = pts
         if _rig.dry:
             return None
@@ -703,14 +706,28 @@ class Tube:
         caps: tuple[bool, bool] = (True, True),
         sunk: Callable[[float], float] | None = None,
         least: int = 8,
+        unfold: bool = False,
     ) -> None:
         """The skin as a grid through rows(), read from the same function that at() reads, so
         what is laid on the limb and the limb itself cannot disagree. `sunk(d)` draws it in by
-        that many centimetres (a sleeve tucked under a hem)."""
+        that many centimetres (a sleeve tucked under a hem). `unfold` is for a path that turns
+        tighter than its skin is wide (a finger's joint): on the inside of the turn one ring
+        crosses the next and the skin would lie folded over itself, so each corner is kept ahead
+        of the one before it, along the path, by a fifth of the step between their rings."""
         rows = self.rows() if rows is None else rows
         n = sides(segs, least)
         ths = [TAU * j / n for j in range(n)]
         grid = [[self.at(d, th, -sunk(d)) if sunk and sunk(d) else self._skin(d, th) for th in ths] for d in rows]
+        if unfold:
+            for r in range(1, len(grid)):
+                step = self.centre(rows[r]) - self.centre(rows[r - 1])
+                if step.length < 1e-9:
+                    continue
+                ahead, least_step = step.normalized(), 0.2 * step.length
+                for j in range(n):
+                    gone = (grid[r][j] - grid[r - 1][j]).dot(ahead)
+                    if gone < least_step:
+                        grid[r][j] = grid[r][j] + ahead * (least_step - gone)
         vs = list(rows)
         if caps[0]:
             grid.insert(0, [self.centre(rows[0])] * n)
@@ -718,6 +735,7 @@ class Tube:
         if caps[1]:
             grid.append([self.centre(rows[-1])] * n)
             vs.append(rows[-1])
+        mb.cloth = True  # (a grid: emit may close it up where a pose folds it)
         verts = [tuple(p) for row in grid for p in row]
         uvs = [(th * max(self.rads[self._row(d)[0]].x, 1e-4), d) for d in vs for th in ths]
         faces = [(r * n + j, r * n + (j + 1) % n, (r + 1) * n + (j + 1) % n, (r + 1) * n + j) for r in range(len(grid) - 1) for j in range(n)]
@@ -781,6 +799,37 @@ class Tube:
         last = [self.at(d1, th0 + (th1 - th0) * j / nt, -sink) for j in range(nt + 1)]
         rows = [[first[0], *first, first[-1]], *rows, [last[0], *last, last[-1]]]
         skin(mb, rows, self.centre((d0 + d1) / 2))
+
+
+def hose(mb: MeshBuilder, centres: Sequence[Vector], radius: float, segs: int) -> None:
+    """A plain round hose along `centres`, capped. A Tube's rings are turned about one fixed reference, which wrings
+    the skin wherever the path runs along it; these are carried from one to the next with no twist, and on the inside
+    of a turn tighter than the hose is thick each corner is kept ahead of the one before it (as Tube.mesh's `unfold`)."""
+    pts, n = [Vector(p) for p in centres], sides(segs)
+    ahead = (pts[1] - pts[0]).normalized()
+    side = ahead.orthogonal().normalized()
+    rings, along = [], [0.0]
+    for i, c in enumerate(pts):
+        t = (pts[min(len(pts) - 1, i + 1)] - pts[max(0, i - 1)]).normalized()
+        side = ahead.rotation_difference(t) @ side
+        side = (side - t * side.dot(t)).normalized()
+        other, ahead = t.cross(side), t
+        ring = [c + (side * math.cos(TAU * j / n) + other * math.sin(TAU * j / n)) * radius for j in range(n)]
+        if i:
+            step = c - pts[i - 1]
+            along.append(along[-1] + step.length)
+            least, way = 0.2 * step.length, step.normalized()
+            for j in range(n):
+                gone = (ring[j] - rings[-1][j]).dot(way)
+                if gone < least:
+                    ring[j] = ring[j] + way * (least - gone)
+        rings.append(ring)
+    m = len(rings)
+    verts = [tuple(p) for ring in rings for p in ring] + [tuple(pts[0]), tuple(pts[-1])]
+    uvs = [(TAU * j / n * radius, d) for d in along for j in range(n)] + [(0.0, 0.0), (0.0, along[-1])]
+    faces = [(r * n + j, r * n + (j + 1) % n, (r + 1) * n + (j + 1) % n, (r + 1) * n + j) for r in range(m - 1) for j in range(n)]
+    faces += [(m * n, (j + 1) % n, j) for j in range(n)] + [(m * n + 1, (m - 1) * n + j, (m - 1) * n + (j + 1) % n) for j in range(n)]
+    mb.add(verts, faces, uvs)
 
 
 def skin(
@@ -1040,6 +1089,63 @@ def drape(verts: list[Vector], faces: Sequence[tuple[int, ...]], frozen: set[int
                 verts[i] = p + (move * ease(p) if ease else move)
 
 
+def lying_folded(verts: Sequence[Vector], faces: Sequence[tuple[int, ...]], among: Sequence[int], reach: float = 0.12) -> list[tuple[int, int]]:
+    """The pairs of faces, of those numbered in `among`, that lie in one plane over one another within `reach` and face
+    the same way: what srlib.check_clearance finds in the finished model (and tools/model-audit.mjs in its file), asked
+    of a skin while it can still be put right. A little wider than theirs on both counts, so what passes here passes there."""
+    from mathutils.bvhtree import BVHTree
+
+    tris, of = [], []
+    for fi in among:
+        f = faces[fi]
+        # (a four-sided face is drawn as two triangles, and which two is the exporter's choice: both ways are asked)
+        fan = [(f[0], f[i], f[i + 1]) for i in range(1, len(f) - 1)]
+        for a, b, c in [*fan, (f[0], f[1], f[3]), (f[1], f[2], f[3])] if len(f) == 4 else fan:
+            tris.append((a, b, c))
+            of.append(fi)
+    tree = BVHTree.FromPolygons(list(verts), tris, epsilon=0.0)
+    normals = []
+    for a, b, c in tris:
+        nm = (verts[b] - verts[a]).cross(verts[c] - verts[a])
+        normals.append(nm.normalized() if nm.length > 1e-8 else None)
+    found = set()
+    for ti, (a, b, c) in enumerate(tris):
+        if normals[ti] is None:
+            continue
+        for wa, wb, wc in ((1 / 3, 1 / 3, 1 / 3), (0.6, 0.2, 0.2), (0.2, 0.6, 0.2), (0.2, 0.2, 0.6)):
+            p = verts[a] * wa + verts[b] * wb + verts[c] * wc
+            for co, _nm, hi, _dist in tree.find_nearest_range(p, reach):
+                if hi is None or of[hi] == of[ti] or normals[hi] is None or normals[ti].dot(normals[hi]) < 0.96:
+                    continue
+                off = co - p
+                if (off - normals[hi] * off.dot(normals[hi])).length < 2e-4:  # (straight over it, not off its edge)
+                    found.add((min(of[ti], of[hi]), max(of[ti], of[hi])))
+    return sorted(found)
+
+
+def close_folds(verts: list[Vector], faces: Sequence[tuple[int, ...]], among: Sequence[int], frozen: set[int] = frozenset()) -> None:
+    """Close up a skin where it lies folded on itself. Under the arm a sleeve's lines leave the armhole hardly moving
+    at first, one beside another that starts a centimetre higher: relaxed, its first rings there are slivers a
+    fraction of a millimetre wide, turned a little about their length, and one lies over the next in its plane, which
+    flickers; a limb bent in a seat does the same on the inside of the bend. Where two of the faces numbered in
+    `among` lie so, each four-sided one has its later two corners brought on to its first two (a grid's face is
+    (a, b, b', a'), a' the corner after a on its line), a fraction of a millimetre: the slivers are left no width to
+    lie over anything with. Only for a skin made as a grid (Tube.mesh, skin, build_shell)."""
+    for _ in range(8):
+        folded = lying_folded(verts, faces, among)
+        if not folded:
+            return
+        for pair in folded:
+            for f in (faces[fi] for fi in pair):
+                if len(f) != 4 or f[2] in frozen or f[3] in frozen:
+                    continue
+                # (a sliver only, under half as far along its lines as across them and never a centimetre: two faces of
+                # any breadth in one plane are a fault to be built out, and the check's to find)
+                along = max((verts[f[3]] - verts[f[0]]).length, (verts[f[2]] - verts[f[1]]).length)
+                if along < min(1.0, 0.5 * max((verts[f[1]] - verts[f[0]]).length, (verts[f[2]] - verts[f[3]]).length)):
+                    verts[f[3]], verts[f[2]] = verts[f[0]].copy(), verts[f[1]].copy()
+
+
 def build_shell(mb: MeshBuilder, t: Tube, arms: dict[int, Tube], ease: Callable[[Vector], float] | None = None) -> None:
     """The torso from the waist up and both shoulders as one skin. The torso is a grid with an armhole cut in each
     side; from each hole's edge a sleeve is lofted over the shoulder and down to SLEEVE_HEM on the
@@ -1144,6 +1250,8 @@ def build_shell(mb: MeshBuilder, t: Tube, arms: dict[int, Tube], ease: Callable[
                     share[i] = 0.5 * (1 - smooth(reach, 0.0, 7.0))
     relax(verts, faces, weight, max(3, round(14 / grain())))
     drape(verts, faces, frozen, ease)
+    close_folds(verts, faces, [fi for fi, f in enumerate(faces) if max(f) > len(rows) * n], frozen)  # (the sleeves, and their seams to the armholes)
+    mb.cloth = True
     mb.share = [share.get(i, 0.0) for i in range(len(verts))]
     mb.add([tuple(v) for v in verts], faces, uvs)
 
@@ -1222,7 +1330,7 @@ def digit(mb: MeshBuilder, hand: Hand, root: Vector, start: Vector, bones: Seque
         # a knuckle swells on a straight finger; bent round a grip the cloth there is drawn thin, or it would fold through itself
         radii.append((r * k * 0.42, r * k * 0.46) if last else (r * (k - 0.09) * (1.07 - 0.3 * _rig.grip), r * (k - 0.09) * 1.03))
     t = Tube(pts, radii, ref=hand.W, resample=3)
-    t.mesh(mb, 12, [t.dist[i] for i in range(len(t.dist))])
+    t.mesh(mb, 12, [t.dist[i] for i in range(len(t.dist))], unfold=True)
 
 
 def trunk_sides() -> int:
@@ -1529,7 +1637,7 @@ def gloved_hand(shell: MeshBuilder, sx: int, along: Vector, fingers: list[float]
         ref=hand.B,
         resample=5,
     )
-    span.mesh(shell, 12, [span.dist[i] for i in range(len(span.dist))])
+    span.mesh(shell, 12, [span.dist[i] for i in range(len(span.dist))], unfold=True)
     fitted(shell, first_vertex, hand)
     return hand, palm
 
@@ -1599,7 +1707,9 @@ def laced_boots(
         st = []
         for i in range(n + 1):
             a = math.pi * i / n
-            c, s = math.cos(a), math.sin(a)
+            # (the two ends come to a point exactly: sin(pi) is not nought, and an end a fraction of a micron wide is a
+            # needle of a face that the clearance check cannot tell from the one beside it)
+            c, s = math.cos(a), 0.0 if i in (0, n) else math.sin(a)
             y = centre_y - half * math.copysign(abs(c) ** 0.75, c)
             # blunt at toe and heel, with a welt: the sole's wall stands clear of the upper's all
             # round, at any level of detail (a pointed heel let the upper overhang it)
@@ -1607,8 +1717,10 @@ def laced_boots(
             h = smooth(y, y0 - 9.0, y0 + 0.5)
             st.append((y, w, 0.45 * h, 1.8 + 1.4 * h))
         inside = Vector((x0, centre_y, 1.0))
-        skin(soles, [[Vector((x0 - w, y, zt)), Vector((x0 + w, y, zt))] for y, w, _, zt in st], inside + UP)
-        skin(soles, [[Vector((x0 - w, y, zb)), Vector((x0 + w, y, zb))] for y, w, zb, _ in st], inside + UP * 4)
+        # (the top looks up and the bottom down, whichever face is the largest: the top's heel stands over the toe's welt,
+        # so a point between them is under one and over the other, and the top was turned over by it)
+        skin(soles, [[Vector((x0 - w, y, zt)), Vector((x0 + w, y, zt))] for y, w, _, zt in st], inside - UP * 50)
+        skin(soles, [[Vector((x0 - w, y, zb)), Vector((x0 + w, y, zb))] for y, w, zb, _ in st], inside + UP * 50)
         for s in (-1, 1):
             skin(soles, [[Vector((x0 + s * w, y, zb)), Vector((x0 + s * w, y, zt))] for y, w, zb, zt in st], inside)
         # heel block, set in from the sole's edge
@@ -1616,7 +1728,9 @@ def laced_boots(
         hs = [(hy + (y - hy) * 0.93, max(0.0, w * 0.93 - 0.15)) for y, w, _, _ in st if y > y0 - 1.0]
         hs = [(hs[0][0], 0.0), *hs]
         inside = Vector((x0, y0 + 3.5, 0.8))
-        skin(soles, [[Vector((x0 - w, y, 0.0)), Vector((x0 + w, y, 0.0))] for y, w in hs], inside + UP)
+        # (the bottom from the block's front edge back: the point before it is the front wall's corner only, and under
+        # the block it made a face of three points in a line, which a pose gives a breadth of nothing and a facing)
+        skin(soles, [[Vector((x0 - w, y, 0.0)), Vector((x0 + w, y, 0.0))] for y, w in hs[1:]], inside + UP)
         for s in (-1, 1):
             skin(soles, [[Vector((x0 + s * w, y, 0.0)), Vector((x0 + s * w, y, 1.7))] for y, w in hs], inside)
 
@@ -1630,11 +1744,23 @@ def laced_boots(
             ]
             th = foot.toward(UP, 10.0)
             rows += [[(foot.at(d, th - s * 0.33, 0.65 + lace_lift), foot.normal(d, th - s * 0.33)) for s in (-1, 1)] for d in (9.4, 11.6, 13.8, 16.0)]
+
+            def cord(a: tuple[Vector, Vector], b: tuple[Vector, Vector], lift: float = 0.0, laces: MeshBuilder = laces) -> None:
+                """A length of lace between two hooks, `lift` up their stems. Where it leaves a hook nearly along the
+                hook's own stem (from the shaft's last pair to the instep's first, with the ankle bent in a seat) it
+                would run inside the hook beside its wall, in the wall's plane: there it starts from beyond the hook's
+                end, over its head or under its foot, whichever way it is going."""
+                ends = []
+                for (p, nm), (q, _) in ((a, b), (b, a)):
+                    way = (q - p).normalized().dot(nm)
+                    ends.append(p + nm * (0.5 if way > 0.6 else -0.95 if way < -0.6 else lift))
+                laces.tube(ends[0], ends[1], 0.13, 5)
+
             for (a0, a1), (b0, b1) in zip(rows, rows[1:]):
-                laces.tube(a0[0], b1[0], 0.13, 5)
-                laces.tube(a1[0] + a1[1] * 0.32, b0[0] + b0[1] * 0.32, 0.13, 5)
+                cord(a0, b1)
+                cord(a1, b0, 0.32)
             for a0, a1 in (rows[0], rows[-1]):
-                laces.tube(a0[0], a1[0], 0.13, 5)
+                cord(a0, a1)
             for pair in rows:
                 for p, nm in pair:
                     eyelets.disc(p - nm * 0.9, nm, 0.3, 1.35, 8)  # lacing hooks

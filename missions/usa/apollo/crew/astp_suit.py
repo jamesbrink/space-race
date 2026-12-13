@@ -144,7 +144,7 @@ def ventilator(inlet, axis):
     ]
     segments = 20 if fl.srlib.interior() else 10
     bend = fl.Tube(path, [(VENT_HOSE_R, VENT_HOSE_R)] * len(path), resample=6)
-    bend.add(hose, segments)
+    fl.hose(hose, bend.centres, VENT_HOSE_R, segments)  # (not bend.add: its rings would be wrung where the hose runs fore and aft)
     for mesh, name, mat in (
         (shell, "Case", blue),
         (controls, "Fittings", metal),
