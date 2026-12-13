@@ -827,6 +827,7 @@ export const SITE1_WORDS: Partial<Record<Site1Node, PartWords>> = {
 
 /** The views of the pad's hardware, the same for every flight from it; a flight adds its own morning's (its people, its bus). */
 export const SITE1_VIEWS: ModelDef['views'] = [
+  { id: 'overview', label: 'Pad overview', centreY: 14, span: 48, from: [-0.4, 0.17, 0.89] },
   { id: 'tulip', label: 'Launch system', nodes: ['LaunchRing'] },
   { id: 'support', label: 'Support truss', nodes: ['Support_1'] },
   // (the erector and the hatch level from the south-west: its stair and lift are on its south side)
@@ -856,8 +857,8 @@ export const site1Pad = (m: {
   sequence: m.sequence,
   specGroups: ['Launch pad'],
   parts: m.parts,
-  // (the whole of it is the pit too, 270 m long: the launch system is what is come to see)
-  home: 'tulip',
+  // Keep the stack in frame while the bus comes and goes. The pit alone is 270 m long.
+  home: 'overview',
   views: [...SITE1_VIEWS, ...(m.views ?? [])],
 });
 

@@ -518,9 +518,7 @@ export const flight: Flight = {
   launch: '1964-10-12T07:30:01Z',
   launchSite: SITE1.name,
   site: SITE1,
-  // The launch site opens as the bus has stopped by the pad, 08:15 (Kamanin): this morning's people are not built, so the bus
-  // is what there is to see. Opened at liftoff, the deck is empty
-  opens: { at: MSK(12, 8, 15), model: 'pad', view: 'bus' },
+  opens: { at: pad.sequence![0]!.at, model: pad.id, view: pad.home },
   weather: WEATHER,
   crew: ['Vladimir M. Komarov', 'Konstantin P. Feoktistov', 'Boris B. Yegorov'],
   summary:

@@ -897,7 +897,8 @@ export class Stage {
             );
         }),
       );
-    this.section(flight.models[0]!.id, true);
+    // This provisional section must not clear the pad and overwrite the opening clock.
+    this.section(flight.models[0]!.id, true, true);
   }
 
   /**

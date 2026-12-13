@@ -105,7 +105,10 @@ await scenario('places', async (page) => {
   await mark(page);
   await page.locator('#gallery .ways [data-way=site]:visible').click();
   const site = await arrive(page, 'site', MR3);
-  check(site.hash.startsWith(`#${MR3}/site/`) && site.length === g.length + 1, `the gallery to the launch site: a step (${site.hash})`);
+  check(site.hash === `#${MR3}/site/pad` && site.length === g.length + 1, `the gallery to the launch site: a step (${site.hash})`);
+  await page.locator('#ui [data-model="vehicle"]').click();
+  const vehicle = await state(page);
+  check(vehicle.hash === `#${MR3}/site/vehicle` && vehicle.length === site.length, 'choosing the vehicle rewrites the same entry');
   await page.locator('#ui [data-model="pad"]').click();
   await page.waitForTimeout(500);
   const pad = await state(page);

@@ -471,8 +471,7 @@ export const flight: Flight = {
   launch: '1962-08-11T08:30:00Z',
   launchSite: SITE1.name,
   site: SITE1,
-  // The site opens as the bus stops among the people meeting the flight on 11 August.
-  opens: { at: MSK(11, 9, 30), model: 'pad', view: 'bus' },
+  opens: { at: pad.sequence![0]!.at, model: pad.id, view: pad.home },
   weather: WEATHER,
   crew: ['Andriyan G. Nikolayev'],
   summary:

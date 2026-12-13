@@ -3,17 +3,18 @@ import { type Sheet, sheet } from './sheet.ts';
 import './slider.ts';
 import { CURTAIN, Curtain } from '../app/curtain.ts';
 import { prefs } from '../app/prefs.ts';
-import type { Confidence, Flight, ModelDef, Part } from '../types.ts';
 import { flownByHand } from '../sim/plan.ts';
-import { RIGS, type RigId } from '../viewer/camera/rig.ts';
-import { functionsOf } from '../viewer/explode.ts';
-import { chooseTier, tier } from '../viewer/tier.ts';
-import { lookoutsOf } from '../viewer/lookouts.ts';
-import { icon } from './icons.ts';
-import { Wheel } from './wheel.ts';
+import type { Confidence, Flight, ModelDef, Part } from '../types.ts';
 import { $, esc, setExpanded } from '../util/dom.ts';
 import { capsOf, doesOf, is, isTyping, KEYS, type KeyName, modified, which } from '../util/keys.ts';
 import { Scope } from '../util/scope.ts';
+import { RIGS, type RigId } from '../viewer/camera/rig.ts';
+import { functionsOf } from '../viewer/explode.ts';
+import { lookoutsOf } from '../viewer/lookouts.ts';
+import { chooseTier, tier } from '../viewer/tier.ts';
+import { missionTime } from '../world/clock.ts';
+import { icon } from './icons.ts';
+import { Wheel } from './wheel.ts';
 
 /**
  * The walk bar's readout of something worked by hand (Ui.setWorking): its name and which way it is going, a travel bar
@@ -38,6 +39,7 @@ function workMarkup(): string {
 export interface UiHandlers {
   model(id: string): void;
   explode(t: number): void;
+  padEvent(at: number): void;
   view(id: string): void;
   autoRotate(on: boolean): void;
   cutaway(on: boolean): void;
@@ -385,9 +387,11 @@ export class Ui {
       </aside>
 
       <footer class="controls">
-        <label class="explode"><span data-slider="0"></span>
+        <div class="explode"><span data-slider="0"></span>
           <input type="range" min="0" max="1" step="0.01" value="0" />
-          <span data-slider="1"></span></label>
+          <span data-slider="1"></span>
+          <select class="pad-events" aria-label="Jump to pad event" hidden></select>
+        </div>
         <div class="buttons"></div>
         <p class="scale"></p>
       </footer>
@@ -610,6 +614,10 @@ export class Ui {
       this.tab(next.dataset.tab!);
       next.focus();
     });
+    this.events.addEventListener('change', () => {
+      const key = this.model.sequence?.[this.events.selectedIndex];
+      if (key) on.padEvent(key.at);
+    });
     this.slider.addEventListener('input', () => on.explode(Number(this.slider.value)));
     // parts and view buttons are rebuilt per model, so their clicks are delegated
     const parts = $<HTMLElement>(root, '.parts');
@@ -627,6 +635,10 @@ export class Ui {
       if (!box || !input.dataset.fn) return;
       input.value = String(on.setFn(box.dataset.fns!, input.dataset.fn, Number(input.value)));
       this.showFns(box.dataset.fns!);
+    });
+    $<HTMLElement>(root, '.buttons').addEventListener('change', (e) => {
+      const target = e.target;
+      if (target instanceof HTMLSelectElement && target.matches('.pad-views') && target.value) on.view(target.value);
     });
     $<HTMLElement>(root, '.buttons').addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('button');
@@ -658,10 +670,9 @@ export class Ui {
       const top = (el: HTMLElement) => el.getBoundingClientRect().top;
       const shown = (el: HTMLElement) => el.offsetParent !== null;
       // (on a phone what lies across the foot of the view is the sheet: the control block is inside it)
-      const tops = (narrow() ? [panel] : [controls, switcher])
-        .filter(shown)
-        .map(top)
-        .filter((y) => y > view.top + view.height / 2);
+      // A tall footer can reach above the midpoint. It still covers the bottom.
+      const tops = [narrow() ? panel : controls].filter(shown).map(top);
+      if (!narrow() && shown(switcher) && top(switcher) > view.top + view.height / 2) tops.push(top(switcher));
       // What was named as covering the view (the flight deck) counts however tall it is (the stage takes at most two thirds of the
       // view), but only those of its panels that lie under the middle of the view, where the subject is: the corners are not in its way.
       const middle = (el: Element) => {
@@ -755,9 +766,25 @@ export class Ui {
   }
 
   /** The slider has been moved from elsewhere (the clock): show where it is now. */
-  setSlider(to: number): void {
+  setSlider(to: number, at: number): void {
     const value = String(to);
     if (this.slider.value !== value) this.slider.value = value;
+    const sequence = this.model.sequence;
+    if (!sequence?.length) return;
+    // A parked mechanism can have several events at one position. Read time directly.
+    const events = this.events;
+    let i = sequence.length - 1;
+    while (i > 0 && sequence[i]!.at > at) i--;
+    if (events.selectedIndex !== i) events.selectedIndex = i;
+    const label = events.options[i]!.text;
+    if (events.title !== label) {
+      events.title = label;
+      this.slider.setAttribute('aria-valuetext', label);
+    }
+  }
+
+  private get events(): HTMLSelectElement {
+    return $<HTMLSelectElement>(this.root, '.pad-events');
   }
 
   private get slider(): HTMLInputElement {
@@ -765,7 +792,7 @@ export class Ui {
   }
 
   /** Rebuild everything that belongs to one model: its parts, its views, its scale line. */
-  setModel(id: string, apart = 0): void {
+  setModel(id: string, apart = 0, at = 0): void {
     const m = (this.model = this.flight.models.find((x) => x.id === id) ?? this.model);
     const r = this.root;
     r.querySelectorAll<HTMLElement>('.models [data-model]').forEach((b) => {
@@ -799,11 +826,14 @@ export class Ui {
       )
       .join('');
     const rotating = r.querySelector('[data-rotate]')?.getAttribute('aria-pressed') ?? 'true';
+    const views = [...(m.wide === false ? [] : [{ id: 'all', label: 'Wide' }]), ...m.views];
+    const picker = m.sequence
+      ? `<select class="pad-views" aria-label="Pad view"><option value="" disabled>Choose view</option>${views
+          .map((v) => `<option value="${esc(v.id)}">View · ${esc(v.label)}</option>`)
+          .join('')}</select>`
+      : '';
     $(r, '.buttons').innerHTML =
-      `<span class="set" role="group" aria-label="View"><span class="set-items sideways">${[
-        ...(m.wide === false ? [] : [{ id: 'all', label: 'Wide' }]),
-        ...m.views,
-      ]
+      `<span class="set" role="group" aria-label="View">${picker}<span class="set-items sideways">${views
         .map((v) => `<button data-view="${v.id}" aria-pressed="false" title="View: ${esc(v.label)}">${esc(v.label)}</button>`)
         .join('')}</span></span>` +
       `<span class="set" role="group" aria-label="Show">${m.walker ? `<button data-walk title="Walk the site as ${esc(m.name)} (or double-click the figure)">${icon('walk')}Walk</button>` : ''}${m.cutaway ? '<button data-cut class="switch" aria-pressed="false" title="Slice the skin open to what is inside (Y)">Cutaway</button>' : ''}` +
@@ -823,7 +853,21 @@ export class Ui {
     $<HTMLElement>(r, '.explode').hidden = !m.slider;
     $(r, '[data-slider="0"]').textContent = m.slider?.[0] ?? '';
     $(r, '[data-slider="1"]').textContent = m.slider?.[1] ?? '';
-    this.slider.value = String(apart);
+    this.slider.step = m.sequence ? '0.001' : '0.01';
+    this.slider.removeAttribute('aria-valuetext');
+    this.events.title = '';
+    this.events.hidden = !m.sequence?.length;
+    this.events.replaceChildren(
+      ...(m.sequence ?? []).map((key) => {
+        const seconds = Math.round(Math.abs(key.at) * 1000);
+        const fraction = String(seconds % 1000)
+          .padStart(3, '0')
+          .replace(/0+$/, '');
+        const time = missionTime(seconds / 1000).replace('+', key.at < 0 ? '−' : '+');
+        return new Option(`${time}${fraction ? `.${fraction}` : ''} · ${key.event}`);
+      }),
+    );
+    this.setSlider(apart, at);
     this.selected = null;
     // (on a phone the sheet stays on the tab it was put on: the section is chosen from its handle)
     if (!narrow()) this.tab('Parts');
@@ -832,6 +876,8 @@ export class Ui {
 
   /** Which view button is current; null once the camera has been moved by hand. */
   setView(id: string | null): void {
+    const picker = this.root.querySelector<HTMLSelectElement>('.pad-views');
+    if (picker) picker.value = id ?? '';
     this.root.querySelectorAll<HTMLElement>('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === id)));
   }
 

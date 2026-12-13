@@ -32,8 +32,8 @@ const LATER_COUNT =
 const S = {
   aboard: 0.08,
   room: [0.14, 0.26] as [number, number],
-  platforms: [0.32, 0.44] as [number, number],
-  door: [0.5, 0.56] as [number, number],
+  platforms: [0.26, 0.44] as [number, number],
+  door: [0.44, 0.56] as [number, number],
   erector: [0.56, 0.88] as [number, number],
   liftoff: 0.94,
 };
@@ -68,25 +68,11 @@ const MORNING: Keyframe[] = [
     source: `${KIT}, p. 22: "White Room evacuation complete; erector lowering preparations complete; erector cleared to lower". The crew felt a vibration in the vehicle "during erector lowering preparations", never explained (${GV}, 5.2.10.3)`,
   },
   {
-    at: T(40),
-    slider: S.platforms[0],
-    event: 'The five work platforms are raised from round the launch vehicle',
-    confidence: 'estimated',
-    source: `not recorded for this flight. They were hydraulic and "lowered into place" once a vehicle stood (${HANDBOOK}); when they were raised is ours`,
-  },
-  {
-    at: T(37),
-    slider: S.platforms[1],
-    event: 'The platforms are up',
-    confidence: 'estimated',
-    source: 'not recorded: three minutes taken',
-  },
-  {
     at: T(37),
     slider: S.door[0],
-    event: 'The white room’s north door is rolled up to clear the spacecraft',
+    event: 'The five work platforms are up and the white room’s north door starts to open',
     confidence: 'estimated',
-    source: `"Just prior to lowering the erector, this door is opened to allow clearance of the spacecraft" (${HANDBOOK}, p. 7-13); two minutes before the erector is ours`,
+    source: `Raising the hydraulic platforms in the three minutes after white room clearance is estimated. "Just prior to lowering the erector, this door is opened to allow clearance of the spacecraft" (${HANDBOOK}, p. 7-13); two minutes before the erector is ours`,
   },
   {
     at: T(35),
