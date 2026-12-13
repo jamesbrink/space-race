@@ -92,9 +92,10 @@ def build(parent, origin_xa, *, storage=True):
         feed = [
             (-za + sign * 4, ya, z + 0.65),
             (-za + sign * 4, ya, z - 2),
-            (-za + sign * 4, ya * 0.80, z - 3.5),
+            # (the two bends eased until the tube no longer folds through itself on the inside of them)
+            (-za + sign * 4, ya * 0.90, z - 3.5),
             (sign * 11.8, sign * 20.8, z - 2.7),
-            (sign * 13.5, sign * 13.5, z + 0.4),
+            (sign * 13.5, sign * 13.5, z - 1.6),
             (sign * 13.5, sign * 13.5, z + 1.9),
         ]
         lines.loft([Vector(p) * IN for p in feed], [(1.45 * IN, 1.45 * IN)] * len(feed), segs=12, ref=(1, -1, 0))

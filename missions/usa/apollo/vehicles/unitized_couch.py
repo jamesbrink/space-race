@@ -281,10 +281,11 @@ def build(parent, base, *, foldable=False):
             for v in (-3.3, 3.3):
                 beam(
                     f"CM_CouchHeelClip_{index}_{sign}_{v}",
-                    at + across * v + foot_normal * 1.2,
-                    at + foot * 2.4 + across * v + foot_normal * 1.2,
+                    # (sunk a fifth of an inch into the pan: flush on it, its underside lay in the heel pad's)
+                    at + across * v + foot_normal * 1.1,
+                    at + foot * 2.4 + across * v + foot_normal * 1.1,
                     0.5,
-                    2.4,
+                    2.6,
                     metal,
                     owner,
                 )

@@ -95,9 +95,7 @@ def antennas(alloy, gold, dark):
     ribs.tube(orient @ point(0, 0, -2), orient @ point(-5, 0, -2), 0.29 * IN, 12)
     pole.build("LRV_DishMastAndCollars", alloy, antenna)
     ribs.build("LRV_ReflectorRibs", gold, antenna)
-    mesh.build(
-        "LRV_ReflectorMesh", material("lrv-gold-wire-mesh", (0.54, 0.38, 0.16), metallic=0.3, roughness=0.66, double_sided=True), antenna
-    )
+    mesh.build("LRV_ReflectorMesh", material("lrv-gold-wire-mesh", (0.54, 0.38, 0.16), metallic=0.3, roughness=0.66, double_sided=True), antenna)
     feed.build("LRV_FeedAndAlignmentSight", dark, antenna)
 
     low = group("RoverLowGain")

@@ -45,7 +45,11 @@ def ball(mesh, centre, r):
 
 
 def pipe(mesh, points, r, sides=16):
-    mesh.loft([metric(p) for p in points], [(r * IN, r * IN)] * len(points), sides)
+    # (a run along the loft's own reference, +Y, has no side to lay its rings out from, and they turn half round
+    # where the path comes into it: the tube is wrung there. Such a pipe is laid out from a direction none of its runs has)
+    path = [metric(p) for p in points]
+    along_y = any(abs((b - a).normalized().y) > 0.9 for a, b in zip(path, path[1:], strict=False) if (b - a).length > 1e-9)
+    mesh.loft(path, [(r * IN, r * IN)] * len(points), sides, **({"ref": (0.61, 0.53, 0.59)} if along_y else {}))
 
 
 def band(mesh, r, z, width, height, centre=(0, 0, 0)):

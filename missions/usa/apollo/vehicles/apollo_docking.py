@@ -138,7 +138,8 @@ def ring(frame, prefix, alloy):
     """The LM-type docking ring below a frame's mating plane: the Skylab docking adapter's two ports have the same."""
     surface(
         f"{prefix}_DockingRing",
-        [[(16, 0), (18.5, 0), (18.65, -0.28), (18.65, -1.45), (17.8, -1.61), (17.8, -3.20), (17.35, -3.20), (17.35, -2.55), (16, -2.55), (16, 0)]],
+        # (walked with the metal on the left, so the surface faces out of it)
+        [[(16, 0), (16, -2.55), (17.35, -2.55), (17.35, -3.20), (17.8, -3.20), (17.8, -1.61), (18.65, -1.45), (18.65, -0.28), (18.5, 0), (16, 0)]],
         alloy,
         frame,
     )
