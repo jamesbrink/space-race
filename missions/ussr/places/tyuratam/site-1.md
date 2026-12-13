@@ -1288,6 +1288,12 @@ is still open. This is what was read, so that it is not read again, and what wou
   (0.02 degrees over 3 km) is left out. Soyuz 3 and 4 launch from [Site 31](site-31.md), whose rail approach, deck and excavation stand in its own frame.
   The ground tests check that excavation and its transition to regional relief, as well as the registration of Site 1's terrain and Site 2's building viewed from another pad.
 
+- **Coarser levels leave out more of the place.** Under detail 1 a fence post's point is square, a lamp pole has no
+  lashings and no stay, the spoil heap has fewer lines up its face and the flame pit's ground a grid half as fine again;
+  under 0.5 a pole's lamp has no holder. The grey filler's stencils stand 8 mm proud of its ribs, the lift car's rails
+  stop a centimetre short of its sheets' ends, and the truss legs' heads are open inside the knee: so that no two faces
+  lie in one plane, not from any record.
+
 ## Soyuz crews at Site 1, 1967–1980
 
 Soyuz 1, 10, 12, 16 and T-2 used the same launch axis. The deck, pits, four support arms, northeast mast, approach rails, command bunker and three storage bays use the Site 1 geometry and dimensions above. The rail approach includes the inset flangeways through the concrete platform. The surrounding steppe uses the site's relief. The permanent works are assumed to retain their earlier dimensions through these launches. The gallery stacks share the reconstructed 35.695 m from the nozzle plane to the spacecraft aft face. Placing that face 28.945 m above the deck hangs their nozzles 6.750 m below it. The ring's turn relative to the deck is carried over from the existing reconstruction and is an estimate for these five launches.

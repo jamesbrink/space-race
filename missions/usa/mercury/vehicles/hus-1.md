@@ -155,3 +155,6 @@ All the photographs of these recoveries read are black and white.
   passing as a low-passed pulse train, the tail rotor's as a hum, the engine's firing with an exhaust's hiss. Every level
   at a metre (125, 114 and 117 dB) and every timbre is estimated; no Doppler as it passes, no blade slap that changes with
   the load, no change of rate with power; heard from where its track has it, not where its line holds it.
+- **Its lettering is coarser from far off.** The markings are laid on the skin in triangles no longer than 0.25 ft; at
+  the second and third levels of detail 0.4 and 0.6 ft, standing 4.5 and 9 mm further off the skin so that none sinks
+  into it, and the white and red of the insignia stand two and three times as far over the blue.
