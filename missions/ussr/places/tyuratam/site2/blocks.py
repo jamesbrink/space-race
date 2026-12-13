@@ -88,7 +88,7 @@ def build(parts: Parts, b: Block, extra=None, smooth=()) -> bool:
             box(roof, (-a - 0.25, -h - 0.25, eave - 0.05), (a + 0.25, h + 0.25, eave + 0.3))
     # what each level of detail draws: in full and at the second level its plinth, windows and door; at the third its mass and roof
     if srlib.DETAIL >= 0.5:
-        box(wall, (-a - 0.12, -h - 0.12, -FOOTING), (a + 0.12, h + 0.12, 0.55))  # the plinth
+        box(wall, (-a - 0.12, -h - 0.12, -FOOTING), (a + 0.12, h + 0.12, 0.55), bottom=False)  # the plinth (its underside is the walls')
         storeys = max(1, round((eave - 0.6) / STOREY))
         bays = max(2, round(b.size[0] / 4.2))
         step = b.size[0] / bays

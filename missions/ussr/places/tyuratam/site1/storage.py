@@ -76,7 +76,7 @@ def build(parts: Parts) -> None:
                 for y in (ya - 0.5, yb + 0.5)
             ],
         )
-        box(earth, (WEST + 1.2, ya - 0.3, -FOOTING), (WEST + BAY - 0.2, yb + 0.3, eave - 0.6))
+        box(earth, (WEST + 1.2, ya - 0.3, -FOOTING), (WEST + BAY - 0.2, yb + 0.3, eave - 0.6), bottom=False)  # (its underside is the walls')
     # and banked behind the bays and round both ends
     ys, yn = rects[0][1], rects[-1][3]
     bank(

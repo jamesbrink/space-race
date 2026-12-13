@@ -104,9 +104,11 @@ def car(parts: Parts, node: str, length: float, track, middle: float) -> None:
         box(deck, (middle - 0.9, min(face, face + s * 0.3), FLOOR - 0.5), (middle + 0.9, max(face, face + s * 0.3), FLOOR - 0.45))
         if grey and s < 0:
             continue  # the grey car's south side has the open doorway the photograph shows (grey_body)
-        box(dark, (middle - 1.0, min(face, face + s * 0.035), FLOOR + 0.12), (middle + 1.0, max(face, face + s * 0.035), FLOOR + 2.05))
-        box(green, (middle - 0.96, min(face, face + s * 0.06), FLOOR + 0.16), (middle - 0.03, max(face, face + s * 0.06), FLOOR + 2.01))
-        box(green, (middle + 0.03, min(face, face + s * 0.06), FLOOR + 0.16), (middle + 0.96, max(face, face + s * 0.06), FLOOR + 2.01))
+        # (the frame and the leaves start inside the side, at two depths: started on it, their backs lay in one plane)
+        back, leaf = face - s * 0.02, face - s * 0.04
+        box(dark, (middle - 1.0, min(back, face + s * 0.035), FLOOR + 0.12), (middle + 1.0, max(back, face + s * 0.035), FLOOR + 2.05))
+        box(green, (middle - 0.96, min(leaf, face + s * 0.06), FLOOR + 0.16), (middle - 0.03, max(leaf, face + s * 0.06), FLOOR + 2.01))
+        box(green, (middle + 0.03, min(leaf, face + s * 0.06), FLOOR + 0.16), (middle + 0.96, max(leaf, face + s * 0.06), FLOOR + 2.01))
     for dx in (-0.5, 0.5):
         box(dark, (middle + dx - 0.2, y - 0.2, CROWN - 0.05), (middle + dx + 0.2, y + 0.2, CROWN + 0.22))
     # over each vessel its manhole and its vent, on the roof's crown
@@ -182,6 +184,7 @@ def grey_body(parts: Parts, node: str, y: float, x0: float, x1: float, middle: f
             continue  # where the door and its rail are
         loops = []
         for sy, z in [*section[1:], section[0]]:  # up the north side, over the roof, down the south
+            z = max(z, FLOOR + 0.015)  # (its two feet stop short of the floor's edge: at it, each lay in the body's underside)
             # (on the roof: out from a point under the crown)
             n = Vector((sy, z - (EAVE - 0.6))).normalized() if z > EAVE else Vector((1.0 if sy > 0 else -1.0, 0.0))
             lo, hi = (sy - n.x * 0.01, z - n.y * 0.01), (sy + n.x * 0.022, z + n.y * 0.022)
@@ -193,7 +196,7 @@ def grey_body(parts: Parts, node: str, y: float, x0: float, x1: float, middle: f
         return
     # the stencils on the south side, west of the door: black, a couple of centimetres off the panel
     font = srlib.load_font()
-    face = y - w - 0.022
+    face = y - w - 0.03  # (8 mm proud of the ribs it crosses, which stand 22 mm off the panel)
     sitelib.lettering(paint, "64", STENCIL * 1.2, (middle - 6.0, face, FLOOR + 1.95), (1, 0, 0), (0, 0, 1), font)
     sitelib.lettering(paint, "ОГНЕОПАСНО", STENCIL, (middle - 6.0, face, FLOOR + 1.55), (1, 0, 0), (0, 0, 1), font)
     sitelib.lettering(paint, "НЕ СПУСКАТЬ С ГОРКИ", STENCIL * 0.8, (middle - 6.0, face, FLOOR + 1.15), (1, 0, 0), (0, 0, 1), font)

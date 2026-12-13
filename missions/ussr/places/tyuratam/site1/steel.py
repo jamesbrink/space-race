@@ -71,16 +71,17 @@ def girder(mb, a, b, up, depth: float, flange: float, *, web: float = 0.03, hole
     mid = (a + b) / 2
     for s in (-1, 1):  # the flanges, their inner faces where the web ends
         obox(mb, tuple(mid + v * (s * (depth / 2 - plate / 2))), tuple(u), tuple(v), (length, flange, plate))
-    hd = depth / 2 - plate + 0.004  # the web runs a little into each flange
+    hd = depth / 2 - plate + min(0.004, plate / 2)  # the web runs a little into each flange, never through it
+    he = depth / 2 - plate  # (and its ends stop at the flanges' inner faces: in them, they lay in the flanges' own ends)
     if not holes or not fine():
         obox(mb, tuple(mid), tuple(u), tuple(v), (length - 0.02, web, 2 * hd))
         return
     for end, sign in ((a, -1), (b, 1)):  # the web's two ends
         quad = [
-            end + v * hd + w * (sign * web / 2),
-            end - v * hd + w * (sign * web / 2),
-            end - v * hd - w * (sign * web / 2),
-            end + v * hd - w * (sign * web / 2),
+            end + v * he + w * (sign * web / 2),
+            end - v * he + w * (sign * web / 2),
+            end - v * he - w * (sign * web / 2),
+            end + v * he - w * (sign * web / 2),
         ]
         mb.add([tuple(P(*q)) for q in quad], [(0, 1, 2, 3)])
     cell = length / holes
@@ -157,18 +158,28 @@ def slim_truss(mb, corner, s0: float, s1: float, bays: int, chord: float, brace:
             beam(mb, corner(i if n % 2 == 0 else j, a), corner(j if n % 2 == 0 else i, b), brace * 0.85)
 
 
-def box_truss(mb, corner, stations, chord: float, brace: float) -> None:
+def box_truss(mb, corner, stations, chord: float, brace: float, closed: tuple[bool, bool] = (True, True)) -> None:
     """sitelib.truss for a slender truss that may bend: chords bay by bay, a frame at each station, and the diagonals
-    only at the finer levels (with the longer bays of the coarsest one they lie too near their chords: see slim_truss)."""
-    for a, b in zip(stations, stations[1:]):
+    only at the finer levels (with the longer bays of the coarsest one they lie too near their chords: see slim_truss).
+    `closed` says which of its two ends is closed: one that ends inside something (a knee, a head) is left open there."""
+    last = len(stations) - 2
+    for n, (a, b) in enumerate(zip(stations, stations[1:])):
+        for i in range(4):  # (a chord is closed at the truss's two ends, not where bay meets bay)
+            beam(mb, corner(i, a), corner(i, b), chord, caps=(closed[0] and n == 0, closed[1] and n == last))
+    # a brace's end is on a chord's axis, inside the chord: closed only at the truss's two ends. (Where two trusses
+    # run together, a service truss's legs at their join, the closed ends of one's frame lay in the other's.)
+    for k, s in enumerate(stations):
         for i in range(4):
-            beam(mb, corner(i, a), corner(i, b), chord)
-    for s in stations:
-        for i in range(4):
-            beam(mb, corner(i, s), corner((i + 1) % 4, s), brace)
+            beam(mb, corner(i, s), corner((i + 1) % 4, s), brace, caps=(closed[0] and k == 0) or (closed[1] and k == last + 1))
     if not fine():
         return
     for n, (a, b) in enumerate(zip(stations, stations[1:])):
         for i in range(4):
             j = (i + 1) % 4
-            beam(mb, corner(i if n % 2 == 0 else j, a), corner(j if n % 2 == 0 else i, b), brace * 0.85)
+            beam(
+                mb,
+                corner(i if n % 2 == 0 else j, a),
+                corner(j if n % 2 == 0 else i, b),
+                brace * 0.85,
+                caps=(closed[0] and n == 0, closed[1] and n == last),
+            )

@@ -362,8 +362,9 @@ def lift(parts: Parts) -> None:
         lo = (min(a[0], b[0]) - abs(nx) * t, min(a[1], b[1]) - abs(ny) * t, z + 0.02)
         hi = (max(a[0], b[0]) + abs(nx) * t, max(a[1], b[1]) + abs(ny) * t, top - 0.01)
         box(frame, lo, hi)
-        for h in (z + 0.05, z + 1.05, top - 0.05):
-            beam(frame, (a[0] + nx * 0.02, a[1] + ny * 0.02, h), (b[0] + nx * 0.02, b[1] + ny * 0.02, h), 0.035)
+        for h in (z + 0.05, z + 1.05, top - 0.05):  # (each rail stops a centimetre short of the sheet's ends)
+            ra = (a[0] + nx * 0.02 + ux * 0.01, a[1] + ny * 0.02 + uy * 0.01, h)
+            beam(frame, ra, (b[0] + nx * 0.02 - ux * 0.01, b[1] + ny * 0.02 - uy * 0.01, h), 0.035)
         if fine():
             n = max(2, round(length / rib))
             for i in range(1, n):

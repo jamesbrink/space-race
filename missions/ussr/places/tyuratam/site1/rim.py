@@ -349,6 +349,8 @@ def heap(parts: Parts) -> None:
     rings = (0.85, 0.7, 0.5, 0.25)  # and on over the top toward its middle, by these shares of the way
     if not fine():
         rows, rings = [-5.0, 0.0, 2.4, 5.5, 9.5, brow - 2.4, brow, brow + 4.0], (0.7, 0.4)
+    elif srlib.DETAIL < 1.0:  # the second level: every station of its edge, its gullies and its brow, on fewer lines up the face
+        rows, rings = [-5.0, 0.0, 1.2, 3.6, 7.5, brow - 2.4, brow - 1.2, brow, brow + 4.0], (0.7, 0.4)
     n = len(edge)
     cx, cy = sum(e[0] for e in edge) / n, sum(e[1] for e in edge) / n
     grid = []  # each station's points, from outside the edge to the top's middle

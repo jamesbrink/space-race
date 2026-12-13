@@ -113,7 +113,8 @@ def build(parts: Parts) -> None:
     xa, xb = -a + 0.3, a - 0.3
     top, low = SHED_TOP
     fall = (top - low) / (SHED + 0.2)
-    sitelib.solid(wall, [[(x, b - 0.2, -FOOTING), (x, b + SHED, -FOOTING), (x, b + SHED, low), (x, b - 0.2, top)] for x in (xa, xb)])
+    # (its foot a hand over the hall's, which it stands 0.2 m into: not in one plane with it)
+    sitelib.solid(wall, [[(x, b - 0.2, -FOOTING + 0.1), (x, b + SHED, -FOOTING + 0.1), (x, b + SHED, low), (x, b - 0.2, top)] for x in (xa, xb)])
     y0, y1 = b + 0.02, b + SHED + 0.5
     z0, z1 = top - (y0 - b + 0.2) * fall, top - (y1 - b + 0.2) * fall
     sitelib.solid(roof, [[(x, y0, z0), (x, y1, z1), (x, y1, z1 + 0.2), (x, y0, z0 + 0.2)] for x in (xa - 0.4, xb + 0.4)])
@@ -125,7 +126,7 @@ def build(parts: Parts) -> None:
     sill, head = eave - 5.5, eave - 1.5
     for i in range(BAYS + 1) if not far else ():
         x = -a + i * step
-        box(wall, (x - 0.45, -b - 0.4, -FOOTING), (x + 0.45, -b + 0.1, eave - 0.6))
+        box(wall, (x - 0.45, -b - 0.4, -FOOTING), (x + 0.45, -b + 0.1, eave - 0.6), bottom=False)
         box(wall, (x - 0.45, b - 0.1, top + 0.5), (x + 0.45, b + 0.4, eave - 0.6))
     for s in (-1, 1):
         ya, yb = sorted((s * (b + 0.06), s * (b - 0.05)))

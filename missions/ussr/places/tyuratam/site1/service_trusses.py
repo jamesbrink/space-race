@@ -119,7 +119,7 @@ def one(parts: Parts, node: str, az: float) -> None:
             dr, da = ((-1, -1), (1, -1), (1, 1), (-1, 1))[i]
             return f(r + dr * LEG_D, s * across + da * LEG_W, z)
 
-        box_truss(steel, corner, zs, 0.13, 0.075)
+        box_truss(steel, corner, zs, 0.13, 0.075, closed=(True, False))  # (their heads are in the knee, and in each other)
     # the single beam they run into, up to the head, and the knee where they meet
     cz = [JOIN_Z + 0.2 + (TOP_Z - 0.75 - JOIN_Z - 0.2) * k / 5 for k in range(6)]  # (it stands on the knee)
 
