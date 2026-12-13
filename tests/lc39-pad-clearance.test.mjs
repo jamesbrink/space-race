@@ -231,7 +231,10 @@ for (const [flight, serial, firstMotion] of flights) {
             if (ray.intersectTriangle(a, b, c, false, hit)) top = Math.max(top, hit.y);
           }
         }
-        assert.ok(Math.abs(lug.lo[1] - top) < 0.001, `bearing ${i + 1}${suffix}: lug ${lug.lo[1]} m, support ${top} m`);
+        // The pad's top is drawn 0.01 ft (3.05 mm) under the S-IC's rim so that two models' faces are not one plane
+        // (lc39/hardware.py, articulated_holddowns; rendering.md, "What every model is held to"): the lug stands on it, no more.
+        const gap = lug.lo[1] - top;
+        assert.ok(gap >= 0 && gap < 0.004, `bearing ${i + 1}${suffix}: lug ${lug.lo[1]} m, support ${top} m`);
         const [engineX, , engineZ] = vehicle.point(`F1_Mount_${i + 1}`);
         const [nextNorth, nextEast] = directions[(i + 1) % 4];
         assert.ok(Math.abs(Math.abs(engineX) - Math.abs(engineZ)) < 0.001);
