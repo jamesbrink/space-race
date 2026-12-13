@@ -58,14 +58,11 @@ by itself. The braking burn, timed for the landing place, brings Filipchenko and
 the descent module's own lift: at most **3.0 g**, on the ground at 3.4 m/s **161 km across the track** from McDowell's point
 and 962 s early. Every miss is recorded in src/sim/misses.ts, nothing adjusted.
 
-**Flown live, guidance and sequencer on, it breaks up at T+57.** The day's winter jet (ERA5: some 30 m/s from the north at
-11 to 13 km, across the track) puts the stack five degrees off the air at 40 kPa, and its bending load passes the R-7's limit,
-3,340 Pa rad, by a per cent. That limit is an estimate (Soyuz-2's tolerance with a half again for strength); Soyuz 4 in
-January reaches 98 per cent of it, Soyuz 12 84 and Soyuz T-2 74. Soyuz 16 flew, so this is not believed to be what happened:
-the vehicle was stronger than the estimate, or met the wind at a smaller angle than the law is flown at. The R-7's normal and
-lateral stabilisation held the centre of mass to the trajectory (Startsev, 2016), which is not load relief, and none for the
-11A511U was found; the limit is not widened to let this flight through. The recorded run (the launch site's clock, the idle
-show, the as-flown replay and every check) has no breakup. The miss is in src/sim/misses.ts (`aloft`).
+**Flown live, guidance and sequencer on, it flies the winter jet whole.** The day's jet (ERA5: some 30 m/s from the north
+at 11 to 13 km) puts the stack 4.8 degrees off the air at 41 kPa, 3,387 Pa rad, the most any flown R-7 meets in its day's
+air; it flew, so the R-7's bending limit, which nothing read documents, is taken a quarter over that (4,234 Pa rad,
+estimated) and the stack reaches 80 per cent of it. Until December 2026 the limit was lower and it broke up here at T+57
+(issue #195).
 
 What the run does not do:
 

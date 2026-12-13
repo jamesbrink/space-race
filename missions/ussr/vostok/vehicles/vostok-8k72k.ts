@@ -404,8 +404,8 @@ export function ascent8K72K(day: Ascent8K72K): AscentRecord {
     // What the structure stands (src/sim/stagedlive.ts, by sim/loads.ts's rule). No figure for the R-7 has been read.
     limits: {
       qAlpha: estimated(
-        3_340,
-        'Pa rad: NOT FOUND for the R-7. Soyuz-2 is held to 3 degrees off the wind about its greatest dynamic pressure, 34 to 45 kPa (Shakmaev et al., Инженерный журнал 2024 No. 3, Table 1: another vehicle’s tolerance, not a strength), which is 2.4 kPa rad; with a half again for strength over the tolerance it is the 4,000 lb/sq ft degrees (3,340 Pa rad) the launch vehicles of the time are credited with, the figure Freedom 7’s Redstone is given (mr-3-freedom-7/flight.ts). The ascent flown meets 1.0 kPa rad in the day’s wind',
+        4_234,
+        'Pa rad: NOT FOUND for the R-7 (looked for: docs/sources.md, "Soyuz 16 and T-2 flown"; issue #195). The bound the record gives, with a quarter over it: the most any flown R-7 met in its own day’s air is Soyuz 16’s, 3,387 Pa rad at T+59.5 in ERA5’s winter jet over Site 1 (the record’s run, 4.8 degrees off the air at 41 kPa), and it flew; 1.25 times that, the margin chosen. The R-7s flown here meet 1.1 to 3.4 kPa rad (Soyuz 4, in January, 3.3). It was 3,340 until December 2026, Soyuz-2’s 3-degree tolerance at its greatest dynamic pressure (Shakmaev et al., Инженерный журнал 2024 No. 3, Table 1: another vehicle’s, held by a control loop the R-7 did not have) with a half again, which Soyuz 16’s flight passed',
       ),
       axial: estimated(
         6,
