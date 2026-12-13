@@ -72,6 +72,15 @@ def dress(meshes, place, keys, kv2, prefix="", parent=None):
         closed_u=True,
         uv=lambda angle, row: (angle / math.tau, row[2]),
     )
+    # its inside, seen through the visor: the same hood 6 mm in, turned in at the opening
+    hood.grid(
+        mould,
+        angles,
+        [(0.115, 0.134, -0.008), (0.109, 0.128, -0.010), (0.119, 0.133, -0.04), (0.120, 0.132, -0.113), (0.109, 0.119, -0.168), (0, 0, -0.215)],
+        closed_u=True,
+        uv=lambda angle, row: (angle / math.tau, row[2]),
+        flip=True,
+    )
     rim.grid(
         mould,
         angles,

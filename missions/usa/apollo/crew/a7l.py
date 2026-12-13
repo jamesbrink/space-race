@@ -71,7 +71,8 @@ def garment(who, *, ev=False, a7lb=False, insignia=None, sleeve_emblems=None, ch
             matrix=frame(body.head + Vector((sign * (body.skull[0] - 0.3), 0.5, -1)), (sign, 0, 0)),
         )
     neck = Matrix.Translation((0, body.head_y, body.neck_z))
-    ring.lathe([(10.3, -2.6), (12.3, -2.6), (12.8, -1.8), (12.8, 1.0), (11.9, 1.8), (10.3, 1.8)], 56, matrix=neck)
+    # (closed round its bore: with the helmet off, the ring is looked down into)
+    ring.lathe([(10.3, -2.6), (12.3, -2.6), (12.8, -1.8), (12.8, 1.0), (11.9, 1.8), (10.3, 1.8), (10.3, -2.6)], 56, matrix=neck)
     bubble.lathe(
         [(11.7, 1.55), (13.0, 4.3), (14.4, 10), (14.6, 16), (13.7, 21), (11.6, 25.5), (8, 28.2), (4, 29.8), (0, 30.3)],
         64,
