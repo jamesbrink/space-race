@@ -343,8 +343,9 @@ def articulated_holddowns(parts):
             hull(steel, [[point(r, side, z) for r, z in reversed(profile)] for side in (w - 0.26, w + 0.26)])
             beam(steel, point(17.05, w, 19.0), point(18.6, w, 15.1), 0.48)
         obox(steel, point(17.8, 0, 18.93), axis, (0, 0, 1), (3.55, 5.5, 0.48))
-        # Contact plane equals the stack exhibit's S-IC lower rim, STA 118.3.
-        obox(parts("Holddown_Arms", "deck"), point(16.3, 0, 19.3016667), axis, (0, 0, 1), (1.3, 2.75, 0.28))
+        # The contact plane is the stack exhibit's S-IC lower rim, STA 118.3; the pad's top is drawn 0.01 ft under it, so
+        # that the two models' faces are not one plane.
+        obox(parts("Holddown_Arms", "deck"), point(16.3, 0, 19.2966667), axis, (0, 0, 1), (1.3, 2.75, 0.27))
         link = f"Holddown_Link_{i}"
         pivot = point(19.12, 0, 17.85)
         parts.node(link, "Holddown_Arms", pivot)
