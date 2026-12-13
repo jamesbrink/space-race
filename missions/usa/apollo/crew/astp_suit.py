@@ -83,7 +83,7 @@ def launch_details(torso, left):
     gauge, dial = MeshBuilder(), MeshBuilder()
     mount = frame(left.at(station, around, -0.25), left.normal(station, around))
     gauge.lathe([(0, 0), (2.05, 0), (2.05, 1.09), (1.84, 1.45), (1.55, 1.45)], 24, matrix=mount)
-    dial.lathe([(0, 1.27), (1.56, 1.27)], 24, matrix=mount)
+    dial.lathe([(1.56, 1.27), (0, 1.27)], 24, matrix=mount)  # (rim to middle: the face looks out)
     bpy_arms = bpy.data.objects["Arms"]
     fl.emit(gauge, "Arms_PressureGauge", bpy.data.materials["apollo-suit-aluminium"], bpy_arms)
     fl.emit(dial, "Arms_PressureGaugeDial", a7l.paint("astp-wrist-dial", (0.9, 0.87, 0.70)), bpy_arms)
