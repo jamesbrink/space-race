@@ -110,6 +110,12 @@ Energia's history, ch. 6, «примерно на 200 кг»). It is flown as [s
 
 ## What the model gets wrong or leaves out
 
+- **Fairing release.** The access half faces model +Z. Both halves turn out about their feet in the gallery
+  (22.5° and 5 m of travel, illustrative). In flight they use the Vostok model’s estimated
+  opening speeds (vostok-8k72k.md), with the turn rate set by this shell’s length and
+  the plane of separation carried from this vehicle’s orientation on its pad. The period
+  opening mechanism and its stroke are unresolved.
+
 - The detailed lower stack follows the earlier R-7 model. Its engines, paint and frost remain
   a stand-in for the 1967 vehicle. The rudder tips and Block A top match the cutaway
   dimensions. The booster load points and lower tie positions follow the inherited

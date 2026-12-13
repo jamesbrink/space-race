@@ -37,12 +37,15 @@ const launcher: Part[] = [
     order: 1,
     explode: [0, 0, 0],
     moves: [
+      // Illustrative opening about the two feet, eased into the outward travel.
+      { kind: 'swing', node: 'Fairing_Left', axis: [1, 0, 0], angle: Math.PI / 8, from: 0.1, to: 0.24 },
+      { kind: 'swing', node: 'Fairing_Right', axis: [1, 0, 0], angle: -Math.PI / 8, from: 0.1, to: 0.24 },
       { kind: 'slide', node: 'Fairing_Left', by: [0, 0, 5], from: 0.1, to: 0.27 },
       { kind: 'slide', node: 'Fairing_Right', by: [0, 0, -5], from: 0.1, to: 0.27 },
     ],
     summary: 'The shell that enclosed the spacecraft and its folded solar wings on the climb.',
     detail:
-      'The early 7K-OK shroud enclosed all three spacecraft modules during ascent. The exhibit slides its two halves outward to reveal the spacecraft. The shell profile follows the period cutaway and its seams and fittings are reconstructed.',
+      'The early 7K-OK shroud enclosed all three spacecraft modules during ascent. The exhibit tips the two noses out as the halves move apart to reveal the spacecraft. The shell profile follows the period cutaway and its seams and fittings are reconstructed.',
     facts: [['Exhibit motion', 'Illustrative separation']],
   },
   {

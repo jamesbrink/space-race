@@ -9,7 +9,20 @@ import type { ShedBody, Signal, SitedFlight } from '../types.ts';
 import { EARTH_ROTATION_RATE, G0, WGS84_A } from '../world/bodies.ts';
 import { type EarthFrame, frameOf } from '../world/earthframe.ts';
 import { sunPosition } from '../world/ephemeris.ts';
-import { add, cross, DEG, dot, geodeticToEcef, length, scale, siteFrame, sub, unit, type Vec3 } from '../world/frames.ts';
+import {
+  add,
+  cross,
+  DEG,
+  dot,
+  geodeticToEcef,
+  length,
+  scale,
+  siteFrame,
+  siteToEcefDirection,
+  sub,
+  unit,
+  type Vec3,
+} from '../world/frames.ts';
 import type { State } from '../world/orbit.ts';
 import { julianDate, terrestrialTime } from '../world/time.ts';
 import { type Afloat, afloatAt, floatOn } from './afloat.ts';
@@ -399,6 +412,16 @@ export function keepContact<S extends State & { t: number; q: Quat; w: Vec3 }>(
   return samples.length;
 }
 
+/** Bearing of the drawn model's +X axis around the vehicle. Use the actual
+ * launch attitude so that a rotated pad or a change of orbital plane carries
+ * the fairing seam with the ship, on both the record and a flight by hand. */
+export function modelBearing(flight: SitedFlight, attitude: Quat): number {
+  const angle = flight.models.find((m) => m.id === flight.flies?.model)?.rotationY ?? 0;
+  const fixed = siteToEcefDirection(siteFrame(flight.site), [Math.cos(angle), 0, -Math.sin(angle)]);
+  const x = frameOf(flight).toInertial(fixed, 0);
+  return Math.atan2(dot(x, turn(attitude, [0, 1, 0])), -dot(x, turn(attitude, [0, 0, 1]))) / DEG;
+}
+
 /** Release on the same trajectory the retained spacecraft follows, including at the published-orbit handover.
  * The joint's push is relative speed. Given the retained body's outgoing velocity, the departing body's
  * velocity differs by the full push. A strap-on has its own outward release in `apart`. */
@@ -674,11 +697,14 @@ export function orbitalRecord(flight: SitedFlight): Run {
     if (d.rides?.length) return whole.down?.tracks[d.rides[0]!.body]?.[0]?.t ?? Infinity;
     return own.get(joint) ?? moved(joint) ?? d.at;
   });
-  const sheds = new Sheds(flown, site, flight.site.seaLevel.value, { frame: frameOf(flight) });
+  const sheds = new Sheds(flown, site, flight.site.seaLevel.value, {
+    frame: frameOf(flight),
+    modelBearing: modelBearing(flight, samples[0]!.attitude),
+  });
   for (const def of flown.craft[0]!.sheds ?? []) {
     const i = flight.flies!.drops.findIndex((d) => d.on === def.on);
     if (i < 0) continue;
-    const release = orbitalRelease(flown, def, samples, dropped[i]!);
+    const release = orbitalRelease(flown, sheds.definition(def.on)!, samples, dropped[i]!);
     if (release) sheds.add(release);
   }
   // (the fire is the first stages': Block E's small flame, 28 m up inside the lattice, is not drawn; a stage's end is the record's cut, or its letting go where it has no cut of its own)

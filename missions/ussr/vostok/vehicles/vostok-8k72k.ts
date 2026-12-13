@@ -427,8 +427,17 @@ export const MODULE_DRIFT = estimated(
 export function fairingDrops(at: number) {
   return FAIRING_HALVES.map((side) => ({ at, on: `fairing/${side}`, nodes: [`Fairing_${side}`] }));
 }
-export function fairingHalves(shell: ShedBody & { mass: Measure }): ShedBody[] {
-  return shellSectors(shell, FAIRING_HALVES, 135);
+export function fairingHalves(shell: ShedBody & { mass: Measure }, accessAzimuth = 135): ShedBody[] {
+  // Approximate the unresolved opening and final translation by the speeds at the
+  // two ends. The foot gets the outward travel and the nose also gets the swing.
+  return shellSectors(shell, FAIRING_HALVES, accessAzimuth).map((half) => {
+    const side = half.sideways!;
+    const noseLead = estimated(
+      side.speed.value,
+      'nose gains one additional foot speed from opening, estimated for the scene. Period release rates were not found',
+    );
+    return { ...half, sideways: { ...side, modelFrame: true, noseLead } };
+  });
 }
 
 /** Equal cylindrical sectors. Their radial centroid is r sin(π/n)/(π/n) for thin uniform walls. */

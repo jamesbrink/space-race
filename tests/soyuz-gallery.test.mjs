@@ -149,6 +149,8 @@ for (const [flight, leftOpens] of [
       );
       const craftParts = ship.nodes.map((name) => root.getObjectByName(name));
       const rightFairing = root.getObjectByName('Fairing_Right');
+      const leftClosed = leftFairing.quaternion.clone();
+      const rightClosed = rightFairing.quaternion.clone();
       const leftHome = leftFairing.getWorldPosition(new Vector3());
       const rightHome = rightFairing.getWorldPosition(new Vector3());
       const axis = radial(cover);
@@ -197,6 +199,15 @@ for (const [flight, leftOpens] of [
       }
       for (let tick = 0; tick <= 100; tick++) {
         slider.set(tick / 100);
+        if (tick === 18 || tick === 27) {
+          for (const [half, closed, sign] of [
+            [leftFairing, leftClosed, 1],
+            [rightFairing, rightClosed, -1],
+          ]) {
+            const nose = new Vector3(0, 1, 0).applyQuaternion(closed.clone().invert()).applyQuaternion(half.quaternion);
+            assert.ok(sign * nose.dot(axis) > 0.1, 'the nose opens farther than the foot');
+          }
+        }
         if (tick === 27) {
           assert.ok(
             opening(leftFairing, leftHome).distanceTo(axis.clone().multiplyScalar(5)) < 0.001,
@@ -224,6 +235,10 @@ for (const [flight, leftOpens] of [
       }
       wingReady();
       slider.set(0);
+      assert.ok(
+        leftFairing.quaternion.angleTo(leftClosed) < 0.001 && rightFairing.quaternion.angleTo(rightClosed) < 0.001,
+        'the halves close flush',
+      );
       assert.ok(opening(leftFairing, leftHome).length() < 0.001, 'reassembly closes the access half');
       assert.ok(opening(rightFairing, rightHome).length() < 0.001, 'reassembly closes the opposite half');
       if (igla) assert.ok(igla.quaternion.angleTo(iglaPacked) < 0.001, 'reassembly folds the Igla boom back in');
