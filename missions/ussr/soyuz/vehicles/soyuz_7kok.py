@@ -130,7 +130,7 @@ def cine_camera(parent, paints):
     grip.build("BO_CineCameraRestraints", paints["back"], parent)
 
 
-def orbit(paints, *, broadcast_room=False, passive=False, independent=False):
+def orbit(paints, *, broadcast_room=False, passive=False, crown=None):
     module = group("OrbitalModule")
     # Two hemispheres on a 300 mm belt. Their ideal poles lie at 4480 and 6980.
     lower = [(1100 * math.cos(math.radians(a)), 5580 + 1100 * math.sin(math.radians(a))) for a in range(-70, 1, 5)]
@@ -171,11 +171,18 @@ def orbit(paints, *, broadcast_room=False, passive=False, independent=False):
                 rod(desk, (522, y, 5240), (329, y, 5379), 13)
             desk.build("BO_Worktable", finish, module)
             cine_camera(module, paints)
-    if independent:
-        # No interface or Igla on these ships. Complete the hemisphere under a stitched thermal cap.
-        dome = [(1100 * math.cos(math.radians(a)), 5880 + 1100 * math.sin(math.radians(a))) for a in range(45, 86, 5)]
-        insulation(module, "BO_Dome", dome, paints, 16)
-        tip = surface(module, "BO_Crown", paints["tape"], [(106, 6973), (95, 6978), (70, 6980), (0, 6980)])
+    if crown:
+        # The Spacefacts integration photograph labelled Soyuz 9 shows a narrower, blunt forward neck.
+        # Its width and end station are estimates. For Soyuz 6 complete the ideal hemisphere instead.
+        if crown == "blunt":
+            insulation(module, "BO_Neck", [upper[-1], (689, 6738), (608, 6790), (598, 6820), (598, 6958)], paints, 16)
+            tip = surface(module, "BO_Crown", paints["tape"], [(600, 6958), (601, 6969), (580, 6980), (0, 6980)])
+        elif crown == "round":
+            dome = [(1100 * math.cos(math.radians(a)), 5880 + 1100 * math.sin(math.radians(a))) for a in range(45, 86, 5)]
+            insulation(module, "BO_Dome", dome, paints, 16)
+            tip = surface(module, "BO_Crown", paints["tape"], [(106, 6973), (95, 6978), (70, 6980), (0, 6980)])
+        else:
+            raise ValueError(crown)
         mark_shells([tip.name])
         return
     if passive:

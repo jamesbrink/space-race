@@ -27,7 +27,7 @@ def build() -> str:
     paints = soyuz_7kok.palette()
     soyuz_7kok.service(paints)
     soyuz_7kok.descent(paints)
-    soyuz_7kok.orbit(paints, independent=True)
+    soyuz_7kok.orbit(paints, crown="round")
     soyuz_experiments.vulkan(paints)
     soyuz_7kok.infrared_vertical(paints)
     soyuz_7kok.wing("Left", -1, paints)
