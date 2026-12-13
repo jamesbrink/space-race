@@ -445,6 +445,9 @@ tools/
   glb-geometry.mjs                    a GLB's nodes and triangles decoded in node (Draco, by the page's own decoder in public/draco)
   lod-thresholds.mjs                  each model's and piece's own level-of-detail thresholds, kept in model/<name>.lod.json, put into the GLB's extras
   lod-measure.mjs                     the measuring behind lod-thresholds.mjs, in a browser: each model and piece, at each level, against distance
+  model-audit.mjs                     every committed model at every level read back and held to what a model must be: no faces fighting for depth, none turned over or inside out, nothing see-through but glass, each level there, lighter and the same size (`pnpm models:audit`; tests/models.test.mjs; build-model.mjs runs it on what it built)
+  model-sheet.mjs                     the models' contact sheet (`pnpm models:sheet [regex]`): every model's three levels from five sides, as drawn and with back faces coloured (red where single-sided), the audit's findings painted with `--audit`; a PNG a model and an index.html (node_modules/.sheet/)
+  sheet/index.html, sheet/sheet.js    the page model-sheet.mjs draws in: the GLBs loaded as the viewer loads them, a plain studio light, one model at a time
   shot.mjs                            one screenshot of the viewer, for looking at a change
   bench.mjs                           the performance benchmark (`pnpm bench`): frames, load and a soak, with A/B and pixel comparison (rendering.md)
   impact-test.mjs                     browser proof of live impact spin and structural breakup, including rewind

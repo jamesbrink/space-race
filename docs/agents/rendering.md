@@ -81,7 +81,9 @@ Two faces in the same place flicker: the depth buffer cannot tell them apart and
 different one per pixel per frame. Three things stop it, and all three must stay true.
 
 - **`srlib.check_clearance` runs on every model build and fails it** if two parallel,
-  same-facing faces are under 1 mm apart, printing the two meshes and where. Fix the geometry:
+  same-facing faces are under 1 mm apart, nought included, printing the two meshes and where. (Until December 2026
+  it cast its rays from a hair off each face and away from it, and so never saw a face lying exactly in another: a
+  duplicate, two boxes sharing a side. Over a thousand such pairs had been built into the committed models.) Fix the geometry:
   sink a fitting through the skin (so its hidden face is well inside) or stand it off by more
   than a millimetre. Do not pass `--allow-clashes`. Faces that cross at an angle are fine, and so
   are single-sided faces back to back; double-sided materials are held to the stricter rule, so
@@ -133,6 +135,35 @@ different one per pixel per frame. Three things stop it, and all three must stay
 `pnpm test:flicker` checks the result in a real browser: every model, every view, six
 directions, looking for patches of pixels that swap when the camera turns 0.005 degrees.
 `--shots <dir>` writes a map of any it finds. Run it after changing a model or the renderer.
+
+## What every model is held to
+
+The GLB is what is drawn, so the GLB is what is checked: `tools/model-audit.mjs` reads every committed model at
+every level of detail back from its file (`pnpm models:audit [regex]`; `--dir` for a build written elsewhere,
+`--json` to keep the finding), `tests/models.test.mjs` fails `pnpm check` and CI's `models` job on any finding,
+and `build-model.mjs` runs it on what it has just built. Nothing is let through by a list: a model is fixed in its
+script.
+
+- **No two faces fight** (`z-fight`): the clearance rule above, read from the file and so after the export, the
+  join and every coarser level. Two faces on different layers of `laid.ts` are the GPU's to keep apart and pass.
+- **No face is turned over, no piece inside out** (`winding`). A single-sided material draws a face from its front
+  only, so a face turned over is a hole and a closed piece inside out is seen through: within each mesh, welded at
+  10 microns, every edge two faces share is walked one way by one and the other way by the other, a closed piece
+  encloses a positive volume, and no face's normals all point against its winding (lit from behind). A mirrored
+  node is read as the page draws it.
+- **Nothing is see-through but glass** (`see-through`): a material that blends, cuts by alpha or is less than opaque
+  is a `glass…` pane or an instrument's `crystal` (`SEE_THROUGH` in the audit), or it is a fault. A clear thing is
+  named as glass, and drawn as glass.
+- **Every level is there, the same size, and worth sending** (`missing-level`, `level-box`, `level-not-coarser`,
+  `level-thin`): `.lod1` and `.lod2` beside every model, each with no more triangles than the level above, its
+  box within 5 cm or 2 % of the full model's, and a model of more than 20,000 triangles keeping at most 70 % of them
+  at level 1 and 40 % at level 2 (`THIN`). A phone draws everything not near from those levels: a level that kept
+  nine tenths of a pad's triangles cost it nearly the whole pad from across the site.
+- **No NaN, no empty mesh.**
+
+`pnpm models:sheet` (`tools/model-sheet.mjs`) puts every model on one page to be looked at: each level from
+several sides as drawn, again with every back face painted red (a turned face, an inside-out piece and a hole in a
+single-sided skin show at a glance), and, given an audit's `--json`, what it found marked on the model.
 
 ## Drawn from the eye
 

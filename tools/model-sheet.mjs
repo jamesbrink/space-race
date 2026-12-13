@@ -90,7 +90,7 @@ try {
         errors.length = 0;
         const r = await page.evaluate((a) => window.sheet.render(a), { levels, modes: rowsHere, findings, tile });
         writeFileSync(join(outDir, `${stem(m.file)}.png`), Buffer.from(r.png.split(',')[1], 'base64'));
-        Object.assign(record, { triangles: r.triangles, ms: r.ms, errors: [...r.errors, ...errors] });
+        Object.assign(record, { triangles: r.triangles, red: r.red, ms: r.ms, errors: [...r.errors, ...errors] });
       } catch (e) {
         failed++;
         record.errors = [String(e?.message ?? e).split('\n')[0], ...errors];
@@ -140,29 +140,16 @@ function writeIndex() {
   const short = (f) => {
     const d = f.detail;
     if (f.kind === 'z-fight')
-      return (
-        d.pair.join(' / ') +
-        ' (' +
-        d.materials.join(' / ') +
-        '), gap ' +
-        d.gap.toExponential(1) +
-        ' m, ' +
-        d.samples +
-        ' samples, at ' +
-        d.at.join(', ')
-      );
+      return `${d.pair.join(' / ')} (${d.materials.join(' / ')}), gap ${d.gap.toExponential(1)} m, ${d.samples} samples, at ${d.at.join(', ')}`;
     if (f.kind === 'winding')
-      return (
-        d.node +
-        ': ' +
-        ['turned', 'insideOut', 'backlit']
-          .filter((k) => d[k])
-          .map((k) => `${k} ${d[k]} (${d[`${k}Area`]} m²)`)
-          .join(', ')
-      );
+      return `${d.node}: ${['turned', 'insideOut', 'backlit']
+        .filter((k) => d[k])
+        .map((k) => `${k} ${d[k]} (${d[`${k}Area`]} m²)`)
+        .join(', ')}`;
     if (f.kind === 'see-through') return `${d.material} ${d.mode} alpha ${d.alpha} on ${d.nodes.join(', ')}`;
     return typeof d === 'string' ? d : JSON.stringify(d);
   };
+  const percent = (x) => (x === null || x === undefined ? '-' : `${(x * 100).toFixed(x && x < 0.001 ? 3 : 1)}%`);
   const records = readdirSync(outDir)
     .filter((f) => f.endsWith('.json'))
     .map((f) => JSON.parse(readFileSync(join(outDir, f), 'utf8')))
@@ -178,44 +165,36 @@ function writeIndex() {
           .join(', ') || 'no findings';
       const list = r.findings.map((f) => `<li><b>${esc(f.kind)}</b> ${level[f.level]}: ${esc(short(f))}</li>`).join('');
       const errs = r.errors?.length ? `<p class="err">${r.errors.map(esc).join('<br>')}</p>` : '';
+      const tris = (r.triangles ?? []).map((t, i) => `${level[i]} ${(t ?? '-').toLocaleString('en')}`).join(' · ');
+      const red = r.red ? `<span class="red">back faces seen ${r.red.map(percent).join(' / ')}</span>` : '';
+      const most = Math.max(0, ...(r.red ?? []).map((x) => x ?? 0));
+      const picture = esc(`${stem(r.file)}.png`);
+      const found = r.findings.length ? `<details><summary>${esc(head)}</summary><ul>${list}</ul></details>` : `<p class="ok">${head}</p>`;
       return (
-        '<section data-name="' +
-        esc(r.name) +
-        '" data-findings="' +
-        r.findings.length +
-        '"><h2 id="' +
-        esc(r.name) +
-        '">' +
-        esc(r.name) +
-        ' <small>' +
-        (r.triangles ?? []).map((t, i) => `${level[i]} ${(t ?? '-').toLocaleString('en')}`).join(' · ') +
-        '</small></h2>' +
-        errs +
-        '<a href="' +
-        esc(stem(r.file)) +
-        '.png"><img loading="lazy" src="' +
-        esc(stem(r.file)) +
-        '.png" alt="' +
-        esc(r.name) +
-        '"></a>' +
-        (r.findings.length ? `<details><summary>${esc(head)}</summary><ul>${list}</ul></details>` : `<p class="ok">${head}</p>`) +
-        '</section>'
+        `<section data-name="${esc(r.name)}" data-findings="${r.findings.length}" data-red="${most}">` +
+        `<h2 id="${esc(r.name)}">${esc(r.name)} <small>${tris}</small> ${red}</h2>${errs}` +
+        `<a href="${picture}"><img loading="lazy" src="${picture}" alt="${esc(r.name)}"></a>${found}</section>`
       );
     })
     .join('\n');
-  const page =
-    '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Model sheet</title><style>' +
-    'body{margin:0;padding:12px 20px;background:#111316;color:#ddd;font:14px system-ui,sans-serif}' +
-    'h1{font-size:18px}h2{font-size:15px;margin:18px 0 4px}small{color:#9aa;font-weight:normal}' +
-    'img{width:100%;display:block;image-rendering:auto}section{border-top:1px solid #333;padding-bottom:6px}' +
-    '.err{color:#f66}.ok{color:#7b7;margin:2px 0}summary{color:#f8f;cursor:pointer}li{margin:2px 0;font-size:13px}' +
-    '#bar{position:sticky;top:0;background:#111316;padding:6px 0;z-index:1}input[type=text]{width:320px}' +
-    '</style></head><body><div id="bar"><b>' +
-    records.length +
-    ' models</b> &nbsp; <input type="text" id="q" placeholder="filter by path (regex)"> ' +
-    '<label><input type="checkbox" id="f"> only with findings</label></div>\n' +
-    body +
-    '\n<script>const q=document.getElementById("q"),f=document.getElementById("f");const go=()=>{let re;try{re=new RegExp(q.value)}catch{return}' +
-    'for(const s of document.querySelectorAll("section"))s.hidden=!re.test(s.dataset.name)||(f.checked&&s.dataset.findings==="0")};q.oninput=go;f.onchange=go;</script></body></html>\n';
+  const style = [
+    'body{margin:0;padding:12px 20px;background:#111316;color:#ddd;font:14px system-ui,sans-serif}',
+    'h2{font-size:15px;margin:18px 0 4px}small{color:#9aa;font-weight:normal}.red{color:#f77;font-size:13px;font-weight:normal}',
+    'img{width:100%;display:block}section{border-top:1px solid #333;padding-bottom:6px}',
+    '.err{color:#f66}.ok{color:#7b7;margin:2px 0}summary{color:#f8f;cursor:pointer}li{margin:2px 0;font-size:13px}',
+    '#bar{position:sticky;top:0;background:#111316;padding:6px 0;z-index:1}input[type=text]{width:320px}',
+  ].join('');
+  // the bar: a filter by path, only the models with findings, and the most back faces seen first
+  const script = [
+    'const q=document.getElementById("q"),f=document.getElementById("f"),s=document.getElementById("s"),all=[...document.querySelectorAll("section")];',
+    'const go=()=>{let re;try{re=new RegExp(q.value)}catch{return}',
+    'for(const e of all)e.hidden=!re.test(e.dataset.name)||(f.checked&&e.dataset.findings==="0");',
+    'const order=s.checked?[...all].sort((a,b)=>b.dataset.red-a.dataset.red):all;for(const e of order)document.body.append(e)};',
+    'q.oninput=go;f.onchange=go;s.onchange=go;',
+  ].join('');
+  const bar =
+    `<div id="bar"><b>${records.length} models</b> &nbsp; <input type="text" id="q" placeholder="filter by path (regex)"> ` +
+    '<label><input type="checkbox" id="f"> only with findings</label> <label><input type="checkbox" id="s"> most back faces first</label></div>';
+  const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Model sheet</title><style>${style}</style></head><body>${bar}\n${body}\n<script>${script}</script></body></html>\n`;
   writeFileSync(join(outDir, 'index.html'), page);
 }
