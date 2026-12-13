@@ -431,7 +431,7 @@ def build_aft(ax: Axis, M: dict, fine: bool, whole: bool) -> None:
     # the rack: a frame of eight longerons and three rings, braced
     pts = rack_outline()
     for zc, yc in pts:
-        rack.tube(top(zc, yc, S_RACK), top(zc, yc, S_BULKHEAD), 0.75 * IN, 8)
+        rack.tube(top(zc, yc, S_RACK), top(zc, yc, S_BULKHEAD - 0.3), 0.75 * IN, 8)  # (ends inside the last ring, not in the bulkhead's plate)
     for s in (S_RACK, (S_RACK + S_BULKHEAD) / 2, S_BULKHEAD - 0.4):
         for (z0, y0), (z1, y1) in zip(pts, pts[1:] + pts[:1]):
             rack.tube(top(z0, y0, s), top(z1, y1, s), 0.6 * IN, 8)

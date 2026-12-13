@@ -226,9 +226,9 @@ def vessel(c: Station) -> None:
     # stiffeners on the large bulkhead, behind the seats (its skins are double, with stiffeners spot-welded on: p. 2-8)
     ribs = c.into("CrewStation_Stiffeners")
     for y in (-16.0, -5.5, 5.5, 16.0):
-        chamfered(ribs, (50.0, 1.2, 0.7), Matrix.Translation(V(3.0, y, Z_BULKHEAD + 0.35) * IN), 0.1)
+        chamfered(ribs, (50.0, 1.2, 0.7), Matrix.Translation(V(3.0, y, Z_BULKHEAD + 0.35) * IN), 0.1, omit=((2, -1),))  # (no face in the bulkhead)
     for x in (-20.0, -6.0, 8.0, 22.0):
-        chamfered(ribs, (1.2, 2 * breadth(Z_BULKHEAD, x) - 2.4, 0.5), Matrix.Translation(V(x, 0.0, Z_BULKHEAD + 0.25) * IN), 0.1)
+        chamfered(ribs, (1.2, 2 * breadth(Z_BULKHEAD, x) - 2.4, 0.5), Matrix.Translation(V(x, 0.0, Z_BULKHEAD + 0.25) * IN), 0.1, omit=((2, -1),))
 
 
 SHADE_STEP = 1.5  # inches: the most between two of the walls' vertices where the cabin's shade is baked
@@ -328,8 +328,10 @@ def seat(c: Station, name: str, side: int, who: str, say, crew=None, shift=(0.0,
     y0 = SIT[0] - 0.5 - TRAY  # the back pan's front: the tray's sides come forward of it to just behind a man's back
     # the back: a tray, its pan beaded, a box channel up its middle (the catapult stands in it behind) and its sides
     # deep, with lightening holes down them; the backboard and the parachute on it lie in it
-    box(fr, (2 * h, 0.5, back + 2.0), (0, y0 - 0.25, back / 2 - 1.0))
-    box(fr, (4.4, 1.5, back - 1.5), (0, y0 + 0.75, back / 2 + 0.2), 0.3)
+    # (each piece goes a little way into the next and ends inside it: the pan into the tray's sides, the channel into
+    # the pan. Built flush, the pan's ends, back, top and foot lay in the sides', and the channel's back in the pan's front)
+    box(fr, (2 * h - 0.5, 0.45, back + 1.9), (0, y0 - 0.225, back / 2 - 1.0))
+    box(fr, (4.4, 1.6, back - 1.5), (0, y0 + 0.70, back / 2 + 0.2), 0.3)
     for z in (6.0, 14.0, 22.0):  # the beads pressed across it either side of the channel
         for sx in (-1, 1):
             box(fr, (5.6, 0.6, 0.9), (sx * 6.2, y0 + 0.05, z), 0.15)
@@ -341,21 +343,23 @@ def seat(c: Station, name: str, side: int, who: str, say, crew=None, shift=(0.0,
                 at_ = m @ Vector((sx * (h - 0.25) + face * 0.27, y0 + TRAY / 2 - 0.25, z))
                 rail.lathe(prof([(1.5, -0.02), (1.5, 0.08), (1.25, 0.08), (1.2, 0.04), (0.0, 0.04)]), 16, matrix=frame(at_, R @ Vector((face, 0, 0))))
     # the shroud over the tray's head: five-sided, a fitting at its peak where the seat hangs on its catapult
-    hood = [(-h, back), (h, back), (3.2, top), (-3.2, top)]
-    prism(cap, m @ Matrix(((0, 1, 0, 0), (1, 0, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))), [(x, z) for x, z in hood], y0 - 0.5, y0 + TRAY)
+    # (it begins a fifth of an inch down inside the tray and a little within its back and front, so its foot is not the
+    # tray's top; and it is given from front to back, since the matrix that lays it across the seat mirrors it)
+    hood = [(-h, back - 0.2), (h, back - 0.2), (3.2, top), (-3.2, top)]
+    prism(cap, m @ Matrix(((0, 1, 0, 0), (1, 0, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))), [(x, z) for x, z in hood], y0 + TRAY - 0.05, y0 - 0.40)
     box(cap, (3.0, 2.2, 1.6), (0, -SEAT_REAR[0] + 1.6, top + 0.6), 0.25)
     # the rocket catapult behind the channel, the seat's one support (at its head); and the tee rails its blocks slide
     # in, which stand off the large bulkhead on brackets since the bulkhead is square to the ship and they are not
     cy = -SEAT_REAR[0] + 1.6
     tube(rail, (0, cy, -SEAT_REAR[1]), (0, cy, top - 4.0), 1.6, 16)
-    tube(rail, (0, cy, top - 4.0), (0, cy, top - 0.2), 1.0, 12)
+    tube(rail, (0, cy, top - 4.5), (0, cy, top + 0.2), 1.0, 12)  # (from inside the barrel to inside the fitting: no end in an end)
     for sx in (-1, 1):
         box(rail, (1.6, 0.8, back + 4.5), (sx * 8.6, y0 - 1.4, (back - 10.5) / 2 + 3.0), 0.12)
         for z in (-4.0, 9.0, 22.0):
-            box(rail, (1.1, 0.7, 2.4), (sx * 8.6, y0 - 0.85, z), 0.1)  # a slide block
+            box(rail, (1.1, 0.8, 2.4), (sx * 8.6, y0 - 0.80, z), 0.1)  # a slide block (its face inside the pan's back)
             foot = m @ Vector((sx * 8.6, y0 - 1.7, z))
             wall = Vector((foot.x, foot.y, zz(Z_BULKHEAD) * IN))
-            rail.tube(foot, wall, 0.45 * IN, 8)
+            rail.tube(foot, wall + Vector((0, 0, 0.09 * IN)), 0.45 * IN, 8)  # (ends inside its foot, not in the bulkhead)
             rail.disc(wall, Vector((0, 0, 1)), 1.0 * IN, 0.18 * IN, 12)
     # the bucket: a pan, two arm sides with their tops rounded down to the front, a guard before the shins
     kbox(fr, (2 * h - 2.6, SEAT["deep"] - 1.0, 0.6), (0, SEAT["deep"] / 2, -0.3))
@@ -520,7 +524,9 @@ def plate(c: Station, F: Matrix, outline, sheet: Sheet, thick: float = 1.1, ppi:
     us, vs = [p[0] for p in outline], [p[1] for p in outline]
     rg = sheet.take(max(us) - min(us) + 0.1, max(vs) - min(vs) + 0.1, ppi, min(us) - 0.05, min(vs) - 0.05)
     c.flat("CrewCabin_InstrumentPanel", F, outline, rg)
-    c.skirt("CrewCabin_PanelStructure", F, outline, -thick, 0.0)
+    # (its edge faces away from the plate whichever way round its outline was given)
+    area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(outline, [*outline[1:], outline[0]], strict=True))
+    c.skirt("CrewCabin_PanelStructure", F, outline if area < 0 else outline[::-1], -thick, 0.0)
     c.flat("CrewCabin_PanelStructure", F, outline, None, -thick, flip=True)
     rg.edge_screws(outline, pitch=3.2, inset=0.3)
     return rg
@@ -739,7 +745,8 @@ def main_panels(c: Station, P: dict, sheet: Sheet, faces: Sheet, gmt_clock: bool
         mc.draw_dial(face, 0.95, [(0, 0), (24, 360)], [(h, str(h) if h else "24") for h in range(0, 24, 2)], 0.5, [("GMT", 0, -0.35, 0.06)])
         c.disc("CrewCabin_Instruments", F, 4.62, 4.85, 0.97, 0.27, face)
         c.disc("CrewCabin_InstrumentGlass", F, 4.62, 4.85, 0.97, 0.56, None, 20)
-        for name, length, wide, period, lift in (("Hours", 0.5, 0.08, 86400.0, 0.33), ("Minutes", 0.78, 0.06, 3600.0, 0.38)):
+        # (the minute hand rides a twentieth of an inch clear of the hour hand's hub, whose top it lay in at 0.38)
+        for name, length, wide, period, lift in (("Hours", 0.5, 0.08, 86400.0, 0.33), ("Minutes", 0.78, 0.06, 3600.0, 0.43)):
             c.node(
                 f"Gauge_GmtClock{name}",
                 "needle_white",
@@ -784,7 +791,7 @@ def main_panels(c: Station, P: dict, sheet: Sheet, faces: Sheet, gmt_clock: bool
     mc.draw_dial(face, 0.95, [(0, 0), (12, 360)], [(h, str(h) if h else "12") for h in range(12)], 0.2, [("GMT", 0, -0.35, 0.06)])
     c.disc("CrewCabin_Instruments", F, X(3.39), 8.02, 0.97, 0.27, face)
     c.disc("CrewCabin_InstrumentGlass", F, X(3.39), 8.02, 0.97, 0.56, None, 20)
-    for name, length, wide, period, lift in (("Hours", 0.5, 0.08, 43200.0, 0.33), ("Minutes", 0.78, 0.06, 3600.0, 0.38)):
+    for name, length, wide, period, lift in (("Hours", 0.5, 0.08, 43200.0, 0.33), ("Minutes", 0.78, 0.06, 3600.0, 0.43)):
         c.node(
             f"Gauge_Clock{name}",
             "needle_white",
