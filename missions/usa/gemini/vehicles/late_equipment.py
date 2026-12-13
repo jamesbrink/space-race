@@ -31,7 +31,9 @@ def nitrogen(M, g):
         can(bottles, frame, 4, 16, 2.8)
         for z in (-4, 4):
             bracket.lathe(hoop(3.98, 4.3, z - 0.4, z + 0.4), 24, matrix=frame)
-            pipe(bracket, frame, [(0, 3.9, z), (0, 5.2, z)], 0.32)
+            pipe(
+                bracket, frame, [(0, 4.1, z), (0, 5.2, z)], 0.32
+            )  # (begun inside the band, not at its inner face: a coarser band's flat lay in the end)
         pipe(bracket, frame, [(0, 5.2, -4), (0, 5.2, 17)], 0.32)
         pipe(bracket, frame, [(0, 0, 8), (0, 0, 10)], 0.3)
     pipe(bracket, Lm(T_ECS, -18, 0, 46), [(0, -5.5, 10), (0, 5.5, 10)], 0.3)
@@ -83,7 +85,7 @@ def sump(M, g):
             ball(lamps, centre @ Matrix.Translation(Vector((x, 6, z)) * IN), 0.65, 12)
     ball(optics, centre, 5.5, 32)
     say(
-        optics.build("Sump_TransparentTank", material("sump-clear-acrylic", (0.78, 0.86, 0.9), roughness=0.18, alpha=0.33, double_sided=True), g),
+        optics.build("Sump_TransparentTank", material("glass-sump-acrylic", (0.78, 0.86, 0.9), roughness=0.18, alpha=0.33, double_sided=True), g),
         "Transparent Apollo sump",
         "A one-eighth-scale Apollo sump gave the crew a view of fluid behavior in weightlessness. The installation dimensions are estimated.",
     )

@@ -273,8 +273,9 @@ def build(
         mb.grid(p, angles, (s0, s1))
         mb.grid(lambda t, k: p(t, s1, k), angles, (1.0, 0.0))
         mb.grid(lambda t, k: p(t, s0, k), angles, (0.0, 1.0))
-        mb.grid(lambda st, k: p(angles[0], st, k), (s0, s1), (0.0, 1.0))
-        mb.grid(lambda st, k: p(angles[-1], st, k), (s0, s1), (1.0, 0.0))
+        # (its two ends, each facing away from the door: wound the other way they faced into it and were not drawn)
+        mb.grid(lambda st, k: p(angles[0], st, k), (s0, s1), (1.0, 0.0))
+        mb.grid(lambda st, k: p(angles[-1], st, k), (s0, s1), (0.0, 1.0))
 
     # ------------------------------------------------------------------ second stage
     # Two tanks, oxidiser above fuel, their domes inside the skirts between them; between the tanks the truss that

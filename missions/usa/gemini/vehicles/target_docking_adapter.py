@@ -208,7 +208,9 @@ def build(
     slant = math.atan2(MOUTH_R - THROAT_R, DEPTH)
     rows, round_ = (22, 96) if srlib.DETAIL >= 1.0 else (max(4, round(22 * srlib.DETAIL)), srlib._segs(96))  # (a lower level is seen from far off)
     ds = [DEPTH * i / rows for i in range(rows + 1)]
-    ds = sorted({*ds, vee, vee + run, vee + run + 0.01})
+    # (the slot closes over a third of an inch below its foot, not a hundredth: so thin a row of faces, drawn across the
+    # cone's curve from one width of gap to the other, lay edge-on to the cone and faced away from the eye)
+    ds = sorted({*ds, vee, vee + run, vee + run + 0.3})
     us = [i / round_ for i in range(round_ + 1)]
 
     def skin_at(u: float, d: float, off: float) -> Vector:

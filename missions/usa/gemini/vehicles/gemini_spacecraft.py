@@ -1264,7 +1264,7 @@ def build_scanner_fairing(M) -> None:
         if 0 < k < len(stations) - 1 and k + 1 < len(stations) - 1:
             s2 = stations[k + 1]
             n = max(2, round((s2 - s) / 1.7))
-            for i in range(n + 1):
+            for i in range(0 if k == 1 else 1, n + 1):  # (a run begins where the last ended: that rivet is the last run's)
                 sz = s + (s2 - s) * i / n
                 h = SCANNER_HALF[0] + (SCANNER_HALF[1] - SCANNER_HALF[0]) * (sz - s0) / (s1 - s0)
                 for y in (-h + 0.4, h - 0.4):
@@ -1317,7 +1317,8 @@ def adapter_skin(M, g, prefix: str, s0: float, s1: float, gold: bool = False) ->
     skin_obj = skin_.build(f"{prefix}_Skin", M["white"], g, sharp_angle=None)
     foil_obj = foil.build(f"{prefix}_Foil", gold_foil() if gold else M["foil"], g, sharp_angle=None)
     for z, wide in ((z0, 1.6), (z1, 1.6)):
-        lo, hi = (z, z + wide) if z == z0 else (z - wide, z)
+        # (a twentieth of an inch short of the section's end: flush with it, its face lay in the face of the ring it is bolted to)
+        lo, hi = (z + 0.05, z + wide) if z == z0 else (z - wide, z - 0.05)
         rings.lathe(
             prof(
                 [
@@ -1452,7 +1453,9 @@ def build_retro_section(M, fit: Fit) -> None:
             foot = e * e.dot(c) + Vector((0, 0, zz(mid)))  # the nearest point of that beam's web
             start = c + (foot - c).normalized() * (r - 0.3)
             fit_.tube(start * IN, (foot - (foot - c).normalized() * 0.15) * IN, 0.55 * IN, 8)
-            chamfered(fit_, (2.2, 1.0, 2.2), frame(foot * IN, (c - foot).normalized()) @ Matrix.Translation(Vector((0, 0, 0.5)) * IN), 0.1)
+            # (it begins a tenth of an inch its own side of the web's middle: the lug from the rocket beyond the web is its mirror,
+            # and two that crossed the middle lay in each other's sides)
+            chamfered(fit_, (2.2, 1.0, 2.2), frame(foot * IN, (c - foot).normalized()) @ Matrix.Translation(Vector((0, 0, 1.2)) * IN), 0.1)
     span = 2 * (ADAPTER.r(zz(mid + 7.0)) - 3.4)
     for a, pieces in ((0.0, ((0.0, span),)), (deg(90), ((span / 4 + 0.9, span / 2 - 1.8), (-span / 4 - 0.9, span / 2 - 1.8)))):
         # the cross of beams they hang in: one whole, the other in two halves that meet it
@@ -2054,9 +2057,10 @@ def build_blast_shield(M, g, fit: Fit) -> None:
     for side in (1, -1):
         i_beam(beams, Lm(T_OAMS, side * BEAM_AT, 0.0, top - 1.8) @ Matrix.Rotation(math.pi / 2, 4, "Z"), 2 * half - 3.4, 3.6, 2.6)
         for e in (1, -1):
-            chamfered(beams, (3.0, 3.2, 4.4), Lm(T_OAMS, side * BEAM_AT, e * (half - 1.6), top - 2.6), 0.25)
+            # (its top inside the beam's upper flange: a tenth lower, it lay in the top of the web's end stiffener)
+            chamfered(beams, (3.0, 3.2, 4.4), Lm(T_OAMS, side * BEAM_AT, e * (half - 1.6), top - 2.5), 0.25)
     for e in (1, -1):
-        i_beam(beams, Lm(T_OAMS, 0.0, e * DOOR_HALF, top - 1.2), 2 * BEAM_AT - 3.0, 2.4, 2.0)
+        i_beam(beams, Lm(T_OAMS, 0.0, e * DOOR_HALF, top - 1.25), 2 * BEAM_AT - 3.0, 2.4, 2.0)  # (a twentieth under the long beams' tops)
     for e in (1, -1):  # the fasteners along the door's two long edges, seen from below
         for i in range(7):
             beams.disc(L(T_OAMS, e * (b - 1.0), (i - 3) * (d - 2.0) / 3, s0), (0.0, 0.0, -1.0), 0.4 * IN, 0.14 * IN)
@@ -2292,7 +2296,7 @@ def build_battery_module(M, g, fit: Fit) -> None:
         for along, station, drop in hung:  # each a drum in two halves bolted together round the middle
             m = Lm(T_POWER, out, along, station - drop + 0.2)
             can(water, m, 3.6, 12.0, 1.6, 20)
-            water.lathe(hoop(3.5, 4.2, -0.25, 0.25), 20, matrix=m)
+            water.lathe(hoop(3.5, 3.8, -0.25, 0.25), 20, matrix=m)  # (0.3 in proud: at 0.7 the flanges of two drums 7.7 in apart lay in each other)
         if len(hung) > 1:
             can(water, Lm(T_POWER, *bottle), 1.6, 9.0, 1.2, 12)
         say(
@@ -2523,9 +2527,18 @@ def build_electronic_module(M, g) -> None:
         "electronic module on this side of the section is McDonnell's drawing; which box is where, and every box's size, "
         "is a guess.",
     )
+    # a rail over each line of hangers; lines nearer than a rail's width share one, wide enough for both (two rails there
+    # lay in each other)
+    lines: list[list[float]] = []
     for out in sorted({o + s * (size[0] / 2 - 1.0) for (o, _, _), size in ELECTRONICS for s in (-1, 1)}):
-        chamfered(rack, (1.2, 26.0, 0.8), Lm(T_ELECTRONIC, out, 0.0, under - 0.55), 0.12)
-    rack.tube(L(T_ELECTRONIC, DOOR_HALF + 2.4, 0.0, under - 0.94), L(T_ELECTRONIC, 41.0, 0.0, under - 0.94), 0.6 * IN, 10)  # the wire bundle along it
+        if lines and out - lines[-1][-1] < 1.3:
+            lines[-1].append(out)
+        else:
+            lines.append([out])
+    for held in lines:
+        chamfered(rack, (1.2 + held[-1] - held[0], 26.0, 0.8), Lm(T_ELECTRONIC, (held[0] + held[-1]) / 2, 0.0, under - 0.55), 0.12)
+    # the wire bundle along it (a quarter of an inch longer at each end: its end lay in the side of the rail it ends at)
+    rack.tube(L(T_ELECTRONIC, DOOR_HALF + 2.15, 0.0, under - 0.94), L(T_ELECTRONIC, 41.25, 0.0, under - 0.94), 0.6 * IN, 10)
     rack.build("Equipment_ModuleFrame", M["aluminium"], g, sharp_angle=35)
 
 
@@ -2709,6 +2722,12 @@ def build_backpack(M, kind: str) -> None:
     n = 64
     edge = [
         (backpack_outline(TAU * i / n, 1.0) * math.cos(TAU * i / n), backpack_outline(TAU * i / n, 1.0) * math.sin(TAU * i / n)) for i in range(n)
+    ]
+    # (without the points that lie in a line along its straight sides: they cut its faces into slivers a hair high)
+    edge = [
+        p
+        for a, p, b in zip(edge[-1:] + edge[:-1], edge, edge[1:] + edge[:1], strict=True)
+        if abs((p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0])) > 1e-6
     ]
     slab(cover, edge, s0 - 1.15, s0 - 0.7, T_ECS, 0.15)
     for k in (-1, 1):  # two stiffeners across it, and the fitting in its middle the line comes to
