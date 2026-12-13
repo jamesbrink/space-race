@@ -35,6 +35,7 @@ from dataclasses import dataclass, field
 
 import bpy
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 import srlib
 from srlib import CM, TAU, MeshBuilder, arc_profile, frame
@@ -798,7 +799,44 @@ class Tube:
         first = [self.at(d0, th0 + (th1 - th0) * j / nt, -sink) for j in range(nt + 1)]
         last = [self.at(d1, th0 + (th1 - th0) * j / nt, -sink) for j in range(nt + 1)]
         rows = [[first[0], *first, first[-1]], *rows, [last[0], *last, last[-1]]]
-        skin(mb, rows, self.centre((d0 + d1) / 2))
+        skin(mb, rows, self.centre((d0 + d1) / 2), judge=lambda j, i: 1 <= j <= nd and 1 <= i <= nt)  # (its raised face, not its edges)
+
+
+def collar(
+    mb: MeshBuilder,
+    profile: Sequence[tuple[float, float]],
+    segs: int,
+    matrix: Matrix,
+    cloth: MeshBuilder,
+    *,
+    proud: float = 0.5,
+    under: float = 1.0,
+) -> None:
+    """A soft collar under a neck ring, turned about `matrix`'s Z as MeshBuilder.lathe turns one: `profile` is
+    (radius, height) from its bottom edge up, its outside on the right. It is settled on `cloth`, the suit's skin as
+    built so far: a neck is not round its ring, so a turned collar lies along the cloth somewhere (at the back of the
+    neck, on the shoulders), two skins facing the same way a fraction of a millimetre apart. Each of its points nearer
+    over the cloth than `proud`, or less than `under` beneath it, is put `under` beneath: the collar stands clear of
+    the cloth or goes into it, and where it goes in it crosses at a slope and not along it (so at the coarsest level
+    it keeps 32 sides: the step from over to under is across one of them)."""
+    n = max(32, sides(segs))
+    prof = [profile[0]]
+    for (r0, z0), (r1, z1) in zip(profile, profile[1:]):  # (no step longer than 12 mm: a point is settled, not a face)
+        steps = max(1, math.ceil(math.hypot(r1 - r0, z1 - z0) / 1.2))
+        prof += [(r0 + (r1 - r0) * k / steps, z0 + (z1 - z0) * k / steps) for k in range(1, steps + 1)]
+    tree = BVHTree.FromPolygons([Vector(v) for v in cloth.verts], [tuple(f) for f in cloth.faces])
+    rows = []
+    for r, z in prof:
+        row = []
+        for i in range(n):
+            p = matrix @ Vector((r * math.cos(TAU * i / n), r * math.sin(TAU * i / n), z))
+            co, nm, _index, _dist = tree.find_nearest(p)
+            if -under < (p - co).dot(nm) < proud:
+                p = co - nm * under
+            row.append(p)
+        rows.append(row)
+    middle = matrix @ Vector((0.0, 0.0, (prof[0][1] + prof[-1][1]) / 2))
+    skin(mb, rows, middle, closed=True, judge=lambda j, _i: 0 < j < len(rows) - 2)
 
 
 def hose(mb: MeshBuilder, centres: Sequence[Vector], radius: float, segs: int) -> None:
@@ -841,10 +879,14 @@ def skin(
     flip: bool = False,
     inward: bool = False,
     keep: Callable[[int, int], bool] | None = None,
+    judge: Callable[[int, int], bool] | None = None,
 ) -> None:
     """A quad grid through explicit rows of points. With `inside` given, the faces are wound to
     look away from that point (toward it with `inward`); otherwise the normal is (along a row) x
-    (row to row), or its reverse with `flip`. `keep(row, column)` leaves an opening where it is false."""
+    (row to row), or its reverse with `flip`. `keep(row, column)` leaves an opening where it is false.
+    The facing is read off the largest face, or the largest of those `judge(row, column)` picks: a grid
+    with walls square to its face (a lip's reveal, a panel's sunk edges) names the faces that look out,
+    since a wall that happens to be the largest face looks neither toward the point nor away."""
     nu = len(rows[0])
     verts = [Vector(p) for row in rows for p in row]
     cols = nu if closed else nu - 1
@@ -855,7 +897,9 @@ def skin(
             faces.append((a, b, b + nu, a + nu))
     if inside is not None:
         centre, best = Vector(inside), 0.0
-        for f in faces:
+        for k, f in enumerate(faces):
+            if judge is not None and not judge(k // cols, k % cols):
+                continue
             p = [verts[k] for k in f]
             n = (p[2] - p[0]).cross(p[3] - p[1])
             if n.length > best:
