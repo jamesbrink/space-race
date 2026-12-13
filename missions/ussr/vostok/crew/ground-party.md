@@ -7,8 +7,8 @@ cameraman. Model: [ground_party.py](ground_party.py). Who stood where on a given
 
 **These are not crew figures.** A crew figure ([sk_1.py](sk_1.py)) is one man at some 110,000 triangles, skinned to
 fifteen joints so that the viewer can walk him. A pad on a launch morning has fifty people standing on it. So these
-are a second kind of figure on the same body, built to be many: about 2,700 triangles a man at full detail and 1,450
-at the far levels, posed once, standing; those of a group the viewer walks off are jointed too ("People who walk",
+are a second kind of figure on the same body, built to be many: about 2,900 triangles a man at full detail, 1,900 at the middle
+level and 1,050 at the far one, posed once, standing; those of a group the viewer walks off are jointed too ("People who walk",
 below), on a skeleton of the group's. Before these the repo had no standing people at all (the
 Cape's pads have none: `lc-5.md`, "There are no people"), so this is the standard, such as it is.
 
@@ -76,10 +76,18 @@ its triangles and where its middle is, and what the people add to the GPU at tha
 
 ## What they cost
 
-| | Full detail | Far levels |
-| --- | --- | --- |
-| A figure | about 2,700 triangles | about 1,450 |
-| Vostok 1's pad, 52 people in seven groups | 138,000 triangles, 60 meshes | 75,000 |
+| | Full detail | Middle level | Far level |
+| --- | --- | --- | --- |
+| A figure | about 2,900 triangles | about 1,900 | about 1,050 |
+| Vostok 1's pad, 49 people in nine groups | 142,000 triangles | 94,000 | 51,000 |
+| Vostok 2's pad, a hundred in summer dress | 312,000 | 210,000 | 115,000 |
+
+What a level leaves out (`ground_party.py`: `thinned`, `coarse`). The middle level: the head on nine rows and thirteen
+columns for twelve and sixteen, the hair on four rings and fewer columns, the ears and hands on fewer sides, a leg
+without its thigh's ring, a shoe on four sections; what is turned or lofted has eight sides for twelve (srlib). Its eyes
+are low cones set on the skin as drawn there, and its brows follow that skin's own columns. The far level: the head on
+seven rows and ten columns, no eyes, brows, buttons, thumbs or cap badge, half the sides, a limb on its joints' rings
+alone, every other section of the trunk; its hair stands 2 mm further off.
 
 ## What is wrong or left out
 
@@ -92,7 +100,8 @@ its triangles and where its middle is, and what the people add to the GPU at tha
 - Hands are mitts with a thumb; fingers are not modelled. A hand in a pocket is left out.
 - No medals, ribbons, buttons on cuffs, belts, collar tabs, cap cockades beyond a bead, or insignia of rank on the
   shoulder boards: a marshal's and a lieutenant's boards are the same plain gold.
-- Coats do not hang: a skirt is a cone to the hem, and a sleeve bends in one or two rings at the elbow.
+- Coats do not hang: a skirt is a cone to the hem, and a sleeve bends in one or two rings at the elbow. A sleeve's head
+  inside the coat is open where its first two rings swing through each other: the faces turned over there are left out.
 - Only men's dress is drawn. The photographs show at least one woman among the doctors.
 - A checked shirt is its mid tone; the dark glasses have no arms; a shirt's pockets, buttons and creases are not drawn.
 - The cameraman's camera is a box, a lens and a magazine.
