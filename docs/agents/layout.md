@@ -226,6 +226,8 @@ src/
                                       what the orbital deck does in each phase, as functions of its state: the ascent (the steps, taking over, the
                                       aborts, the parting), the coast (the lock, the hands), a burn (the braking burn, the manoeuvres), entry (the
                                       descent's events by hand), down (the card)
+  deck/drops.ts                       when each of a flight's drops leaves on the flight the orbital deck flies: the live ascent's steps, then the
+                                      coast's clock, never before the spacecraft has parted (tests/drops.test.mjs holds every flight to it)
   deck/flown.ts                       the Flown panel: the simulator's run against the clock, and against the reports' figures; a flight flown by hand over it
   deck/fit.ts                         a figure of the deck's middle panel made to fit its cell at every magnitude: fewer decimals, then a larger unit (km, Mm, Gm), never into the next
   deck/navball.ts                     the navball: attitude against the local horizon, prograde and retrograde, guidance's aim (`ballOf` is the mathematics, pure)
@@ -455,7 +457,7 @@ tools/
   bench.mjs                           the performance benchmark (`pnpm bench`): frames, load and a soak, with A/B and pixel comparison (rendering.md)
   impact-test.mjs                     browser proof of live impact spin and structural breakup, including rewind
   descent-attitude.mjs                browser check of Soviet sphere attitude under camera and pilot input after module release
-  separation-test.mjs                 browser check of the relative motion of released spacecraft parts in the rendered model
+  separation-test.mjs                 browser check of every drop of every flight in the running viewer: on the vehicle until it leaves, then off it at every level and moving away
   flight-pixels.mjs                   checks the cockpit and chase canvas through adaptive resolution changes during flight
   flicker-test.mjs                    browser check for z-fighting
   spacelight-test.mjs                 browser check that the light on a vehicle above the air holds still frame to frame: the record's flight flown past the cloud, at 8x and 1x from the chase view

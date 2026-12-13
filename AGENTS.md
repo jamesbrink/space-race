@@ -53,7 +53,7 @@ pnpm test:camera      # needs `pnpm dev` running: the camera driven with real in
 pnpm test:studio      # needs `pnpm dev` running: each gallery view of a cabin's inside (read from the flights) opens the cutaway, and what it is of is on the screen and lit, both looks, 1280, 820 and 390
 pnpm test:frozen      # needs `pnpm dev` running: a frozen stage draws the same frame twice, in both looks: the first flight, then a flight at each other complex
 pnpm test:places      # needs `pnpm dev` running: going between a flight's places with slow loads and real keys
-pnpm test:separation  # needs `pnpm dev` running: released spacecraft hardware moves apart in the rendered flight
+pnpm test:separation  # needs `pnpm dev` running: every drop of every flight on the record's clock: on the vehicle until it leaves, then off it at every level and moving away (`--flight`, `--from`)
 pnpm test:fires       # needs `pnpm dev` running: every engine burning on the record's flight has its fire, hung where it should be
 pnpm test:chute       # needs `pnpm dev` running: a parachute's lines drawn over the land, the sea and the cloud behind them, both looks, 1280 and 390
 pnpm test:clouds      # needs `pnpm dev` running: the clouds stand in the air, not round the eye: a camera flown up through each flight's layers at a vehicle's speed, both looks; and far from the site, from orbit round the Earth, they are clouds and not streaks
@@ -65,7 +65,6 @@ pnpm test:mem         # needs `pnpm dev` running: what the page holds on the GPU
 pnpm test:wheels      # needs `pnpm dev` running: every slide and drive at each site, each wheel on what it runs on, within 5 mm
 pnpm test:path        # needs `pnpm dev` running: the predicted path flown live through each flight and by scripted hands, seen from each rig, from far out and in the map, its line, the line flown and chips checked (four pages at once); `-- --deep`: the coasts to the Moon alone, at a million times
 pnpm test:impact      # needs pnpm dev: a glancing strike spins a capsule, a hard strike releases visible pieces, and a vehicle pushed into its pad strikes what stands there, both looks
-pnpm test:separation  # needs `pnpm dev` running: released hardware moves clear in the rendered flight
 pnpm test:deck        # needs `pnpm dev` running: both flights' decks at 1280, 820 and 390 wide, their promises checked, Vostok 1 taken over by key
 pnpm test:sheet       # needs `pnpm dev` running: a phone's sheet under a finger on the gallery, the site and the Lineup at 390 and 820: every button in its View pane reached by swiping its line, the sheet and the page left still
 pnpm test:lunar       # needs `pnpm dev` running: a flight stood on the Moon at its landing site (sr.onMoon): the light through sunrise and the day with no step, frozen frames, the 2.4 m hop, back to the pad with nothing of the setting held
@@ -83,7 +82,7 @@ pnpm test:night       # needs `pnpm dev` running: both sites by night (stills wi
 ```
 
 CI (`.github/workflows/pages.yml`) runs `pnpm check` (so a part whose node is missing from its GLB
-fails the build; its tests are split over nine runners, the flights of `tests/staged.test.mjs` dealt out by `SR_PART`) and builds every push and pull request, and
+fails the build; its tests are split over nine runners, the flights of `tests/staged.test.mjs` and `tests/drops.test.mjs` dealt out by `SR_PART`) and builds every push and pull request, and
 deploys `main` to GitHub Pages at https://jamesbrink.online/space-race/. Pages serves from a sub-path, so
 asset URLs are relative and go through `import.meta.env.BASE_URL`; never write a leading-slash URL
 in `flight.ts`. A push that touches only documents (Markdown, `docs/`) since the commit last deployed (a pull

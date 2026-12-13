@@ -25,6 +25,7 @@ import { elementsOf } from '../../world/orbit.ts';
 import { julianDate, terrestrialTime } from '../../world/time.ts';
 import { ABORT_ARMED, FINE, HOLD_TURN, TRIM, TRIM_MOST } from '../deck.ts';
 import type { OrbitDeck } from '../orbitdeck.ts';
+import { leftOnAscent } from '../drops.ts';
 import { freeHands, pushOf } from './coast.ts';
 import { KM } from './phase.ts';
 
@@ -535,10 +536,9 @@ export function dropsFrom(deck: OrbitDeck, s: StagedState, from = -Infinity): vo
     // (each by the plan's joint that lets it go, a drop's or a stage's; several bodies may leave by one joint, each after a
     // slash: the strap-ons' joint and each one's letter)
     const on = d.on?.split('/')[0];
-    const drop = seq.drops.find((x) => x.joint === on);
     const stage = on ? seq.stages.findIndex((k) => k.joint === on) : -1;
     // (the record's, for what left before the flight was taken over)
-    const at = drop ? (s.drops[drop.joint] ?? Infinity) : stage >= 0 ? s.stages[stage]!.gone : Infinity;
+    const at = leftOnAscent(plan, s, d.on);
     const was = record.dropped[i]!;
     const when = was < from ? was : at;
     if (!Number.isFinite(when)) return;

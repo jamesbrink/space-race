@@ -18,7 +18,7 @@ import {
 import { skyOf } from '../sim/air.ts';
 import { handRange } from '../sim/lever.ts';
 import { targetAt } from '../sim/orbital-target.ts';
-import { type AbortMode, abortAt, clockAt, eventOf, type FlightPlan, flownByHand } from '../sim/plan.ts';
+import { type AbortMode, abortAt, clockAt, type FlightPlan, flownByHand } from '../sim/plan.ts';
 import { type Predictor, propagate, reaches } from '../sim/predict.ts';
 import { bodiesAt, due, offRails, onRails, passed, RAILS_FLOOR, railsRate } from '../sim/rails.ts';
 import type { Railed } from '../sim/rails.ts';
@@ -82,6 +82,7 @@ import { elementsOf, period } from '../world/orbit.ts';
 import { julianDate, terrestrialTime } from '../world/time.ts';
 import { ABORT_ARMED, type CockpitHost, Deck, type DeckSpec, GUARD, KEEP, MOST, START, type ThrottleView, tank } from './deck.ts';
 import type { NavSample } from './navball.ts';
+import { coastDrops } from './drops.ts';
 import { pack } from './tape.ts';
 import { type Passed, termsOf } from '../sim/core/gravity.ts';
 import { KM, RISING, ABOVE_AIR, PHASES, phaseOf } from './phases/phase.ts';
@@ -1133,30 +1134,12 @@ export class OrbitDeck extends Deck {
     return whole;
   }
 
+  /** When each of the flight's drops leaves on this flight flown on with `plan` from `whole`'s parting (drops.ts `coastDrops`). */
   coastDrops(plan: FlightPlan, whole: FlownWhole): number[] {
-    const parting = coastEvents(plan).parting;
-    const parts = new Set(parting?.do.flatMap((a) => ('separate' in a ? [a.separate] : [])));
-    const ejection = eventOf(plan, downOf(plan)?.ejection ?? '');
-    const ejects = new Set(ejection?.do.flatMap((a) => ('separate' in a ? [a.separate] : [])));
-    const first = downOf(plan)?.bodies[0]?.id ?? '';
-    const landed = whole.down?.landed[first]?.at ?? Infinity;
-    const seq = sequenceOf(plan);
-    const ascentJoints = new Set([
-      ...seq.stages.map((s) => s.joint),
-      ...seq.drops.filter((d) => d.at <= seq.stages.at(-1)!.sep).map((d) => d.joint),
-    ]);
-    return this.flight.flies!.drops.map((d, i) => {
-      if (d.on && ascentJoints.has(d.on.split('/')[0]!)) return this.run!.dropped[i]!;
-      if (d.on && ejects.has(d.on) && whole.down) return whole.down.ejected;
-      if (d.on && parts.has(d.on)) {
-        const t = shipOf(plan).parted;
-        return t < landed ? t : Infinity;
-      }
-      if (d.rides?.length) return whole.down?.tracks[d.rides[0]!.body]?.[0]?.t ?? Infinity;
-      const event = plan.events.find((e) => e.do.some((a) => 'separate' in a && a.separate === d.on?.split('/')[0]));
-      const when = clockAt(plan, event);
-      if (event) return when >= whole.ascent.separation.t && when <= landed ? when : Infinity;
-      return this.record!.dropped[i]!;
+    return coastDrops(this.flight, plan, whole, {
+      ascent: this.run!.dropped,
+      record: this.record!.dropped,
+      live: this.mine !== null ? (this.state?.drops ?? null) : null,
     });
   }
 
