@@ -517,7 +517,7 @@ if (isMainThread && import.meta.url === 'file://' + process.argv[1]) {
     for (const [k, v] of Object.entries(now))
       if (was && !(v <= (was[k] ?? 0)))
         throw new Error(`${k}: ${v} findings, the baseline allows ${was[k] ?? 0}: fix it, the baseline only goes down`);
-    writeFileSync(BASELINE, `${JSON.stringify(Object.fromEntries(Object.entries(now).sort()), null, 1)}\n`);
+    writeFileSync(BASELINE, `${JSON.stringify(Object.fromEntries(Object.entries(now).sort()), null, 2)}\n`);
     process.stdout.write(`baseline: ${Object.keys(now).length} models still to put right\n`);
     process.exit(0);
   }
