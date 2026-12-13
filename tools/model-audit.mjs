@@ -268,7 +268,7 @@ export function fights(s, { across = false } = {}) {
         if (!inside(pos, tris, u, q, 1e-6)) return;
         const pair = [names[owner[t]], names[owner[u]]].sort();
         const mat = [mats[material[t]]?.name ?? '-', mats[material[u]]?.name ?? '-'].sort();
-        const key = pair.join(' / ') + ' (' + mat.join(' / ') + ')';
+        const key = `${pair.join(' / ')} (${mat.join(' / ')})`;
         const was = found.get(key);
         const gap = Math.abs(s);
         if (!was) found.set(key, { pair, materials: mat, samples: 1, gap, at: p.map((v) => +v.toFixed(3)) });
@@ -305,7 +305,7 @@ export function windings(s) {
     // weld
     const id = new Map();
     const weld = (v) => {
-      const key = Math.round(pos[v * 3] * 1e5) + ',' + Math.round(pos[v * 3 + 1] * 1e5) + ',' + Math.round(pos[v * 3 + 2] * 1e5);
+      const key = `${Math.round(pos[v * 3] * 1e5)},${Math.round(pos[v * 3 + 1] * 1e5)},${Math.round(pos[v * 3 + 2] * 1e5)}`;
       let w = id.get(key);
       if (w === undefined) id.set(key, (w = id.size));
       return w;
@@ -350,7 +350,7 @@ export function windings(s) {
     for (const e of edges.values()) if (e.length !== 2 || e[0][1] === e[1][1]) for (const [f] of e) openRoots.add(find(f));
     const volume = new Map();
     const pieceArea = new Map();
-    corner.forEach((c, f) => {
+    corner.forEach((_c, f) => {
       const r = find(f);
       const t = single[f];
       const [a, b, d] = [tris[t * 3] * 3, tris[t * 3 + 1] * 3, tris[t * 3 + 2] * 3];
@@ -452,14 +452,14 @@ export async function auditModel({ file, levels }) {
   const shapes = [];
   for (const [level, path] of levels.entries()) {
     if (!existsSync(at(path))) {
-      findings.push({ kind: 'missing-level', level, detail: path + ' is not there' });
+      findings.push({ kind: 'missing-level', level, detail: `${path} is not there` });
       shapes.push(null);
       continue;
     }
     const s = await soup(path);
     const sh = shape(s);
     shapes.push(sh);
-    if (sh.nan) findings.push({ kind: 'not-a-number', level, detail: sh.nan + ' corners' });
+    if (sh.nan) findings.push({ kind: 'not-a-number', level, detail: `${sh.nan} corners` });
     if (sh.empty.length) findings.push({ kind: 'empty-mesh', level, detail: sh.empty.join(', ') });
     for (const f of fights(s)) findings.push({ kind: 'z-fight', level, detail: f });
     for (const w of windings(s)) findings.push({ kind: 'winding', level, detail: w });
@@ -504,7 +504,7 @@ if (!isMainThread && workerData?.audit) {
   );
 }
 
-if (isMainThread && import.meta.url === 'file://' + process.argv[1]) {
+if (isMainThread && import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const jsonAt = args.indexOf('--json');
   const json = jsonAt >= 0 ? args.splice(jsonAt, 2)[1] : null;
@@ -547,7 +547,7 @@ if (isMainThread && import.meta.url === 'file://' + process.argv[1]) {
   if (json)
     writeFileSync(
       json,
-      JSON.stringify(all, (k, v) => (v instanceof Set ? [...v] : v), 1),
+      JSON.stringify(all, (_k, v) => (v instanceof Set ? [...v] : v), 1),
     );
   process.exitCode = all.some((r) => r.findings.length) ? 1 : 0;
 }
