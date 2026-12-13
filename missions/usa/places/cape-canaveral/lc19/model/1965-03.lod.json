@@ -2,32 +2,35 @@
   "about": "Levels of detail: the size on screen (pixels a metre) above which each finer level is drawn, and the pixels of 1280 x 800 that differed between two levels as [size, pixels] pairs, smallest size first, up to the first at which too many did (first from level 0 to 1, then 1 to 2), in whichever of the two looks more differed. Allowed: 100 and 350. Written by tools/lod-thresholds.mjs --measure; \"\" is the model as a whole.",
   "above": {
     "AirConditioningShed": [8, 7],
-    "Blockhouse": [8, 3.5],
+    "Blockhouse": [8, 2.5],
     "Cableway": [8, 3.5],
     "DecontaminationBuilding": [28, 20],
     "Fence": [8, 2],
     "Flume": [8, 2.5],
-    "FuelHoldingArea": [8, 5],
-    "OxidizerHoldingArea": [8, 7],
+    "FuelHoldingArea": [8, 3.5],
+    "OxidizerHoldingArea": [8, 3.5],
     "Roads": [8, 2],
     "SupportBuilding": [20, 14]
   },
   "measured": {
-    "AirConditioningShed": [[[2.5, 41], [3.5, 83], [5, 162]], [[2.5, 0], [3.5, 0], [5, 0], [7, 0], [10, 0], [14, 0], [20, 0], [28, 0]]],
-    "Blockhouse": [[[2.5, 57], [3.5, 78], [5, 201]], [[2.5, 103], [3.5, 192], [5, 385]]],
+    "AirConditioningShed": [
+      [[2.5, 32], [3.5, 52], [5, 110]],
+      [[2.5, 8], [3.5, 21], [5, 32], [7, 48], [10, 71], [14, 110], [20, 244], [28, 465]]
+    ],
+    "Blockhouse": [[[2.5, 110]], [[2.5, 262], [3.5, 515]]],
     "Cableway": [[[2.5, 0], [3.5, 0]], [[2.5, 0], [3.5, 0]]],
     "DecontaminationBuilding": [
-      [[2.5, 0], [3.5, 0], [5, 0], [7, 0], [10, 4], [14, 5], [20, 8], [28, 10]],
-      [[2.5, 0], [3.5, 0], [5, 0], [7, 0], [10, 1], [14, 1], [20, 0], [28, 1]]
+      [[2.5, 0], [3.5, 0], [5, 0], [7, 1], [10, 4], [14, 6], [20, 9], [28, 14]],
+      [[2.5, 11], [3.5, 19], [5, 32], [7, 41], [10, 84], [14, 158], [20, 245], [28, 498]]
     ],
     "Fence": [[], []],
-    "Flume": [[[2.5, 0]], [[2.5, 0]]],
-    "FuelHoldingArea": [[[2.5, 23], [3.5, 25], [5, 54]], [[2.5, 6], [3.5, 21], [5, 41]]],
-    "OxidizerHoldingArea": [[[2.5, 7], [3.5, 18], [5, 31], [7, 54]], [[2.5, 11], [3.5, 25], [5, 51], [7, 139]]],
+    "Flume": [[[2.5, 0]], [[2.5, 1]]],
+    "FuelHoldingArea": [[[2.5, 129]], [[2.5, 153], [3.5, 221], [5, 413]]],
+    "OxidizerHoldingArea": [[[2.5, 91], [3.5, 150]], [[2.5, 126], [3.5, 200], [5, 367]]],
     "Roads": [[], []],
     "SupportBuilding": [
-      [[2.5, 0], [3.5, 2], [5, 4], [7, 3], [10, 3], [14, 7], [20, 10]],
-      [[2.5, 0], [3.5, 0], [5, 0], [7, 0], [10, 0], [14, 0], [20, 0]]
+      [[2.5, 0], [3.5, 2], [5, 4], [7, 4], [10, 5], [14, 11], [20, 15]],
+      [[2.5, 18], [3.5, 33], [5, 48], [7, 77], [10, 144], [14, 249], [20, 448]]
     ]
   }
 }
