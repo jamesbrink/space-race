@@ -14,6 +14,7 @@
 import { globSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { atSite } from '../src/app/address.ts';
 import { flag, launch, open, opt, url as urlOf } from './browser.mjs';
 
 const args = process.argv.slice(2);
@@ -26,19 +27,20 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 /** What of a part's moves are to be checked: a slide or a drive with wheels or with `runs`. */
 const flights = [];
 for (const file of globSync('missions/*/*/flights/*/flight.ts', { cwd: root })) {
-  const { flight } = await import(pathToFileURL(join(root, file)).href);
+  // (as the site stages it: what stands only in the gallery is not there, so a model is found by its id, not its place in the list)
+  const flight = atSite((await import(pathToFileURL(join(root, file)).href)).flight);
   if (!flight.site || (only && flight.id !== only)) continue;
   const moving = [];
-  flight.models.forEach((model, m) => {
+  for (const model of flight.models) {
     for (const part of model.parts)
       for (const [clocked, moves] of [
         [false, part.moves ?? []],
         [true, part.clocked ?? []],
       ])
         moves.forEach((move, i) => {
-          if (move.kind === 'slide' || move.kind === 'drive') moving.push({ model: m, part: part.node, clocked, index: i });
+          if (move.kind === 'slide' || move.kind === 'drive') moving.push({ model: model.id, part: part.node, clocked, index: i });
         });
-  });
+  }
   if (moving.length) flights.push({ id: flight.id, moving });
 }
 flights.sort((a, b) => a.id.localeCompare(b.id));
@@ -281,11 +283,12 @@ for (const flight of flights) {
     };
     const out = [];
     for (const mv of moving) {
-      const def = defs[mv.model];
+      const at = defs.findIndex((d) => d.id === mv.model);
+      const def = defs[at];
       const part = def.parts.find((p) => p.node === mv.part);
       const move = (mv.clocked ? part.clocked : part.moves)[mv.index];
       const nodeName = move.node ?? part.node;
-      const s = staged[mv.model];
+      const s = staged[at];
       const levels = s.levels.filter(Boolean);
       const runs =
         move.runs ??
