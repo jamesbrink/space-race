@@ -4,7 +4,8 @@ A crew figure (sk_1.py) is one man at a hundred thousand triangles, skinned so t
 pad on the morning of a flight has forty or fifty people on it, standing. So these are another kind of figure on the
 same body: the measures and joints are figurelib's (`figurelib.man`, scaled to a stature and a build), the face is
 figurelib's face read on rows set at its features, with ears and a cut of hair, and the clothes are a handful of plain
-forms over them, at some 2,900 triangles a man (1,600 at the far level of detail). They are posed once, standing: a figure is meshes in its group's
+forms over them, at some 2,900 triangles a man (1,900 at the middle level of detail, 1,050 at the far one). They are
+posed once, standing: a figure is meshes in its group's
 node, one mesh a material, so a group of eight is a dozen draws (`Party`). A group the viewer walks off is the same,
 but each man jointed to the crew's joints on a skeleton of the group's, under a node of his own (`Walkers`).
 
@@ -266,8 +267,14 @@ def coarse() -> bool:
     return srlib.DETAIL < 0.5
 
 
+def thinned() -> bool:
+    """Whether this is any level but the nearest: the head, the hair and the ears on fewer rows and columns. (What is
+    turned or lofted is thinned at the middle level by srlib itself: twelve sides are eight.)"""
+    return srlib.DETAIL < 0.75
+
+
 def _n(sides: int) -> int:
-    return max(5, round(sides * (0.6 if coarse() else 1.0)))
+    return max(5, round(sides * (0.5 if coarse() else 1.0)))
 
 
 class _Figure:
@@ -312,8 +319,32 @@ class _Figure:
         ref=(0, 1, 0),
         caps=(True, True),
         fine: int = 2,
+        swallowed: bool = False,
     ) -> None:
-        self(key).loft([tuple(p) for p in pts], list(radii), _n(segs), ref=ref, resample=1 if coarse() else fine, caps=caps)
+        """A tube through `pts`. `swallowed` (a sleeve, drawn straight between its rings): leave out the faces a sharp
+        turn swallows. Where two rings swing through each other on the inside of a bend (at the sleeve's head, inside
+        the coat, on every arm; at a sharp elbow) the faces between them there are turned over, looking into the arm:
+        nothing sees their fronts, and shaded smooth with their neighbours they are lit from behind."""
+        mb = self(key)
+        first = len(mb.faces)
+        mb.loft([tuple(p) for p in pts], list(radii), _n(segs), ref=ref, resample=1 if coarse() else fine, caps=caps)
+        if not swallowed:
+            return
+        axis = [Vector(p) for p in pts]
+        kept = []
+        for face in mb.faces[first:]:
+            vs = [Vector(mb.verts[i]) for i in face]
+            if len(vs) != 4:
+                kept.append(face)
+                continue
+            c = sum(vs, Vector()) / 4
+            on = min((_closest(c, a, b) for a, b in zip(axis, axis[1:])), key=lambda q: (q - c).length_squared)
+            out = (c - on).normalized()
+            # (either way it may be cut in two: a face twisted between its rings has one half turned over)
+            halves = [(vs[i] - vs[i - 1]).cross(vs[(i + 1) % 4] - vs[i - 1]) for i in range(4)]
+            if all(nm.length < 1e-9 or nm.normalized().dot(out) > -0.5 for nm in halves):
+                kept.append(face)
+        mb.faces[first:] = kept
 
     def lathe(self, key: str, prof: Sequence[tuple[float, float]], segs: int, matrix: Matrix, arc: tuple[float, float] | None = None) -> None:
         if arc:
@@ -338,6 +369,34 @@ def _unit(v) -> Vector:
     return Vector(v).normalized()
 
 
+def _closest(p: Vector, a: Vector, b: Vector) -> Vector:
+    """The point of the stretch from `a` to `b` nearest `p`."""
+    ab = b - a
+    return a + ab * max(0.0, min(1.0, (p - a).dot(ab) / max(ab.length_squared, 1e-12)))
+
+
+def _room(a: Vector, b: Vector, ta: Vector, tb: Vector, ra: float, rb: float) -> bool:
+    """Whether two rings of a tube, at `a` and `b`, square to `ta` and `tb` and of radii `ra` and `rb`, keep clear of
+    each other on the inside of the bend between them. Rings that swing through each other there make faces that are
+    turned over: lit from behind, and found by the audit."""
+    ab = b - a
+    lean = sum(r * math.tan(min(1.5, t.angle(ab))) for t, r in ((ta, ra), (tb, rb)) if r)
+    return lean < ab.length
+
+
+def _bend(before: Vector, e: Vector, u: Vector, w: Vector, after: Vector, r: float, limb: float) -> float:
+    """How far either side of an elbow at `e` its two rings stand at the far level (cm), on an arm that comes down `u` from `before` and
+    goes on along `w` to `after`, of radius `r` there: 4.5 cm, or as much more as a sharp bend of a thick sleeve needs for
+    the two not to swing through each other inside it (never more than 0.42 of the shorter of the two limbs)."""
+    d = 4.5
+    while d < 0.42 * limb:
+        a, b = e - u * d, e + w * d
+        if _room(a, b, b - before, after - a, r, r):
+            break
+        d += 0.75
+    return d
+
+
 def figure(p: Person, jointed: bool = False) -> _Figure:
     """A person, standing, in centimetres. `jointed`: also where each of the crew's joints is in him as built
     (`_Figure.joints`, srlib.FIGURE's and the two halves at the hips) and how much each vertex follows each of them
@@ -355,7 +414,9 @@ def figure(p: Person, jointed: bool = False) -> _Figure:
     for sx in (1, -1):
         f.mark("legs")
         fwd = -step / 2 * sx  # the left foot forward of the right by `step`: -Y is ahead
-        rows = [body.leg[i] for i in (1, 3, 5, 7, 8)]  # the hip, the thigh, the knee, the calf, the ankle
+        # the hip, the thigh, the knee, the calf, the ankle; far off the hip, the knee and the ankle (and the calf, where a
+        # boot's top is cut at it)
+        rows = [body.leg[i] for i in (((1, 5, 7, 8) if d.boots else (1, 5, 8)) if coarse() else (1, 5, 7, 8) if thinned() else (1, 3, 5, 7, 8))]
         z_top = rows[0][2]
         path, radii = [], []
         for x, y, z, a, b in rows:
@@ -393,6 +454,10 @@ def figure(p: Person, jointed: bool = False) -> _Figure:
         out = math.radians(9.0 * sx)
         toe = Vector((math.sin(out), -math.cos(out), 0.0))
         shoe = [(-9.0, 3.3, 3.2, 3.1), (-3.5, 4.4, 3.7, 3.7), (6.0, 4.9, 3.2, 3.2), (15.0, 4.5, 2.3, 2.3), (19.5, 2.8, 1.5, 1.6)]
+        if coarse():  # (far off: the heel, the ball and the toe)
+            shoe = [shoe[0], (1.5, 4.9, 3.5, 3.5), shoe[4]]
+        elif thinned():
+            shoe = [shoe[0], shoe[1], (9.0, 4.9, 3.0, 3.0), shoe[4]]
         f.tube(
             "leather", [(ax + toe.x * s, ay + toe.y * s, zc_) for s, _, _, zc_ in shoe], [(a, b) for _, a, b, _ in shoe], 10, ref=(0, 0, 1), fine=1
         )
@@ -425,6 +490,8 @@ def figure(p: Person, jointed: bool = False) -> _Figure:
     # (the body's own table runs on up into a suit's neck ring: a coat stops at the shoulders' slope, and the neck is its own)
     slope = body.neck_z - 4.0
     trunk = [(z, a + d.bulk, b + d.bulk) for z, a, b in body.torso if body.waist_z - 1.0 <= z <= slope]
+    if coarse():  # (far off, every other of the trunk's sections, and the last)
+        trunk = [row for i, row in enumerate(trunk) if i % 2 == 0 or i == len(trunk) - 1]
     neck_r = 7.6 + 0.3 * d.bulk
     trunk.append((body.neck_z - 1.2, neck_r, 7.2 + 0.3 * d.bulk))
     hip_a, hip_b = max(a for z, a, b in body.torso if z < body.waist_z) + d.bulk, max(b for z, a, b in body.torso if z < body.waist_z) + d.bulk
@@ -503,7 +570,7 @@ def figure(p: Person, jointed: bool = False) -> _Figure:
             coat.lathe(
                 d.buttons,
                 [(0.0, -0.5), (1.0, -0.5), (0.7, 0.3), (0.0, 0.55)],
-                6,
+                4 if thinned() else 6,
                 Matrix.Translation((0, 0.6 - b_at - 0.1, z)) @ Matrix.Rotation(math.radians(90), 4, "X"),
             )
 
@@ -533,12 +600,16 @@ def figure(p: Person, jointed: bool = False) -> _Figure:
             (row[7][3] + 0.5, row[7][4] + 0.5),
         )
         if u.dot(w) < -0.2:
-            # (the forearm a few millimetres slighter than the upper arm, as it is: where the two lie along each other
-            # inside the fold their sides would otherwise be one surface drawn twice)
+            # (the forearm a centimetre slighter than the upper arm at the elbow: where the two lie along each other inside
+            # the fold their sides would otherwise be one surface drawn twice, and at a level of fewer, broader sides half
+            # that was not enough)
             runs = [
                 ([first, s, s + u * (upper * 0.5), e + u * 1.5], [row[0][3:], head_r, mid_r, elbow_r]),
-                ([e - w * 1.5, e + w * (fore * 0.6), wrist], [(elbow_r[0] - 0.5, elbow_r[1] - 0.5), (fore_r[0] - 0.3, fore_r[1] - 0.3), cuff_r]),
+                ([e - w * 1.5, e + w * (fore * 0.6), wrist], [(elbow_r[0] - 1.0, elbow_r[1] - 1.0), (fore_r[0] - 0.5, fore_r[1] - 0.5), cuff_r]),
             ]
+        elif coarse():  # (far off: the shoulder, the elbow's two rings and the wrist)
+            bend = _bend(s, e, u, w, wrist, max(elbow_r) + out_, min(upper, fore))
+            runs = [([first, s, e - u * bend, e + w * bend, wrist], [row[0][3:], head_r, elbow_r, elbow_r, cuff_r])]
         else:
             runs = [
                 (
@@ -569,17 +640,21 @@ def figure(p: Person, jointed: bool = False) -> _Figure:
             bare[0] = ([s + u * (upper * (end - 0.12)), *pts[2:]], [rad[2], *rad[2:]])
             for i, (pts, rad) in enumerate(bare):
                 coat.mark(f"{'upper' if i == 0 else 'fore'}.{S}" if folded else f"arm.{S}")
-                coat.tube("skin", pts, rad, 10, ref=(0, 1, 0.01), fine=1)
+                coat.tube("skin", pts, rad, 10, ref=(0, 1, 0.01), fine=1, swallowed=True)
         else:
             for i, (pts, rad) in enumerate(runs):
                 coat.mark(f"{'upper' if i == 0 else 'fore'}.{S}" if folded else f"arm.{S}")
-                coat.tube(d.coat, pts, [(a + out_, b + out_) for a, b in rad], 12, ref=(0, 1, 0.01), fine=1)
+                coat.tube(d.coat, pts, [(a + out_, b + out_) for a, b in rad], 12, ref=(0, 1, 0.01), fine=1, swallowed=True)
         coat.mark(f"arm.{S}")
         if d.armband and sx > 0:
+            # (on the sleeve as it is drawn: of the sleeve's own sides, so that its faces lie over the sleeve's, and where
+            # the sleeve runs straight from the shoulder to the elbow, far off, of its thickness there)
             a, b = row[3][3:]
-            coat.tube(
-                d.armband, [s + u * (upper * 0.42), s + u * (upper * 0.66)], [(a + out_ + 0.5, b + out_ + 0.5)] * 2, 14, ref=(0, 1, 0.01), fine=1
-            )
+            band_r = [(a + out_ + 0.5, b + out_ + 0.5)] * 2
+            if coarse() and not folded:
+                shares = [min(1.0, k * upper / (upper - bend)) for k in (0.42, 0.66)]
+                band_r = [tuple(h + (el - h) * k + out_ + 0.5 for h, el in zip(head_r, elbow_r)) for k in shares]
+            coat.tube(d.armband, [s + u * (upper * 0.42), s + u * (upper * 0.66)], band_r, 12, ref=(0, 1, 0.01), fine=1)
         if d.boards:
             coat.mark("trunk")
             # a shoulder board, lying on the coat's slope from the collar out to the sleeve's head
@@ -600,7 +675,17 @@ def figure(p: Person, jointed: bool = False) -> _Figure:
         # (the fingers hang a little curled, toward the palm)
         hand = [wrist - w * 1.0, wrist + w * (4.5 * k), wrist + w * (9.5 * k) - flat * (0.8 * k), wrist + w * (14.5 * k) - flat * (3.0 * k)]
         glove = d.gloves or "skin"
-        coat.tube(glove, hand, [(2.9 * k, 2.4 * k), (4.5 * k, 2.2 * k), (4.3 * k, 2.0 * k), (2.9 * k, 1.5 * k)], 8, ref=tuple(flat), fine=1)
+        coat.tube(
+            glove,
+            hand,
+            [(2.9 * k, 2.4 * k), (4.5 * k, 2.2 * k), (4.3 * k, 2.0 * k), (2.9 * k, 1.5 * k)],
+            6 if thinned() else 8,
+            ref=tuple(flat),
+            fine=1,
+        )
+        if coarse():  # (far off the hand is the mitt alone)
+            coat.mark("trunk")
+            continue
         thumb = wrist + w * (4.5 * k) + across * (3.6 * k * sx)
         coat.tube(
             glove,
@@ -750,7 +835,8 @@ HAIRLINE = (
 # The columns the hair is drawn on, the same to either side: closer where its edge climbs or falls steeply (before and
 # behind the ear), so that no stretch of its edge is a chord long enough to cut in toward the skin
 HAIR_COLUMNS = (0, 20, 40, 58, 70, 79, 84, 86, 88, 90, 104, 116, 126, 136, 150, 165, 180)
-HAIR_COLUMNS_FAR = (0, 22, 42, 60, 72, 80, 85, 88, 92, 110, 120, 130, 145, 160, 180)
+HAIR_COLUMNS_MID = (0, 22, 42, 60, 72, 80, 85, 88, 92, 110, 120, 130, 145, 160, 180)
+HAIR_COLUMNS_FAR = (0, 30, 58, 72, 81, 88, 108, 128, 152, 180)
 
 
 def _hairline(deg: float) -> float:
@@ -771,14 +857,17 @@ def _head(top: _Figure, body, d: Dress) -> None:
     a, b, c = body.skull
     k = c / 11.0  # (the figures in centimetres are for figurelib's skull: scaled with this man's)
     head = body.head
-    far = coarse()
-    # the rows (shares of the half-height) and the columns (degrees round from the face: closer across the face)
+    far, mid = coarse(), thinned()
+    # the rows (shares of the half-height) and the columns (degrees round from the face: closer across the face): at
+    # each level a row still at the chin, the mouth, the nose's tip, the eyes and the brow
     rows = (
-        (-0.95, -0.72, -0.5, -0.34, -0.12, 0.19, 0.48, 0.74, 0.92)
+        (-0.95, -0.62, -0.34, -0.12, 0.19, 0.58, 0.9)
         if far
+        else (-0.95, -0.72, -0.5, -0.34, -0.12, 0.19, 0.48, 0.74, 0.92)
+        if mid
         else (-0.97, -0.8, -0.62, -0.5, -0.34, -0.22, -0.06, 0.19, 0.36, 0.56, 0.76, 0.92)
     )
-    nf, nb = (8, 5) if far else (10, 6)
+    nf, nb = (6, 4) if far else (8, 5) if mid else (10, 6)
     front = [96.0 * math.copysign(abs(u) ** 1.35, u) for u in (-1 + 2 * j / nf for j in range(nf))]
     phis = [math.radians(v) for v in front] + [math.radians(96.0 + 168.0 * j / nb) for j in range(nb)]
 
@@ -801,9 +890,28 @@ def _head(top: _Figure, body, d: Dress) -> None:
     faces += [(top_row + j, top_row + (j + 1) % n, crown) for j in range(n)]  # the crown, rounded to a point over it
     top("skin").add(verts, faces)
 
+    def on_skin(x: float, z: float) -> tuple[Vector, Vector, list[float]]:
+        """The face as it is drawn, at so far to his left of the middle and so far over the eyes (cm): the point of the
+        skin's own mesh there, the way it looks, and where that row's columns are across the face."""
+        r = max(i for i in range(len(zs) - 1) if zs[i] <= z)
+        t = (z - zs[r]) / (zs[r + 1] - zs[r])
+        lo, hi = ([Vector(verts[i * n + j]) for j in range(nf)] for i in (r, r + 1))
+        row = [p.lerp(q, t) for p, q in zip(lo, hi)]
+        j = max(i for i in range(nf - 1) if row[i].x - head.x <= x)
+        s = (x - (row[j].x - head.x)) / (row[j + 1].x - row[j].x)
+        up = (hi[j] - lo[j]).lerp(hi[j + 1] - lo[j + 1], s)
+        nm = (row[j + 1] - row[j]).cross(up).normalized()
+        return row[j].lerp(row[j + 1], s), (-nm if nm.y > 0 else nm), [p.x - head.x for p in row]
+
     # the ears: a rounded leaf on each side, behind the middle (clear of the sideburn) and tipped back, standing a centimetre
     # off the head
-    ear = [(0.0, -0.6), (1.4, -0.5), (1.5, 0.3), (1.0, 0.9), (0.0, 0.8)]
+    ear = (
+        [(0.0, -0.6), (1.5, 0.1), (0.0, 0.8)]
+        if far
+        else [(0.0, -0.6), (1.5, -0.2), (1.0, 0.9), (0.0, 0.8)]
+        if mid
+        else [(0.0, -0.6), (1.4, -0.5), (1.5, 0.3), (1.0, 0.9), (0.0, 0.8)]
+    )
     for sx in (1, -1):
         ez, ey = -1.2 * k, 1.4 * k
         side = a * math.sqrt(max(0.0, 1 - (ey / b) ** 2 - (ez / c) ** 2))
@@ -814,10 +922,26 @@ def _head(top: _Figure, body, d: Dress) -> None:
             @ basis
             @ Matrix.Diagonal((k, 2.0 * k, 1.0, 1.0))
         )
-        top.lathe("skin", ear, 6 if far else 8, place)
+        top.lathe("skin", ear, 5 if far else 6 if mid else 8, place)
 
     if not far:
         for sx in (1, -1):  # the eyes: a dark bead in each socket, and a brow over it
+            if mid:
+                # At the middle level the face is on fewer columns, and an eye falls within one flat face of it: a bead
+                # sunk in the true socket lies in that face. So the eye is a low cone set on the skin as it is drawn, its
+                # rim 3 mm under and its point 3 mm proud (steep, so that its sides cross the skin and do
+                # not lie along it); and the brow follows the skin's own columns, 6 mm off it.
+                at, nm, _ = on_skin(sx * 3.15, 0.55)
+                across = Vector((0.0, 0.0, 1.0)).cross(nm).normalized()
+                m = Matrix.Translation(at) @ Matrix((across, nm.cross(across), nm)).transposed().to_4x4() @ Matrix.Diagonal((1.25, 1.0, 1.0, 1.0))
+                top("hair").lathe([(0.0, -0.5), (0.9, -0.3), (0.0, 0.3)], 6, matrix=m)
+                xs = sorted({1.3, 4.6, *[abs(x) for x in on_skin(sx * 3.0, 2.5)[2] if 1.6 < sx * x < 4.3]})
+                brow = []
+                for x in xs:
+                    q, qn, _ = on_skin(sx * x, 2.35 + 0.35 * math.sin((x - 1.3) / 3.6 * math.pi))
+                    brow.append(q + qn * 0.6)
+                top.tube(d.hair, brow, [(0.32, 0.22)] * (len(brow) - 1) + [(0.22, 0.18)], 4, ref=(0, -1, 0), fine=1)
+                continue
             at = figurelib.head_point(sx * 3.15, 0.55)
             top("hair").lathe(
                 [(0.0, -0.5), (0.9, -0.3), (0.9, 0.1), (0.0, 0.45)],
@@ -835,8 +959,8 @@ def _head(top: _Figure, body, d: Dress) -> None:
     if d.hat == "helmet":
         return
     under = 5.0 * k if d.hat else None
-    ring_n = 4 if far else 5
-    cols = HAIR_COLUMNS_FAR if far else HAIR_COLUMNS
+    ring_n = 4 if thinned() else 5  # (no fewer: three rings' faces from the edge to the crown cut in under the skull)
+    cols = HAIR_COLUMNS_FAR if far else HAIR_COLUMNS_MID if mid else HAIR_COLUMNS
     degs = [float(v) for v in cols] + [-float(v) for v in reversed(cols[1:-1])]  # round from the face to his left, back, his right
     hv: list[tuple[float, float, float]] = []
     hf: list[tuple[int, ...]] = []
@@ -844,10 +968,12 @@ def _head(top: _Figure, body, d: Dress) -> None:
 
     def thick(z: float, deg: float, edge: bool) -> float:
         # (under a hat, close cropped and up inside its band: as thick as the band leaves room for, clear of its outside)
-        if edge or under is not None:
+        if under is not None:
             return 0.45
+        if edge:  # (far off it stands 2 mm further off all over: the skin under it is on four columns behind the ears)
+            return 0.65 if far else 0.45
         fore = max(0.0, math.cos(math.radians(deg)))
-        return 0.55 + 0.25 * fore + 0.7 * figurelib.smooth(z, 4.0 * k, 10.0 * k)
+        return (0.75 if far else 0.55) + 0.25 * fore + 0.7 * figurelib.smooth(z, 4.0 * k, 10.0 * k)
 
     # (the rings are spaced by the angle up the skull from the edge to the crown, not by height: spaced by height, the
     # last ring before the crown was low at the back, and the faces from it to the crown cut in through the skull)
