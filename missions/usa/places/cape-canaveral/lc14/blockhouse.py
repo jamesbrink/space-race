@@ -161,7 +161,7 @@ def fittings(parts: Parts) -> None:
     out = (math.cos(a), math.sin(a))
     foot = at(APOTHEM + 0.5, EAST, 0.0)
     parts.ladder(g, "wall", foot, (foot[0], foot[1], APRON + WALL + 1.2), face=(-out[0], -out[1], 0), mat="galv")
-    top = at(APOTHEM - 1.6, EAST, WALL + 1.2)
+    top = at(APOTHEM - 1.6, EAST, WALL + 1.25)  # (the landing half an inch over the wall's head, which it stands on)
     box(deck, (top[0] - 1.6, top[1] - 1.8, top[2] - 0.25), (top[0] + 1.3, top[1] + 1.8, top[2]))
     stairs(st, (top[0] - 1.6, top[1], top[2]), (lo[0] + 5.0, lo[1], lo[2]), 3.0)
     stair_rails(rail, (top[0] - 1.6, top[1], top[2]), (lo[0] + 5.0, lo[1], lo[2]), 3.0, 3.0)

@@ -122,7 +122,7 @@ def tracks(parts: Parts) -> None:
     parts.node(g, None, (0.0, 0.0, APRON))
     rails = parts(g, "rail", True)
     for s in (-1, 1):
-        rail(rails, [(s * RAIL_X, -19.0, RAIL_TOP), (s * RAIL_X, PIT[0], RAIL_TOP)])
+        rail(rails, [(s * RAIL_X, -19.0, RAIL_TOP), (s * RAIL_X, PIT[0] - 0.05, RAIL_TOP)])  # (its end half an inch inside the pit's wall)
         box(parts(g, "grey/stops"), (s * RAIL_X - 0.5, -20.2, APRON), (s * RAIL_X + 0.5, -19.0, APRON + 1.6))  # the buffer at the rail's end
 
 

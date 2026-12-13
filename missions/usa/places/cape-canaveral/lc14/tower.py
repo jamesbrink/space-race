@@ -71,14 +71,15 @@ def frame(parts: Parts) -> None:
     for k, (z0, z1) in enumerate(zip(LEVELS, LEVELS[1:])):
         for i in range(4):
             j = (i + 1) % 4
-            beam(red, corner(i, z1), corner(j, z1), 0.45)
+            # (a girt's and a diagonal's ends are inside the legs: left open, so that none lies in a platform's edge)
+            beam(red, corner(i, z1), corner(j, z1), 0.45, caps=False)
             # an X on the east and south faces; one diagonal on the west, but where the tower is entered from the deck
             # and at the level the bascule is boarded from; the north face, where the half landings stand, has none
             if i in (1, 2):
-                beam(red, corner(i, z0), corner(j, z1), 0.34)
-                beam(red, corner(j, z0), corner(i, z1), 0.34)
+                beam(red, corner(i, z0), corner(j, z1), 0.34, caps=False)
+                beam(red, corner(j, z0), corner(i, z1), 0.34, caps=False)
             elif i == 3 and k not in (0, HINGE_LEVEL):
-                beam(red, corner(i, z0), corner(j, z1), 0.34)
+                beam(red, corner(i, z0), corner(j, z1), 0.34, caps=False)
     for i in range(4):  # its feet on the deck
         x, y, _ = corner(i, 0.0)
         box(parts(g, "grey/feet"), (x - 1.0, y - 1.0, 0.0), (x + 1.0, y + 1.0, 0.25))
@@ -185,11 +186,12 @@ def bascule(parts: Parts) -> None:
     for x in (xa + 0.15, xb - 0.15):
         for y in (y_end + 0.15, END_Y - 0.15):
             beam(red, (x, y, SILL), (x, y, SILL + h), 0.22)
-        beam(red, (x, y_end + 0.15, SILL + h), (x, END_Y - 0.15, SILL + h), 0.2)
-        beam(red, (x, y_end + 0.15, SILL), (x, END_Y - 0.15, SILL + h), 0.14)
-        beam(red, (x, END_Y - 0.15, SILL), (x, y_end + 0.15, SILL + h), 0.14)
+        # (the top frame's and the braces' ends are inside the posts, in the net's own planes: left open)
+        beam(red, (x, y_end + 0.15, SILL + h), (x, END_Y - 0.15, SILL + h), 0.2, caps=False)
+        beam(red, (x, y_end + 0.15, SILL), (x, END_Y - 0.15, SILL + h), 0.14, caps=False)
+        beam(red, (x, END_Y - 0.15, SILL), (x, y_end + 0.15, SILL + h), 0.14, caps=False)
     for y in (y_end + 0.15, END_Y - 0.15):
-        beam(red, (xa + 0.15, y, SILL + h), (xb - 0.15, y, SILL + h), 0.2)
+        beam(red, (xa + 0.15, y, SILL + h), (xb - 0.15, y, SILL + h), 0.2, caps=False)
     # net: the east side, the far end east of the hatch, and the south side east of the gangway
     quads = [
         [(xb - 0.15, y_end + 0.15, SILL), (xb - 0.15, END_Y - 0.15, SILL), (xb - 0.15, END_Y - 0.15, SILL + h), (xb - 0.15, y_end + 0.15, SILL + h)],

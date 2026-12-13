@@ -122,15 +122,17 @@ def roads(parts: Parts) -> None:
     parts.node(g, None, (0.0, 0.0, GROUND), label="Roads")
     shell = parts(g, "shell")
     strip(shell, LOOP, ROAD_HALF, FOOTING, PAVED + 0.34, closed=True)
-    for n, (line, half) in enumerate((
-        ([(RAMP_FOOT - 2.0, 12.0), (505.0, 14.0)], 14.0),  # from the ramp's foot to the loop
-        ([(149.0, 129.0), (260.0, 134.0), (366.0, 141.0), (418.0, 136.0)], 7.5),  # past the oxidizer holding area
-        ([(60.0, STAND_Y[1] + 34.0), (20.0, 150.0), (13.0, 404.0)], 7.5),  # east, toward the fuel holding area
-        ([(60.0, STAND_Y[1] + 34.0), (149.0, 129.0)], 7.5),
-        ([(-42.0, -70.0), (-289.0, -334.0)], 7.5),  # from the stand's foot north-west to the loop
-        ([(20.0, STAND_Y[0] - 30.0), (-42.0, -70.0)], 7.5),
-        ([(-436.0, 16.0), (-560.0, -22.0)], 6.0),  # the road north along the flume: "a new road ... for delivery of the LH2"
-    )):
+    for n, (line, half) in enumerate(
+        (
+            ([(RAMP_FOOT - 2.0, 12.0), (505.0, 14.0)], 14.0),  # from the ramp's foot to the loop
+            ([(149.0, 129.0), (260.0, 134.0), (366.0, 141.0), (418.0, 136.0)], 7.5),  # past the oxidizer holding area
+            ([(60.0, STAND_Y[1] + 34.0), (20.0, 150.0), (13.0, 404.0)], 7.5),  # east, toward the fuel holding area
+            ([(60.0, STAND_Y[1] + 34.0), (149.0, 129.0)], 7.5),
+            ([(-42.0, -70.0), (-289.0, -334.0)], 7.5),  # from the stand's foot north-west to the loop
+            ([(20.0, STAND_Y[0] - 30.0), (-42.0, -70.0)], 7.5),
+            ([(-436.0, 16.0), (-560.0, -22.0)], 6.0),  # the road north along the flume: "a new road ... for delivery of the LH2"
+        )
+    ):
         strip(shell, line, half, FOOTING, PAVED + 0.17 + 0.02 * n)  # (each a quarter inch over the last: where two meet, one is on top)
     # hardstanding at the stand's foot, both sides (the handbook's aerial view: pale ground with vehicles on it)
     for ya, yb in ((STAND_Y[0] - 62.0, STAND_Y[0] - 1.0), (STAND_Y[1] + 33.0, STAND_Y[1] + 62.0)):
@@ -308,7 +310,7 @@ def perimeter(parts: Parts) -> None:
         n = max(1, round(math.hypot(bx - ax, by - ay) / 10.0))
         for k in range(0 if i == 0 else 1, n + 1):
             x, y = ax + (bx - ax) * k / n, ay + (by - ay) * k / n
-            galv.tube(P(x, y, GROUND - 1.0), P(x, y, GROUND + height + 0.2), 0.09 * FT, 6, caps=False)  # (its foot is in the ground, its head under the rail)
+            galv.tube(P(x, y, GROUND - 1.0), P(x, y, GROUND + height + 0.2), 0.09 * FT, 6, caps=False)  # (in the ground, under the rail)
         beam(galv, (ax, ay, GROUND + height - 0.06 * (i % 2)), (bx, by, GROUND + height - 0.06 * (i % 2)), 0.1)
         q = [P(ax, ay, GROUND + 0.2), P(bx, by, GROUND + 0.2), P(bx, by, GROUND + height - 0.1), P(ax, ay, GROUND + height - 0.1)]
         mesh.add([tuple(v) for v in q], [(0, 1, 2, 3)])

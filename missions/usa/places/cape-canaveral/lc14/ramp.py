@@ -64,14 +64,15 @@ def fill(parts: Parts) -> None:
         y = RAMP_FOOT + 0.5 + (RAMP_FILL - 0.5) * k / n
         top = ramp_z(y) - 0.6  # under the roadway's slab, whose edge stands over the paved batter
         out = HALF + 0.8 + BATTER * max(0.0, top - APRON)
+        shoulder = min(APRON - 0.3, top - 0.05)  # (at the foot the fill is lower than the paving: its section is still one outline)
         loops.append(
             [
                 (-out, y, GROUND - FOOTING),
                 (out, y, GROUND - FOOTING),
-                (out, y, APRON - 0.3),
+                (out, y, shoulder),
                 (HALF + 0.8, y, top),
                 (-HALF - 0.8, y, top),
-                (-out, y, APRON - 0.3),
+                (-out, y, shoulder),
             ]
         )
     solid(paved, loops)
@@ -98,6 +99,7 @@ def deck(parts: Parts) -> None:
         x0, x1 = sorted((s * (HALF - 0.75), s * (HALF + 0.25)))  # a coping, a hand over the slab's edge
         loops = []
         for y in stations[1:]:
+            y = min(y, STAND_S - 0.05)  # (it stops half an inch short of the slab's end: their two end faces are not one)
             z = ramp_z(y)
             loops.append([(x0, y, z - 0.35), (x1, y, z - 0.35), (x1, y, z + 0.5), (x0, y, z + 0.5)])
         solid(kerb, loops)
@@ -112,7 +114,7 @@ def steel(parts: Parts) -> None:
         top = ramp_z(y) - SLAB
         for s in (-1, 1):
             x = s * (HALF - 1.0)
-            box(frame, (x - 0.5, y - 0.5, GROUND - FOOTING), (x + 0.5, y + 0.5, top - 1.4))
+            box(frame, (x - 0.5, y - 0.5, GROUND - FOOTING - 0.5), (x + 0.5, y + 0.5, top - 1.4))  # (its foot below the fill's and the abutment's)
         box(frame, (-HALF + 0.6, y - 0.4, top - 1.4), (HALF - 0.6, y + 0.4, top))
     for s in (-1, 1):
         x = s * (HALF - 1.0)
