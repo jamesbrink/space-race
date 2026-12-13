@@ -7,6 +7,8 @@ import math
 from mathutils import Matrix
 
 import soyuz_7kok
+import soyuz_11a511
+import soyuz_cabin
 from soyuz_7kok import BOARDING_HATCH_AZIMUTH, BOARDING_HATCH_STATION, box, metres, polar, rod, surface
 from srlib import MeshBuilder, frame, group, interior, mark_shells
 
@@ -58,7 +60,7 @@ def orbital_module(paints):
             mesh.build(name, paints[paint], module)
 
 
-def docking_unit(paints):
+def docking_unit(paints, *, reinforced=False):
     """Annular docking face, recessed pressure hatch and removable active probe."""
     collar = group("DockingCollar")
     mount = surface(
@@ -92,6 +94,11 @@ def docking_unit(paints):
         [(158, 7083), (151, 7106), (127, 7138), (114, 7175), (85, 7205), (45, 7205), (36, 7235), (27, 7244), (19, 7251), (19, 7459)],
         sides=64,
     )
+    if reinforced:
+        # The active sleeve was strengthened after Soyuz 10. Show a thicker guide at its root.
+        # Shape and stations estimated. Increased load capacity does not specify a wall thickness.
+        guide = group("SSVP_ReinforcedGuide", probe)
+        surface(guide, "GuideSleeve", paints["foil"], [(50, 7208), (57, 7215), (56, 7236), (42, 7252), (34, 7252), (34, 7220)], sides=48)
     bellows = [(radius, z) for station in range(7255, 7437, 13) for radius, z in ((25, station), (32, station + 4), (25, station + 8))]
     surface(probe, "SSVP_ProbeBellows", paints["dark"], bellows, sides=48)
     brace, rollers = MeshBuilder(), MeshBuilder()
@@ -100,3 +107,35 @@ def docking_unit(paints):
         rod(rollers, polar(38, az, 7452), polar(27, az, 7475), 5)
     brace.build("SSVP_ProbeSupports", paints["foil"], probe)
     rollers.build("SSVP_ProbeFittings", paints["alloy"], probe)
+
+
+def rendezvous_antennas(paints):
+    root = soyuz_7kok.igla_antenna(paints)
+    brackets = MeshBuilder()
+    for side, sign in (("Left", -1), ("Right", 1)):
+        rod(brackets, (sign * 974, -350, 5960), (sign * 1084, -350, 6030), 20)
+        boom = group("IglaAux" + side, root)
+        boom.location = metres((sign * 1084, -350, 6030))
+        mast = MeshBuilder()
+        rod(mast, (0, 0, 0), (0, 0, 605), 19)
+        rod(mast, (0, -27, 22), (0, -27, 535), 7)
+        mast.build(boom.name + "_Mast", paints["alloy"], boom)
+        dish = frame(metres((0, 0, 605)), (0, -1, 0))
+        surface(boom, boom.name + "_Dish", paints["white"], [(0, -38), (54, -31), (97, -11), (104, 0), (99, 5), (54, -22), (0, -26)], dish, 40)
+        surface(boom, boom.name + "_Feed", paints["foil"], [(14, -30), (12, 13), (22, 22), (0, 22)], dish, 24)
+    brackets.build("Igla_AuxBearings", paints["foil"], root)
+
+
+def station_ferry(commander, port_crew, starboard, *, reinforced) -> str:
+    paints = soyuz_7kok.palette()
+    soyuz_7kok.service(paints, aft_torus=False)
+    soyuz_7kok.descent(paints)
+    orbital_module(paints)
+    docking_unit(paints, reinforced=reinforced)
+    rendezvous_antennas(paints)
+    soyuz_7kok.infrared_vertical(paints)
+    soyuz_7kok.wing("Left", -1, paints)
+    soyuz_7kok.wing("Right", 1, paints)
+    soyuz_cabin.build(commander, port=port_crew, starboard=starboard, hand_controls=True)
+    launcher = soyuz_11a511.build(BOARDING_HATCH_AZIMUTH, BOARDING_HATCH_STATION)
+    return f"{launcher}; {PROBE_TIP * soyuz_7kok.MM:.3f} m aft end to probe tip"

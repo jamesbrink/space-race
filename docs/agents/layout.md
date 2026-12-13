@@ -198,6 +198,7 @@ src/
   app/demo.ts                         the idle show: the day run round, a tour of the flight, a callout on each thing; given a host, the site's or the gallery's
   ui/ui.ts  ui/style.css              the panels: one class that renders from the flight's data, and the page's looks
   ui/rover.ts  ui/rover.css           driving a lunar rover from its gallery, including touch controls and parking
+  ui/passage.ts                       gallery controls for moving through a station from the docking hatch
   ui/gallery.ts  ui/gallery.css       the gallery: the vehicle alone on a stage of its own, its History tab; the ways between the places
   ui/history.ts  ui/history.css       the history's words as the page writes them, the same on the Lineup's card and in a gallery's History tab: the story, the name, the crew, a programme, a moment
   ui/fold.ts  ui/fold.css  ui/sheet.ts  ui/sheet.css  a place on a phone (the gallery and the launch site alike): the control block docked in the sheet's View pane,
@@ -466,6 +467,7 @@ tools/
   model-eviction-test.mjs             browser check that departed model levels and late loads are released while shared models survive a flight change
   flights-test.mjs                    browser check of going flight to flight with no reload: the right flight each time, memory and listeners back to their level, Back and Forward
   frozen-test.mjs                     browser check that a frozen stage draws the same frame twice, both looks
+  transfer-test.mjs                   gallery entry, movement and exit at each size for station visits
   studio-test.mjs                     browser check of each gallery view of a cabin's inside, read from the flights (`pnpm test:studio`): it opens the cutaway, and what it is of is on the screen and lit, both looks at 1280, 820 and 390
   camera-test.mjs                     browser check of the camera: the sequences that went wrong (and the map, in and out), then a seeded soak of mixed input
   places-test.mjs                     browser check of going between a flight's places: slow loads, a change of mind, the shows, what both remember

@@ -76,6 +76,10 @@ inspection.
 
 [Assembled launcher](../../../../../docs/readme/soyuz-10/launcher.jpg) · [Docking system](../../../../../docs/readme/soyuz-10/docking-system.jpg) · [Descent cabin](../../../../../docs/readme/soyuz-10/descent-cabin.jpg) · [Sirius console from the centre couch](../../../../../docs/readme/soyuz-10/sirius.jpg) · [Separated spacecraft modules](../../../../../docs/readme/soyuz-10/separation.jpg)
 
+## Station visit
+
+Choose [Salyut 1](../../vehicles/salyut.md) in the Gallery to see the collars held apart. The passage opens only on [Soyuz 11](../soyuz-11/README.md).
+
 ## Launch site
 
 The launcher hangs above the Site 1 flame pit between the paired Soyuz service towers. Advance the pad slider to lower the towers. The opening time and clearance interval are illustrative. The sky is the day's: after the rain of the scrubbed night before, the stations either side were clear at the hour; Kazalinsk had 3 m/s from the south-west at 00:00 UTC ([weather.ts](weather.ts); NOAA ISD; Kamanin's diary). ERA5 supplies the surrounding hours and the air aloft. The geometric Sun at liftoff was 61.2° true, 9.5° below the horizon. The Moon was at 88.8° true, elevation +3.0° (DE440). [Pad model, sources and simplifications](../../../places/tyuratam/site-1.md#soyuz-crews-at-site-1-19671980)

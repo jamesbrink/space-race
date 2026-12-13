@@ -176,6 +176,7 @@ export const KEYS = {
   'gallery.cut': { slots: [['y', 'x']], does: 'cutaway', when: 'the gallery, a vehicle that opens (X was its key before Y)' },
   'gallery.scale': { slots: ['g'], does: 'a person for scale', when: 'the gallery' },
   'gallery.light': { slots: ['l'], does: 'light · dark room', when: 'the gallery' },
+  'gallery.transfer': { slots: ['w', 's'], does: 'move in · move back', when: 'in a station passage' },
   'gallery.back': { slots: ['escape'], does: 'back to the whole of it', when: 'the gallery (from the seat: sit back, get up)' },
   'gallery.slide': { slots: WASD, does: 'slide', when: 'the gallery' },
   // ---- the Lineup (app/lineup.ts)

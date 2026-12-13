@@ -710,6 +710,8 @@ export interface ModelDef {
     from: string;
     open: [number, number];
     eye?: [number, number, number];
+    /** A clear axial route from this exhibit viewpoint along local +Z, in metres. */
+    passage?: { length: number; stops: { at: number; name: string }[] };
     hide?: string[];
     /**
      * Where the seat can be left for the outside, and so whether a walk outside is offered: 'pad' through the hatch
