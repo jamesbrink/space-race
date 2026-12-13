@@ -84,6 +84,7 @@ STAIR_STOPS = (BASE, 14.0, 25.0, *WORK_LEVELS, *ROOM_LEVELS)
 WEST_OPEN = STAIR_X[0] - LANDING - 0.4  # the west face is braced and curtained as far south as this: beyond are the stairs and the elevator
 EAST_OPEN = CAR_X[0] - 0.6  # and the east face as far as the express elevator
 ROOF = ERECTOR_TOP - 0.5
+RIM = 0.04  # the white room's walls stop this far under its roof's top (half an inch)
 DOOR_HEAD = ROOM_LEVELS[3] + 8.0  # the north door's head: its lengths stack behind the header over it
 DOOR_LENGTHS = 4
 ROOM_NORTH = RN + 1.7  # the white room's floors stop short of the door's lengths
@@ -208,7 +209,7 @@ def white_room(parts: Parts) -> None:
             box(red, (RN, ya, lo), (xa, yb, hi))
             box(red, (xb, ya, lo), (XS, yb, hi))
             at = hi
-        box(red, (RN, ya, at), (XS, yb, z1))
+        box(red, (RN, ya, at), (XS, yb, z1 - RIM))
         # its lining, white, a hand's breadth inside
         yl = y - s * (t + 0.15)
         at = z0 + 0.3
@@ -219,7 +220,7 @@ def white_room(parts: Parts) -> None:
             at = hi
         q = [P(RN + 0.2, yl, at), P(XS - t - 0.2, yl, at), P(XS - t - 0.2, yl, z1 - 6.5), P(RN + 0.2, yl, z1 - 6.5)]
         white.add([tuple(v) for v in (q if s > 0 else q[::-1])], [(0, 1, 2, 3)])
-    box(red, (XS - t, -W + t, z0), (XS, W - t, z1))  # the south wall, which carries the door's tracks (the handbook)
+    box(red, (XS - t, -W + t, z0), (XS, W - t, z1 - RIM))  # the south wall, which carries the door's tracks (the handbook)
     q = [
         P(XS - t - 0.15, W - t - 0.2, z0 + 0.3),
         P(XS - t - 0.15, -W + t + 0.2, z0 + 0.3),
@@ -243,14 +244,16 @@ def white_room(parts: Parts) -> None:
             box(red, (XS - 0.05, y - 0.12, z0 + 0.05), (XS + 0.18, y + 0.12, z1 - 0.7))
         y += 4.0
     for z in ROOM_LEVELS:
-        box(red, (XS - 0.05, -W + 0.3, z - 0.75), (XS + 0.24, W - 0.3, z - 0.35))
+        box(red, (XS - 0.1, -W + 0.3, z - 0.75), (XS + 0.24, W - 0.3, z - 0.35))
     box(parts(g, "frame"), (XS - 0.03, -1.6, 126.4), (XS + 0.28, 1.6, 129.6))
     q = [P(XS + 0.3, -1.35, 126.65), P(XS + 0.3, 1.35, 126.65), P(XS + 0.3, 1.35, 129.35), P(XS + 0.3, -1.35, 129.35)]
     parts(g, "void").add([tuple(v) for v in q], [(0, 1, 2, 3)])
     # its floor frame at the foot, its roof (a door for the stages to come in by: not worked), the header over the north door
     for s in (-1, 1):
         box(red, (RN, s * W - (t if s > 0 else 0), z0 - 0.9), (XN, s * W + (0 if s > 0 else t), z0))
-    box(red, (RN, -W, ROOF), (XS, W, ERECTOR_TOP))
+    # the roof stands inside the three walls' heads, which stop RIM short of its top: its top is the erector's height
+    # and the walls' faces its plan, and no face of the one is a face of the other
+    box(red, (RN, -W + 0.06, ROOF), (XS - 0.06, W - 0.06, ERECTOR_TOP))
     box(red, (RN, -W + t, DOOR_HEAD), (RN + t, W - t, ROOF))
     # the top level: a whole floor, the bridge crane's rails over it and the crane across them
     box(parts(g, "roomfloor"), (ROOM_NORTH, -W + t + 0.05, ROOM_LEVELS[3] - FLOOR_T), (XS - t - 0.05, W - t - 0.05, ROOM_LEVELS[3]))
@@ -325,7 +328,7 @@ def lift(parts: Parts, side: int, stops: list[tuple[str, float]]) -> None:
     sills = parts(g, "reddeck/sills")
     for _, z in stops:
         yi, yo = sorted((side * (W - 1.3), side * (W + 0.3)))
-        box(sills, (x0 + 0.3, yi, z - 0.2), (x1 - 0.3, yo, z - 0.02))
+        box(sills, (x0 + 0.3, yi, z - 0.2), (x1 - 0.26, yo, z - 0.02))  # (half an inch proud of the foot's floor)
 
 
 def stair_tower(parts: Parts) -> None:

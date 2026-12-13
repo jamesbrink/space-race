@@ -88,7 +88,7 @@ def build(parts: Parts) -> None:
     x = fx0
     while x <= fx1 + 1e-6:
         if k % 8 == 0:
-            box(wood, (x - 0.17, fy - 0.17, 0.0), (x + 0.17, fy + 0.17, 3.6))
+            box(wood, (x - 0.17, fy - 0.17, -0.09), (x + 0.17, fy + 0.17, 3.6))  # (a post goes down into the deck)
         else:
             box(wood, (x - 0.13, fy - 0.12, 0.25), (x + 0.13, fy - 0.06, 3.3))
         x += 0.5
