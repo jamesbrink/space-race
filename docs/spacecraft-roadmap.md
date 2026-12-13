@@ -14,18 +14,18 @@ Start the flight work with the 1968 pair. It exercises two launch times and rela
 
 ## 2. Finish the original Soyuz series
 
-Check the Lineup before adding the next group. With 56 launches, the full row used 214 of the [220 draw calls](../tools/lineup-test.mjs) allowed at 1280 × 800 on Hal 9000. Run `pnpm test:lineup` with the group in place and check the phone memory figures too. If the row exceeds its budget, look first at what the distant vehicles can share while keeping the selected ship at full detail.
+The Gallery and Launch site now cover Soyuz 1 through 9. All nine crew members of the four latest additions can walk to the lift and board. Soyuz 6 and 8 use Site 31 two days apart with separate weather observations.
 
-Build Soyuz 6, 7 and 8 as a group. The first and third launches used the same pad two days apart. Share the pad geometry and give each visit its own weather, clock and crew. All seven people came home in the ships they launched in.
-
-| Flight | Launch UTC | Spacecraft and pad | What to build and check |
+| Flight | Launch UTC | Spacecraft and pad | What to inspect |
 | --- | --- | --- | --- |
-| Soyuz 6 | 11 Oct 1969 11:10:00 | No. 14 · Site 31 | Leave the nose free of docking gear. Show Kubasov's Vulkan experiment inside the orbital module and the observer's view of the other two ships. |
-| Soyuz 7 | 12 Oct 1969 10:44:42 | No. 15 · Site 1 | Use the passive cone with three crew. Separate the choice of crew from the January transfer equipment in the [passive gallery](../missions/ussr/soyuz/vehicles/passive-gallery.ts). |
-| Soyuz 8 | 13 Oct 1969 10:19:09 | No. 16 · Site 31 | Fit the active probe. Model Shatalov and Yeliseyev's attempted approach to Soyuz 7. Neither ship should latch in the recorded run. |
-| Soyuz 9 | 1 Jun 1970 19:00:00 | No. 17 · Site 31 | Check the independent configuration without docking gear against photographs. Test memory use through the full 17 days and 17 hours in orbit. |
+| [Soyuz 6](../missions/ussr/soyuz/flights/soyuz-6/README.md) | 11 Oct 1969 11:10:00 | No. 14 · Site 31 | A closed nose, the Vulkan welding apparatus and an observation camera. History compares three reported gaps between the other ships. |
+| [Soyuz 7](../missions/ussr/soyuz/flights/soyuz-7/README.md) | 12 Oct 1969 10:44:42 | No. 15 · Site 1 | The receiving cone and all three crew. The [early gallery](../missions/ussr/soyuz/vehicles/early-gallery.ts) selects the January transfer fittings separately. |
+| [Soyuz 8](../missions/ussr/soyuz/flights/soyuz-8/README.md) | 13 Oct 1969 10:19:09 | No. 16 · Site 31 | The active probe and the same unsuccessful approach on all three clocks. |
+| [Soyuz 9](../missions/ussr/soyuz/flights/soyuz-9/README.md) | 1 Jun 1970 19:00:00 | No. 17 · Site 31 | The independent configuration, a blunt neck estimated from an integration photograph, and the chess set. The [coast test](../tests/soyuz-endurance.test.mjs) covers the full elapsed time. |
 
-The [launch register](https://www.planet4589.org/space/gcat/data/launch/R-7.html) supplies the instants, units and sites. Compare the [variant list](https://space.skyrocket.de/doc_sat/soy_hist.htm) with [Portree, §1.3.3](https://www.nasa.gov/wp-content/uploads/static/history/SP-4225/documentation/mhh/mirheritage.pdf#page=27) and [NASA’s account of the three launches](https://www.nasa.gov/history/50-years-ago-apollo-12-one-month-from-launch/). These identify equipment and crew. Dimensions and precise installations still need evidence.
+The 60-launch Lineup used 218 of the [220 permitted draw calls](../tools/lineup-test.mjs) at 1280 × 800 on Hal 9000. The phone held 115 MiB with the row up. Check both limits again before adding the station launches.
+
+**Remaining flight work** includes the three separate insertions, the failed approach under relative navigation, and the four returns. The range diagram has no measured bearing or intermediate trajectory. Keep the ships apart on the recorded run. Soyuz 9 needs the orbit changes and a full browser memory test once Fly is available. See the [sources](sources.md#soyuz-6-through-9).
 
 ## 3. Open the first stations
 

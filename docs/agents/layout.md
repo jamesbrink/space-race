@@ -6,7 +6,7 @@ Part of the agent notes: start at [AGENTS.md](../../AGENTS.md).
 missions/                             the record: one folder per nation, programme, flight
   index.ts                            the list of flights the viewer can show
   astp.ts                             UTC events shared by the Apollo and Soyuz 19 timelines
-  ussr/soyuz/encounters.ts            UTC events shared by Soyuz 2 and 3, then Soyuz 4 and 5
+  ussr/soyuz/encounters.ts            UTC events shared by Soyuz 2 and 3, Soyuz 4 and 5, and the three-ship flight of Soyuz 6 to 8
   upcoming.ts                         the flights to come, as the front page lists them; one drops off the day its id is in index.ts
   history.ts                          the history the Lineup tells: the race's milestones in date order, each flight's story and
                                       why its ship has its name, the people who flew, the programmes; each entry sourced and
