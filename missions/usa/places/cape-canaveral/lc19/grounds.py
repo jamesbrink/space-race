@@ -71,10 +71,15 @@ def strip(mb, pts, half: float, z0: float, z1: float, closed: bool = False) -> N
         nx, ny = -(b[1] - a[1]) / d, (b[0] - a[0]) / d
         left.append((x + nx * half, y + ny * half))
         right.append((x - nx * half, y - ny * half))
-    loops = [[(rx, ry, z0), (rx, ry, z1), (lx, ly, z1), (lx, ly, z0)] for (lx, ly), (rx, ry) in zip(left, right)]
+    # its top and two sides, and its ends unless it is a ring; no underside: that is in the ground
+    loops = [[P(lx, ly, z0), P(lx, ly, z1), P(rx, ry, z1), P(rx, ry, z0)] for (lx, ly), (rx, ry) in zip(left, right)]
     if closed:
         loops.append(loops[0])
-    hull(mb, loops, caps=(not closed, not closed))
+    verts = [tuple(p) for loop in loops for p in loop]
+    faces = [(s * 4 + i, s * 4 + i + 1, (s + 1) * 4 + i + 1, (s + 1) * 4 + i) for s in range(len(loops) - 1) for i in range(3)]
+    if not closed:
+        faces += [(3, 2, 1, 0), tuple(range(len(verts) - 4, len(verts)))]
+    mb.add(verts, faces)
 
 
 def flume(parts: Parts) -> None:
@@ -117,7 +122,7 @@ def roads(parts: Parts) -> None:
     parts.node(g, None, (0.0, 0.0, GROUND), label="Roads")
     shell = parts(g, "shell")
     strip(shell, LOOP, ROAD_HALF, FOOTING, PAVED + 0.34, closed=True)
-    for line, half in (
+    for n, (line, half) in enumerate((
         ([(RAMP_FOOT - 2.0, 12.0), (505.0, 14.0)], 14.0),  # from the ramp's foot to the loop
         ([(149.0, 129.0), (260.0, 134.0), (366.0, 141.0), (418.0, 136.0)], 7.5),  # past the oxidizer holding area
         ([(60.0, STAND_Y[1] + 34.0), (20.0, 150.0), (13.0, 404.0)], 7.5),  # east, toward the fuel holding area
@@ -125,11 +130,12 @@ def roads(parts: Parts) -> None:
         ([(-42.0, -70.0), (-289.0, -334.0)], 7.5),  # from the stand's foot north-west to the loop
         ([(20.0, STAND_Y[0] - 30.0), (-42.0, -70.0)], 7.5),
         ([(-436.0, 16.0), (-560.0, -22.0)], 6.0),  # the road north along the flume: "a new road ... for delivery of the LH2"
-    ):
-        strip(shell, line, half, FOOTING, PAVED + 0.17)
+    )):
+        strip(shell, line, half, FOOTING, PAVED + 0.17 + 0.02 * n)  # (each a quarter inch over the last: where two meet, one is on top)
     # hardstanding at the stand's foot, both sides (the handbook's aerial view: pale ground with vehicles on it)
     for ya, yb in ((STAND_Y[0] - 62.0, STAND_Y[0] - 1.0), (STAND_Y[1] + 33.0, STAND_Y[1] + 62.0)):
-        box(shell, (0.0, ya, FOOTING), (105.0, yb, PAVED))
+        # (a little under the buildings' floors and the roads that cross it, and with no underside)
+        slab(shell, [(0.0, ya), (105.0, ya), (105.0, yb), (0.0, yb)], FOOTING, PAVED - 0.06)
 
 
 def blockhouse(parts: Parts) -> None:
@@ -302,7 +308,7 @@ def perimeter(parts: Parts) -> None:
         n = max(1, round(math.hypot(bx - ax, by - ay) / 10.0))
         for k in range(0 if i == 0 else 1, n + 1):
             x, y = ax + (bx - ax) * k / n, ay + (by - ay) * k / n
-            galv.tube(P(x, y, GROUND - 1.0), P(x, y, GROUND + height + 0.2), 0.09 * FT, 6)
+            galv.tube(P(x, y, GROUND - 1.0), P(x, y, GROUND + height + 0.2), 0.09 * FT, 6, caps=False)  # (its foot is in the ground, its head under the rail)
         beam(galv, (ax, ay, GROUND + height - 0.06 * (i % 2)), (bx, by, GROUND + height - 0.06 * (i % 2)), 0.1)
         q = [P(ax, ay, GROUND + 0.2), P(bx, by, GROUND + 0.2), P(bx, by, GROUND + height - 0.1), P(ax, ay, GROUND + height - 0.1)]
         mesh.add([tuple(v) for v in q], [(0, 1, 2, 3)])

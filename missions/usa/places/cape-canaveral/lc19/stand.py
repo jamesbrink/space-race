@@ -151,10 +151,11 @@ def build(parts: Parts) -> None:
     # its joints: the concrete is laid in bays (S65-20994, S65-20641: lines across the deck; their spacing is estimated)
     joints = parts(g, "joint")
     bays = [DECK_SOUTH + 24.0 * k for k in range(1, int((STAND_SOUTH - DECK_SOUTH) / 24.0) + 1)]
+    # (each thing let into the deck goes down into it by its own depth: no two of their hidden undersides are one face)
     for x in bays:
-        box(joints, (x - 0.08, y0 + 0.7, 0.0), (x + 0.08, y1 - 0.7, 0.008))
+        box(joints, (x - 0.08, y0 + 0.7, -0.02), (x + 0.08, y1 - 0.7, 0.008))
     for xa, xb in zip([DECK_SOUTH, *bays], [*bays, STAND_SOUTH]):
-        box(joints, (xa + 0.3, 11.92, 0.0), (xb - 0.3, 12.08, 0.008))
+        box(joints, (xa + 0.3, 11.92, -0.03), (xb - 0.3, 12.08, 0.008))
     # a pilaster on each long wall where nothing else is: the walls are not one plane 244 ft long (S65-49568 has
     # the east wall in bays; where each stands is estimated)
     for yw, side, at in ((y0, -1, (28, 124, 148, 172, 196, 220, 244)), (y1, 1, (28, 52, 124, 172, 196, 244))):
@@ -162,16 +163,16 @@ def build(parts: Parts) -> None:
             ya, yb = sorted((yw - side * 0.05, yw + side * 0.6))
             box(white, (x - 1.0, ya, FOOTING), (x + 1.0, yb, -DECK_T - 0.03))
     # a kerb along each long edge (the pipe rails stand on it)
-    for y in (y0, y1 - 0.6):
-        box(white, (DECK_SOUTH + 0.1, y, -0.5), (STAND_SOUTH - 0.1, y + 0.6, 0.5))
+    for y in (y0 - 0.05, y1 - 0.6):  # (it oversails the wall by half an inch, so its face and the roof slab's edge are two)
+        box(white, (DECK_SOUTH + 0.1, y, -0.5), (STAND_SOUTH - 0.1, y + 0.65, 0.5))
 
     # ---- the steel launch deck round the two openings, on its columns
     for xa, ya, xb, yb in deck_plan():
         box(grey, (xa, ya, -DECK_T), (xb, yb, 0.0))
     rows = (DECK_NORTH + 1.0, -27.0, -12.5, DECK_SOUTH - 2.0)
     cols = [(x, y) for x in rows for y in (d0 + 1.0, -13.5, 14.5, 26.0, d1 - 1.0)]
-    for x, y in cols:
-        box(grey, (x - 0.6, y - 0.6, FOOTING), (x + 0.6, y + 0.6, -DECK_T))
+    for x, y in cols:  # (their feet are in the floor's concrete, above its underside)
+        box(grey, (x - 0.6, y - 0.6, FOOTING + 0.4), (x + 0.6, y + 0.6, -DECK_T))
     for x in rows:  # girders under the deck, across the stand
         box(grey, (x - 0.5, d0 + 0.3, -DECK_T - 2.2), (x + 0.5, d1 - 0.3, -DECK_T - 0.05))
     for y in (d0 + 1.0, d1 - 1.0):  # and along its two edges, with the bracing the photographs show under them
@@ -191,7 +192,8 @@ def build(parts: Parts) -> None:
     xw = DECK_NORTH + 8.0  # the wall's face: the outlets' lips stand two feet proud of it
     s2 = STAGE2_STAND[1]
     for ya, yb in ((d0 + 1.6, -10.8), (10.8, s2 - 7.3), (s2 + 7.3, d1 - 1.6)):
-        box(grey, (xw, ya, APRON), (xw + 0.5, yb, -DECK_T - 2.2))
+        if yb > ya:  # (the second stage's outlet reaches the deck's east edge: no wall is left beyond it)
+            box(grey, (xw, ya, APRON), (xw + 0.5, yb, -DECK_T - 2.2))
     for (ya, yb), top in (((-10.8, 10.8), APRON + 17.3), ((s2 - 7.3, s2 + 7.3), APRON + 16.3)):
         box(grey, (xw, ya, top), (xw + 0.5, yb, -DECK_T - 2.2))
         box(grey, (xw, ya, APRON), (xw + 0.5, yb, APRON + 1.0))
@@ -211,7 +213,7 @@ def build(parts: Parts) -> None:
             (cx - vx - 0.4, cy - vy, cx - vx, cy + vy),
             (cx + vx, cy - vy, cx + vx + 0.4, cy + vy),
         ):
-            box(grey, (xa, ya, 0.0), (xb, yb, 0.5))
+            box(grey, (xa, ya, -0.05), (xb, yb, 0.5))
 
     # ---- the erector's footing: a pedestal under each end of its hinge, and the locks its north legs came down on to
     # ("the leg lock-unlock circuits" were what stopped Gemini IV's erector 12 degrees from the vehicle: its mission report)
@@ -241,17 +243,19 @@ def build(parts: Parts) -> None:
                 )
                 for xb in (x + run + 0.3, x + run + STAIR_W - 0.3):
                     beam(strail, (xb, yw, low - 2.6), (xb, yw + side * (STAIR_W + 0.3), low - 0.3), 0.3)
-                handrail(strail, [(x + run, yw + side * (STAIR_W + 0.4), low), (x + run + STAIR_W, yw + side * (STAIR_W + 0.4), low)])
+                # (its rail stops short of the flights' own end posts, which stand at the landing's two ends)
+                handrail(strail, [(x + run + 0.4, yw + side * (STAIR_W + 0.4), low), (x + run + STAIR_W - 0.4, yw + side * (STAIR_W + 0.4), low)])
             x += run + STAIR_W
-        handrail(strail, [(xs, yw + side * (STAIR_W + 0.4), 0.0), (xs + STAIR_W + 0.4, yw + side * (STAIR_W + 0.4), 0.0)])
-        handrail(strail, [(xs + 0.1, yw + side * 0.3, 0.0), (xs + 0.1, yw + side * (STAIR_W + 0.4), 0.0)])
+        # the head landing's rail: along its end and its outer side, one post at the corner, short of the first flight's
+        yo = yw + side * (STAIR_W + 0.4)
+        handrail(strail, [(xs + 0.1, yw + side * 0.3, 0.0), (xs + 0.1, yo, 0.0), (xs + STAIR_W, yo, 0.0)])
 
     # ---- what is painted and let into the concrete deck (S65-20994): red-brown hatch plates, yellow marks
     plates, marks = parts(g, "plate"), parts(g, "yellow")
     for x, y in ((40.0, 6.0), (40.0, 30.0), (95.0, -8.0), (150.0, 20.0)):
-        box(plates, (x - 3.0, y - 2.5, 0.0), (x + 3.0, y + 2.5, 0.03))
+        box(plates, (x - 3.0, y - 2.5, -0.06), (x + 3.0, y + 2.5, 0.03))
     for x, y in ((30.0, 12.0), (30.0, 22.0), (48.0, 16.0)):
-        box(marks, (x - 0.4, y - 1.2, 0.0), (x + 0.4, y + 1.2, 0.012))
+        box(marks, (x - 0.4, y - 1.2, -0.045), (x + 0.4, y + 1.2, 0.012))
 
 
 def thrust_mount(parts: Parts) -> None:
@@ -277,7 +281,7 @@ def a_frames(grey, dark, at: tuple[float, float], h: float, top: float, feet: tu
                 d = (head - foot_at).normalized()
                 side = d.cross(Vector((0, 0, 1))).normalized()
                 obox(grey, tuple((foot_at + head) / 2), tuple(d), tuple(side.cross(d)), ((head - foot_at).length, 1.3, 1.1))
-                box(grey, (foot_at.x - 1.2, foot_at.y - 1.2, 0.0), (foot_at.x + 1.2, foot_at.y + 1.2, 0.3))  # its shoe on the deck
+                box(grey, (foot_at.x - 1.2, foot_at.y - 1.2, -0.12), (foot_at.x + 1.2, foot_at.y + 1.2, 0.3))  # its shoe, let into the deck
             # the head: a block the longeron's foot sat on, and the bolt's housing under it
             box(grey, (head.x - 0.9, head.y - 0.9, top - 1.5), (head.x + 0.9, head.y + 0.9, top))
             box(dark, (head.x - 0.3, head.y - 0.3, top - 2.3), (head.x + 0.3, head.y + 0.3, top - 1.52))

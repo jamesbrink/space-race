@@ -156,6 +156,15 @@ def far() -> bool:
 # ------------------------------------------------------------------------ the pieces
 
 
+class SiteMesh(MeshBuilder):
+    """A site's mesh: srlib's builder, but a tube is built as every straight member of a site is (pipe(): each end one
+    face, a shared end cut in one plane, coarser levels thinned), whoever asks for it and in whatever words."""
+
+    def tube(self, p0, p1, radius: float, segs: int = 12, caps: bool = True) -> None:
+        c0, c1, sides = _thinned(2 * radius, caps, caps, srlib._segs(segs))
+        _prism(self, Vector(p0), Vector(p1), radius, sides, (c0, c1))
+
+
 class Parts:
     """Meshes grouped by node and material. A node is an empty whose origin is where it moves
     from (a hinge, an axle, the point it slides with); nodes carry translations only, so a
@@ -181,7 +190,7 @@ class Parts:
     def __call__(self, node: str, mat: str, smooth: bool = False) -> MeshBuilder:
         key = (node, mat)
         if key not in self.meshes:
-            self.meshes[key] = (MeshBuilder(), smooth)
+            self.meshes[key] = (SiteMesh(), smooth)
         return self.meshes[key][0]
 
     def shift(self, node: str, d) -> None:
@@ -308,17 +317,24 @@ def beam(mb: MeshBuilder, a, b, width: float, caps: bool | tuple[bool, bool] = T
     _prism(mb, p0, p1, w / math.sqrt(2), 3 if far() and w < WIRY else 4, (c0, c1))
 
 
+def _thinned(across: float, c0: bool, c1: bool, sides: int) -> tuple[bool, bool, int]:
+    """What this level of detail leaves of a round member `across` metres through: which ends are closed, how many sides."""
+    if (srlib.DETAIL < 1.0 and across < SLIM) or (far() and across < STOUT):
+        c0 = c1 = False
+    if far() and across < SLIM:
+        sides = 3 if across < WIRY else min(sides, 4)
+    elif srlib.DETAIL < 1.0 and across < SLIM:
+        sides = min(sides, 4 if across < WIRY else 6)
+    return c0, c1, sides
+
+
 def pipe(mb: MeshBuilder, a, b, radius: float, sides: int = 8, caps: bool | tuple[bool, bool] = True) -> None:
     """A round post or pipe between two points, site units: a prism of `sides` sides, each end one face. Coarser
-    levels thin it as they do a beam: its ends open, and under detail 0.5 a slim one four-sided, a wiry one three."""
-    p0, p1 = P(*a), P(*b)
-    w = 2 * radius * UNIT
+    levels thin it: its ends open as a beam's are, and a slim one six-sided under detail 1 and four under 0.5, a
+    wiry one four and three."""
     c0, c1 = caps if isinstance(caps, tuple) else (caps, caps)
-    if (srlib.DETAIL < 1.0 and w < SLIM) or (far() and w < STOUT):
-        c0 = c1 = False
-    if far() and w < SLIM:
-        sides = 3 if w < WIRY else min(sides, 4)
-    _prism(mb, p0, p1, radius * UNIT, sides, (c0, c1))
+    c0, c1, sides = _thinned(2 * radius * UNIT, c0, c1, srlib._segs(sides))
+    _prism(mb, P(*a), P(*b), radius * UNIT, sides, (c0, c1))
 
 
 def axes(origin, x_axis, z_axis) -> Matrix:

@@ -71,7 +71,7 @@ def umbilical_tower(parts: Parts) -> None:
     inr = r / 2  # and the front face this far
     legs = [ut_point(r * math.cos(a), r * math.sin(a), 0.0)[:2] for a in (math.radians(60), math.radians(180), math.radians(300))]
     for x, y in legs:
-        box(red, (x - 0.55, y - 0.55, FOOTING), (x + 0.55, y + 0.55, UT_TOP))
+        box(red, (x - 0.55, y - 0.55, FOOTING - 0.5), (x + 0.55, y + 0.55, UT_TOP))  # (its foot under the apron's concrete)
     panels = [GROUND + 1.0, -14.0, 0.0, *[z for z in (12.5, *BOOMS, UT_TOP) if z > 0]]
     panels = sorted({*panels, 34.0, 62.5})
     for za, zb in zip(panels, panels[1:]):
