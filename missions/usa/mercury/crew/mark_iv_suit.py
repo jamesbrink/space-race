@@ -935,14 +935,31 @@ def strap(
         row.append(_cloth.on(c + ac * half + nm * 0.6)[0] - nm * sink)
         rows.append(row)
         rail.append((c, nm, ac, h, half))
+    # (where the cloth turns in under it, or the nearest of the cloth to two points of its edge is the one point, a row
+    # comes back over the row before and the strap lies folded on itself: each point is kept ahead of the one before it,
+    # along the line, by a fifth of the step)
+    for i in range(1, n):
+        ahead = line[i] - line[i - 1]
+        if ahead.length < 1e-9:
+            continue
+        least, ahead = 0.2 * ahead.length, ahead.normalized()
+        for k in range(len(rows[i])):
+            gone = (rows[i][k] - rows[i - 1][k]).dot(ahead)
+            if gone < least:
+                rows[i][k] = rows[i][k] + ahead * (least - gone)
     base, cols = len(mb.verts), across + 2
     skin(mb, rows, None, flip=True)
-    if not dive[0]:
-        mb.faces.append(tuple(base + k for k in range(cols)))
-    if not dive[1]:
-        mb.faces.append(tuple(base + (n - 1) * cols + k for k in reversed(range(cols))))
     if picture:
         mb.uvs[base:] = [(at[i] / at[-1] / CM, min(1.0, max(0.0, (k - 1) / (across - 1))) / CM) for i in range(n) for k in range(across + 2)]
+    # a square end is closed by a fan from the middle of its foot: its top's points lie nearly in a line, and as one
+    # many-sided face they were cut into slivers, some turned over
+    ends = ((not dive[0], [base + k for k in range(cols)]), (not dive[1], [base + (n - 1) * cols + k for k in reversed(range(cols))]))
+    for cut_square, end in ends:
+        if cut_square:
+            foot = len(mb.verts)
+            mb.verts.append(tuple((Vector(mb.verts[end[0]]) + Vector(mb.verts[end[-1]])) / 2))
+            mb.uvs.append(mb.uvs[end[cols // 2]])
+            mb.faces += [(foot, a, b) for a, b in zip(end, end[1:])]
     if what:
         _cloth.under += [(c, half, h, what) for c, _, _, h, half in rail]
     return [(c, nm, ac) for c, nm, ac, _, _ in rail]
@@ -1012,7 +1029,9 @@ def build_worn(M: dict, t: Tube) -> None:
         loop = [o + ac * (2.6 * math.cos(a)) + along * (2.2 * max(0.0, math.sin(a))) for a in (math.radians(k * 15) for k in range(24))]
         Tube([*loop, loop[0]], [(0.3, 0.3)] * (len(loop) + 1), ref=tuple(nm), resample=1).add(rings, 8)
         if srlib.DETAIL >= 0.5:
-            pad.box((3.2, 1.7, 0.9), axes(c + nm * 0.75, ac, along, nm))  # the loop of webbing that holds it to the pad
+            # the loop of webbing that holds it to the pad (its frame right-handed: across, up the strap, out; with `ac`
+            # for the first it was a mirror's on one sense of `along`, and the box inside out)
+            pad.box((3.2, 1.7, 0.9), axes(c + nm * 0.75, along.cross(nm), along, nm))
     pad.share += [0.0] * (len(pad.verts) - len(pad.share))
 
     # the tie-down strap: from under the chest strap down the middle of the front to the fork, with its buckle
@@ -1338,12 +1357,13 @@ def build_ventilator(M: dict, inlet: Vector, axis: Vector) -> None:
     top = cz + hz / 2
     # carrying handle
     hy = cy + 1.0
-    Tube(
+    handle = Tube(
         [(cx, hy + y, top + z) for y, z in ((-7.0, -0.6), (-6.6, 2.4), (-4.8, 3.6), (4.8, 3.6), (6.6, 2.4), (7.0, -0.6))],
         [(0.75, 0.75)] * 6,
         ref=(1, 0, 0),
         resample=6,
-    ).add(hard, 10)
+    )
+    handle.mesh(hard, 10, handle.dist, unfold=True)  # (its corners turn tighter than it is thick)
     for y in (-7.0, 7.0):
         hard.box((3.0, 2.4, 0.8), Matrix.Translation((cx, hy + y, top + 0.2)))
     for y in () if plain else (-11.0, 13.0):  # lid latches on the outboard face
