@@ -235,11 +235,24 @@ def dress_harness(who, index, chest):
             mesh = obj.data
             rings = [[v.co.copy() for v in mesh.vertices[i : i + 4]] for i in range(0, len(mesh.vertices), 4)]
             steps = [[a.lerp(b, k / 16) for a, b in zip(prev, nxt)] for prev, nxt in zip(rings, rings[1:]) for k in range(16)] + [rings[-1]]
-            points = []
-            for ring in steps:
-                shift = max(lift(p) for p in ring)
-                points.extend([p + chest * shift for p in ring])
-            faces = [(4 * i + j, 4 * i + (j + 1) % 4, 4 * (i + 1) + (j + 1) % 4, 4 * (i + 1) + j) for i in range(len(steps) - 1) for j in range(4)]
+            lifted = [[p + chest * shift for p in ring] for ring in steps for shift in [max(lift(p) for p in ring)]]
+            # Where the webbing itself runs along the way it is lifted (the lap strap rising off the couch), two rings
+            # lifted by different amounts close on each other or pass, and its sides there are faces a hundredth of a
+            # millimetre high lying in one another. A ring is kept only if it is a millimetre further along the webbing's
+            # own run than the last one kept; the end ring is always kept, and what it does not clear gives way to it.
+            middle = lambda ring: sum(ring, Vector()) / 4  # noqa: E731
+            kept, last = [lifted[0]], len(steps) - 1
+            for i in range(1, len(steps)):
+                way = middle(steps[i]) - middle(steps[i - 1])
+                if way.length < 1e-9:
+                    continue
+                way.normalize()
+                while i == last and len(kept) > 1 and (middle(lifted[i]) - middle(kept[-1])).dot(way) < 0.001:
+                    kept.pop()
+                if i == last or (middle(lifted[i]) - middle(kept[-1])).dot(way) >= 0.001:
+                    kept.append(lifted[i])
+            points = [p for ring in kept for p in ring]
+            faces = [(4 * i + j, 4 * i + (j + 1) % 4, 4 * (i + 1) + (j + 1) % 4, 4 * (i + 1) + j) for i in range(len(kept) - 1) for j in range(4)]
             faces.extend([(3, 2, 1, 0), tuple(range(len(points) - 4, len(points)))])
             mesh.clear_geometry()
             mesh.from_pydata(points, [], faces)
