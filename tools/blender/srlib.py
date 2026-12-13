@@ -633,11 +633,17 @@ def check_clearance(min_gap: float = MIN_GAP) -> list[str]:
                     continue  # back to back or face to face: never both drawn
                 # p carried along its own normal onto the other's plane must lie inside it (barycentric, as
                 # tools/model-audit.mjs reads it): a point beside a coplanar neighbour's edge is not over it
-                ha, hb, hc = (verts[k] for k in tris[hi])
-                s = normals[hi].dot(ha - p) / d
-                q = p + n * s
-                v0, v1, v2 = hc - ha, hb - ha, q - ha
-                d00, d01, d02, d11, d12 = v0.dot(v0), v0.dot(v1), v0.dot(v2), v1.dot(v1), v1.dot(v2)
+                # (in Python's doubles: mathutils works in float32, and on a long thin triangle the products below
+                # cancel to noise, so a point beside a neighbour in the same flat face read as over it)
+                ha, hb, hc = ((float(x) for x in verts[k]) for k in tris[hi])
+                ha, hb, hc = tuple(ha), tuple(hb), tuple(hc)
+                pp, nn, mm = tuple(map(float, p)), tuple(map(float, n)), tuple(map(float, normals[hi]))
+                dot = lambda x, y: x[0] * y[0] + x[1] * y[1] + x[2] * y[2]  # noqa: E731
+                sub = lambda x, y: (x[0] - y[0], x[1] - y[1], x[2] - y[2])  # noqa: E731
+                s = dot(mm, sub(ha, pp)) / dot(nn, mm)
+                q = (pp[0] + nn[0] * s, pp[1] + nn[1] * s, pp[2] + nn[2] * s)
+                v0, v1, v2 = sub(hc, ha), sub(hb, ha), sub(q, ha)
+                d00, d01, d02, d11, d12 = dot(v0, v0), dot(v0, v1), dot(v0, v2), dot(v1, v1), dot(v1, v2)
                 den = d00 * d11 - d01 * d01
                 if den <= 0:
                     continue
