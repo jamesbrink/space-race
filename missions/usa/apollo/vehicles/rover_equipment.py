@@ -42,7 +42,8 @@ def television(alloy, ivory, dark):
     for dy in (-2.6, 2.6):
         tube(case, (x - 4.6, y + dy, 51.4), (x + 1.8, y + dy, 51.4), 0.25)
     camera_axis = frame(point(x + 5.7, y, 46.4), (1, 0, 0))
-    lens.lathe(prof([(0, 0), (2.45, 0), (2.45, 1.1), (2.65, 1.35), (2.75, 3.3), (2.3, 3.3), (2.15, 2.76)]), 36, matrix=camera_axis)
+    # (the hood begins inside the case and has no back: one would lie in the case's front face)
+    lens.lathe(prof([(2.45, -0.4), (2.45, 1.1), (2.65, 1.35), (2.75, 3.3), (2.3, 3.3), (2.15, 2.76)]), 36, matrix=camera_axis)
     glass.lathe(prof([(0, 2.74), (2.16, 2.74)]), 32, matrix=camera_axis)
     # The television control unit, azimuth bearing and tilt yoke stay below the camera.
     box(case, (x, y, 25.5), (8.4, 5.3, 7.9))
@@ -95,7 +96,7 @@ def antennas(alloy, gold, dark):
     pole.build("LRV_DishMastAndCollars", alloy, antenna)
     ribs.build("LRV_ReflectorRibs", gold, antenna)
     mesh.build(
-        "LRV_ReflectorMesh", material("lrv-gold-wire-mesh", (0.54, 0.38, 0.16), metallic=0.3, roughness=0.66, alpha=0.60, double_sided=True), antenna
+        "LRV_ReflectorMesh", material("lrv-gold-wire-mesh", (0.54, 0.38, 0.16), metallic=0.3, roughness=0.66, double_sided=True), antenna
     )
     feed.build("LRV_FeedAndAlignmentSight", dark, antenna)
 
@@ -112,7 +113,7 @@ def antennas(alloy, gold, dark):
 
     for i in range(48):
         coil.tube(tip(i / 48), tip((i + 1) / 48), 0.14 * IN, 6)
-    coil.tube(helix @ point(0, 0, 0), helix @ point(0, 0, 8), 0.34 * IN, 12)
+    coil.tube(helix @ point(0, 0, 0.17), helix @ point(0, 0, 7.97), 0.34 * IN, 12)  # (its ends inside the end plates)
     stem.build("LRV_LowGainPointingMast", alloy, low)
     coil.build("LRV_LowGainHelix", gold, low)
     caps.build("LRV_LowGainEndPlates", dark, low)
@@ -171,11 +172,11 @@ def geology(mission, alloy, ivory, dark):
     probe, drum, scales = MeshBuilder(), MeshBuilder(), MeshBuilder()
     if mission != 17:
         x, y = -51, 11.5
-        tube(probe, (x, y, 22.1), (x, y, 52.1), 0.28)
+        tube(probe, (x, y, 22.1), (x, y, 52.6), 0.28)  # (the shaft and the cap each end inside the drum, not on its ends)
         tube(drum, (x, y, 52.1), (x, y, 58), 1.32)
-        tube(probe, (x, y, 58), (x, y, 59.9), 0.50)
-    for dy in (-0.9, 0.9):
-        tube(probe, (-49, 6 + dy, 25), (-49, 6, 42), 0.19)
+        tube(probe, (x, y, 57.5), (x, y, 59.9), 0.50)
+    for dy, top in ((-0.9, 42), (0.9, 41.5)):  # (the legs end inside the staff at two heights: at one, their ends lie in each other)
+        tube(probe, (-49, 6 + dy, 25), (-49, 6, top), 0.19)
     tube(probe, (-49, 6, 25), (-49, 6, 53), 0.32)
     for i in range(6):
         tube(scales, (-49, 6, 42 + i * 1.8), (-49, 6, 42.8 + i * 1.8), 0.41)

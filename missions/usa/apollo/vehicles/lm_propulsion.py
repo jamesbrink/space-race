@@ -20,8 +20,20 @@ def pipe(mesh, points, radius):
         mesh.tube(point(start), point(end), radius * IN, caps=False)
 
 
-def box(mesh, xyz, size):
-    mesh.box(point(size), Matrix.Translation(point(xyz)))
+def box(mesh, xyz, size, omit=()):
+    """A box; `omit` names the faces left off ("-y", "+y" ...): an end butted against another member has no face of its own."""
+    if not omit:
+        mesh.box(point(size), Matrix.Translation(point(xyz)))
+        return
+    sx, sy, sz = (s / 2 for s in point(size))
+    v = [(-sx, -sy, -sz), (sx, -sy, -sz), (sx, sy, -sz), (-sx, sy, -sz), (-sx, -sy, sz), (sx, -sy, sz), (sx, sy, sz), (-sx, sy, sz)]
+    sides = {"-z": (0, 3, 2, 1), "+z": (4, 5, 6, 7), "-y": (0, 1, 5, 4), "+x": (1, 2, 6, 5), "+y": (2, 3, 7, 6), "-x": (3, 0, 4, 7)}
+    verts, faces = [], []
+    for name, face in sides.items():
+        if name not in omit:
+            faces.append(tuple(range(len(verts), len(verts) + 4)))
+            verts.extend(v[i] for i in face)
+    mesh.add(verts, faces, None, Matrix.Translation(point(xyz)))
 
 
 def vessel(mesh, xyz, radius, half_length):
@@ -105,8 +117,9 @@ def tanks(descent, ascent, structure, metal, oxidizer, fuel, brass, *, j_mission
     for side in (-1, 1):
         for z in (59.8, 123.5):
             box(cross, (0, side * 27, z), (159, 2.5, 2))
-            for y, length in ((-53.875, 51.25), (0, 51.5), (53.875, 51.25)):
-                box(cross, (side * 27, y, z), (2.5, length, 2))
+            # (the cross beams butt the long ones: an end against a beam has no face, or it would lie in the beam's side)
+            for y, length, butted in ((-53.875, 51.25, ("+y",)), (0, 51.5, ("-y", "+y")), (53.875, 51.25, ("-y",))):
+                box(cross, (side * 27, y, z), (2.5, length, 2), butted)
         for t in (-76, -32, 32, 76):
             box(cross, (t, side * 27, 91.7), (1.5, 2, 62))
             box(cross, (side * 27, t, 91.7), (2, 1.5, 62))

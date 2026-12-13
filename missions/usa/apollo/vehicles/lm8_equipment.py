@@ -91,7 +91,7 @@ def outside_instruments(parts, alloy, white, dark):
         tube(rails, (10.9, -3.3, z), (22.8, -3.3, z), 0.64)
         for x in (10.9, 22.8):
             tube(rails, (x, -3.3, z), (x, 1.6, z), 0.6)
-        tube(rails, (10.9, -3.3, z), (10.9, -5.5, z), 0.48)
+        tube(rails, (10.9, -3.0, z), (10.9, -5.5, z), 0.48)  # (begun inside the standoff, not on its end)
         tube(rails, (10.9, -5.5, z), (14.8, -5.5, z), 0.45)
     rails.build("LM8_MagnetometerStowageRails", alloy, q2)
     box(meter, (19, -5.6, 87), (8, 5, 9))
