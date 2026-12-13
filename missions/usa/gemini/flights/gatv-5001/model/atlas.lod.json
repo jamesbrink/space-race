@@ -1,0 +1,9 @@
+{
+  "about": "Levels of detail: the size on screen (pixels a metre) above which each finer level is drawn, and the pixels of 1280 x 800 that differed between two levels as [size, pixels] pairs, smallest size first, up to the first at which too many did (first from level 0 to 1, then 1 to 2), in whichever of the two looks more differed. Allowed: 100 and 350. Written by tools/lod-thresholds.mjs --measure; \"\" is the model as a whole.",
+  "above": {
+    "": [8, 7]
+  },
+  "measured": {
+    "": [[[2.5, 12], [3.5, 44], [5, 80], [7, 196]], [[2.5, 11], [3.5, 28], [5, 43], [7, 165], [10, 215], [14, 332], [20, 712]]]
+  }
+}
