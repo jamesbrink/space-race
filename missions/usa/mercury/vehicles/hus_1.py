@@ -409,9 +409,21 @@ def remember(which: str, mb: MeshBuilder) -> None:
     SURFACES[which] = BVHTree.FromPolygons([Vector(v) for v in mb.verts], mb.faces, epsilon=0.0)
 
 
-def fine(pts, faces, longest: float = 0.25):
-    """A flat figure's faces cut into triangles no side of which is longer than `longest` feet, so that, laid on a
-    curved skin, none sinks into it between its corners."""
+def _laid() -> tuple[float, float]:
+    """How a figure is laid on the skin at this level of detail: the longest side its triangles may have, and how much
+    further off the skin it stands, feet. A triangle sinks toward the skin between its corners by its length and the
+    skin's own facets (5.6 degrees at the finest level, 9 at the others), so one that may be longer stands further off:
+    a quarter of a foot and nothing more where it is seen from beside the aircraft, 0.4 ft and 4.5 mm further at level 1,
+    0.6 ft and 9 mm at level 2, seen from across the deck. Most of the model's triangles are its lettering's."""
+    if srlib.DETAIL >= 1.0:
+        return 0.25, 0.0
+    return (0.4, 0.015) if srlib.DETAIL >= 0.5 else (0.6, 0.03)
+
+
+def fine(pts, faces, longest: float | None = None):
+    """A flat figure's faces cut into triangles no side of which is longer than `longest` feet (this level's, _laid's,
+    if none is given), so that, laid on a curved skin, none sinks into it between its corners."""
+    longest = _laid()[0] if longest is None else longest
     pts = list(pts)
     cache: dict = {}
 
@@ -445,6 +457,7 @@ def on_side(
     toward the nose on the starboard, so it reads from left to right on both), b up; `at` is (u, z) of its origin."""
     sense = side if along is None else along
     pts, faces = fine(pts, faces)
+    off += _laid()[1]
     verts, normals = [], []
     for a, b in pts:
         u, z = at[0] + sense * a, at[1] + b
@@ -458,6 +471,7 @@ def on_side(
 def on_top(mb: MeshBuilder, pts, faces, off: float) -> None:
     """Paint a figure given as (u, y) onto the upper half of the body."""
     pts, faces = fine(pts, faces)
+    off += _laid()[1]
     verts, normals = [], []
     for u, y in pts:
         phi = phi_top(u, y)
@@ -470,6 +484,7 @@ def on_top(mb: MeshBuilder, pts, faces, off: float) -> None:
 def on_fin(mb: MeshBuilder, pts, faces, side: int, at: tuple[float, float], off: float) -> None:
     """The same onto the pylon's side; (a, b) are along the aircraft and up, `at` is (u, z)."""
     pts, faces = fine(pts, faces)
+    off += _laid()[1]
     verts, normals = [], []
     for a, b in pts:
         u, z = at[0] + side * a, at[1] + b
@@ -637,6 +652,8 @@ def build_markings(mats: dict, parent, mk: Markings, font) -> None:
     are read off those photographs: estimated."""
     white, blue, red = MeshBuilder(), MeshBuilder(), MeshBuilder()
     off = 0.02  # 6 mm, as the capsule's decals
+    # one colour over another stands further off it at the coarser levels, as their longer triangles sink further (_laid)
+    lift = 1.0 if srlib.DETAIL >= 1.0 else 2.0 if srlib.DETAIL >= 0.5 else 3.0
     for side in (1, -1):
         # MARINES, 1.8 ft capitals, along the tail cone, 8.6 ft long
         pts, faces, length = flat_text(mk.service, font, 1.8, 8.6)
@@ -657,13 +674,13 @@ def build_markings(mats: dict, parent, mk: Markings, font) -> None:
             pts, faces = rect2(sgn * 0.9 * r, -0.475 * r, sgn * 2.125 * r, 0.275 * r, 4)
             on_side(blue, pts, faces, side, (cu, cz), off - 0.007)
             pts, faces = rect2(sgn * 0.97 * r, -0.35 * r, sgn * 2.0 * r, 0.15 * r, 4)
-            on_side(white, pts, faces, side, (cu, cz), off + 0.01)
+            on_side(white, pts, faces, side, (cu, cz), off + 0.01 * lift)
             pts, faces = rect2(sgn * 0.97 * r, -0.183 * r, sgn * 2.0 * r, -0.017 * r, 4)
-            on_side(red, pts, faces, side, (cu, cz), off + 0.02)
+            on_side(red, pts, faces, side, (cu, cz), off + 0.02 * lift)
         pts, faces = disc2(r, 40)
         on_side(blue, pts, faces, side, (cu, cz), off)
         pts, faces = star(r * 0.98)
-        on_side(white, pts, faces, side, (cu, cz), off + 0.01)
+        on_side(white, pts, faces, side, (cu, cz), off + 0.01 * lift)
         # the squadron's code on the pylon, under the tail rotor's hub
         pts, faces, length = flat_text(mk.code, font, 1.35)
         u0 = 41.9 - length / 2 if side == 1 else 41.9 + length / 2
@@ -706,7 +723,9 @@ def build_fittings(mats: dict, parent) -> None:
         u = 15.4 + 5.0 * i / (ribs - 1)
         reach = 1.05 - 0.35 * i / (ribs - 1)  # the fan of ribs narrows aft
         path = [body(u, phi, 0.09) for phi in [reach * (k / 8 - 0.5) * 2 for k in range(9)]]
-        louvre.loft(path, [(0.045 * FT, 0.07 * FT)] * len(path), 6, ref=(1, 0, 0), resample=3)
+        louvre.loft(
+            path, [(0.045 * FT, 0.07 * FT)] * len(path), 6, ref=(1, 0, 0), resample=3 if srlib.DETAIL >= 1.0 else 2 if srlib.DETAIL >= 0.5 else 1
+        )
     louvre.build("Fuselage_Louvres", mats["louvre"], parent)
     fit = MeshBuilder()
     d0, d1, z0, z1 = DOOR
@@ -721,7 +740,7 @@ def build_fittings(mats: dict, parent) -> None:
     box_at(fit, (skin + pivot_at) / 2 + Vector((0, 0, -0.32 * FT)), (0.35 * FT, (pivot_at - skin).length, 0.12 * FT))
     box_at(fit, (skin + pivot_at) / 2 + Vector((0, 0, 0.32 * FT)), (0.35 * FT, (pivot_at - skin).length, 0.12 * FT))
     # the whip antenna on the tail cone (S61-02826)
-    tube(fit, P(33.4, 0, TOP(33.4) - 0.1), P(33.4, 0, 12.6), 0.02 * FT, 6)
+    tube(fit, P(33.4, 0, TOP(33.4) + 0.15), P(33.4, 0, 12.6), 0.02 * FT, 6)  # (from inside its base, not from the base's own foot)
     tube(fit, P(33.4, 0, TOP(33.4) - 0.1), P(33.4, 0, TOP(33.4) + 0.25), 0.08 * FT, 8)
     fit.build("Fuselage_Fittings", mats["metal"], parent)
 
@@ -825,15 +844,16 @@ def _blade(mb: MeshBuilder, origin: Vector, along: Vector, lead: Vector, station
     up = along.cross(lead).normalized()
     ring = list(zip(xs, half)) + [(x, -h) for x, h in zip(reversed(xs[1:-1]), reversed(half[1:-1]))]
     n = len(ring)
-    rings, outs = [], []
+    rings = []
     for r, chord, thick in stations:
         c = origin + along * (r * FT)
         rings.append([c + lead * ((0.25 - x) * chord * FT) + up * (h / 0.06 * thick / 2 * FT) for x, h in ring])
-        outs.append([lead * (0.4 - x) * 0.3 + up * (0.0 if h == 0 else math.copysign(1.0, h)) for x, h in ring])
     verts = [v for rg in rings for v in rg]
-    normals = [o for og in outs for o in og]
+    # the section runs from the leading edge back over the top and forward underneath, so every face of this faces
+    # out (along x lead is up). They were turned one by one to a guessed normal, and at the two edges the guess,
+    # which lies in the chord, turned five of them in
     faces = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(rings) - 1) for i in range(n)]
-    oriented(mb, verts, faces, lambda i: normals[i])
+    mb.add([tuple(v) for v in verts], faces)
     if caps[0]:
         fan(mb, sum(rings[0], Vector()) / n, rings[0], -along)
     if caps[1]:
