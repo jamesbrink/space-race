@@ -33,12 +33,9 @@ export function protectedNames(flight: FlightData, def?: ModelDef): Set<string> 
     else if (x && typeof x === 'object') for (const v of Object.values(x)) walkStrings(v);
   };
   if (def) {
-    for (const p of def.parts) {
-      add(p.node);
-      if (p.moves) walkStrings(p.moves);
-      if (p.functions) walkStrings(p.functions);
-      if (p.actions) walkStrings(p.actions);
-    }
+    // every name a part gives (its node, its slider's moves, its clocked ones, its functions and actions) is a node
+    // something looks up by name, so the whole part is walked rather than a list of its fields that can fall behind
+    for (const p of def.parts) walkStrings(p);
     for (const n of def.absent ?? []) add(n);
     for (const s of def.seats ?? []) walkStrings(s);
     for (const d of def.dockingPorts ?? []) walkStrings(d);
