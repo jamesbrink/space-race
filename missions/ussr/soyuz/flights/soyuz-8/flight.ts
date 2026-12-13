@@ -2,7 +2,7 @@ import type { Flight } from '../../../../../src/types.ts';
 import { TAIL, TURN } from '../../../places/tyuratam/site-1.parts.ts';
 import { SITE31, site31Pad } from '../../../places/tyuratam/site-31.ts';
 import { soyuzWalker } from '../../crew/walkout.ts';
-import { OCTOBER_1969 } from '../../encounters.ts';
+import { approachEvents, OCTOBER_1969 } from '../../encounters.ts';
 import { activeSpecs, earlyGallery } from '../../vehicles/early-gallery.ts';
 import { onSoyuzPad } from '../../vehicles/gallery.ts';
 import { WEATHER } from './weather.ts';
@@ -49,6 +49,7 @@ export const flight: Flight = {
   ],
   timeline: [
     { t: 0, event: 'Seven people are bound for orbit together as Soyuz 8 lifts off.' },
+    ...approachEvents(elapsed),
     { t: elapsed(OCTOBER_1969.observerReturn), event: 'The observers in Soyuz 6 land.' },
     { t: elapsed(OCTOBER_1969.targetReturn), event: 'Soyuz 7 lands, leaving Soyuz 8 alone in orbit.' },
     { t: landing, event: 'Shatalov and Yeliseyev complete the group flight.' },

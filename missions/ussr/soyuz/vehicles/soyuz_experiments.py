@@ -15,7 +15,21 @@ def vulkan(paints):
     camera = group("ObservationCamera", lineup_enclosed=True)
     if not srlib.interior():
         return
-    cine_camera(camera, paints)
+    # Reconstruct the observer's camera from the earlier ship. The finish, controls and lens are estimates.
+    charcoal = material("observation-camera-body", (0.115, 0.127, 0.131), 0.24, 0.56)
+    cine_camera(camera, {**paints, "dark": charcoal})
+    optics, trim = MeshBuilder(), MeshBuilder()
+    rod(optics, (-620, -114, 5821), (-620, -132, 5821), 42, 36)
+    rod(trim, (-620, -133, 5821), (-620, -138, 5821), 57, 36)
+    rod(optics, (-620, -138, 5821), (-620, -142, 5821), 40, 36)
+    box(trim, (-620, 42, 5740), (145, 202, 10))
+    box(trim, (-626, 69, 5954), (97, 138, 5))
+    rod(trim, (-682, 6, 5813), (-693, 6, 5813), 31, 32)
+    rod(optics, (-694, 6, 5813), (-696, 6, 5813), 23, 32)
+    for i in range(6):
+        box(trim, (-682, 82 + i * 9, 5808), (5, 4, 54))
+    trim.build("ObservationCamera_Fittings", paints["alloy"], camera)
+    optics.build("ObservationCamera_Glass", material("observation-camera-glass", (0.029, 0.068, 0.092), 0.4, 0.14), camera)
     # The supports straddle the right-hand stowage unit. The sample table is shown exposed for inspection.
     x, y, z = 405, 25, 6068
     base = Matrix.Translation(metres((x, y, z)))

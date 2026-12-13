@@ -90,13 +90,39 @@ export function momentMarkup(m: {
     ${m.text ? `<span class="hist-text">${paras(m.text)}${m.source ? `<small>${esc(m.source)}</small>` : ''}</span>` : ''}`;
 }
 
+/** A common scale across the reports. The marks stand for ships, never for their actual sizes or bearings. */
+function approachMarkup(record: NonNullable<FlightStory['approach']>): string {
+  const { observer, target, chaser, reports, programme, outcome, source } = record;
+  const span = Math.max(...reports.map((r) => r.metres.value));
+  return `<h3>${esc(observer)} · Observer’s view</h3>
+   <div class="hist-approach hist-told">
+   <p>${shortDay(reports[0]!.utc)} · UTC</p>
+   <div class="hist-times" role="group" aria-label="Reported separations">
+     ${reports.map(({ utc }, i) => `<button type="button" data-sighting="${i}" aria-pressed="${i === 0}">${utc.slice(11, 16)}</button>`).join('')}
+   </div>
+   <div aria-live="polite" aria-atomic="true">
+   ${reports
+     .map(
+       ({ metres, utc }, i) => `<figure ${i ? 'hidden' : ''} title="${esc(metres.source)}">
+     <figcaption><span>${esc(target)}</span><strong>${metres.value / 1000} km</strong><span>${esc(chaser)}</span></figcaption>
+     <div class="hist-range" aria-hidden="true"><div style="width:${(100 * metres.value) / span}%">${emblem(programme)}${emblem(programme)}</div></div>
+     <small>Reported gap at ${utc.slice(11, 16)} UTC. Ships enlarged. The viewing angle is unknown.</small>
+   </figure>`,
+     )
+     .join('')}
+   </div>
+   <p>${esc(outcome)}</p><small>${esc(source)}</small>
+   </div>`;
+}
+
 /** The gallery's History tab card, rendered from a flight's `Told` summary. */
-export function galleryHistoryMarkup(told: Told, legend: string): string {
+function galleryHistoryMarkup(told: Told, legend: string): string {
   const { story, crew, programme, milestones } = told;
   return `
     <article class="hist-card">
       ${storyMarkup(story.headline, story.story, story.firsts)}
       <p class="hist-actions"><button class="hist-go" data-lineup title="The Lineup: it beside every other vehicle, to one scale, in the order they flew">${icon('lineup')}See it in the Lineup<i class="arrow"></i></button></p>
+      ${story.approach ? approachMarkup(story.approach) : ''}
       ${story.named ? namedMarkup(story.named) : ''}
       ${crew.length ? crewMarkup(crew) : ''}
       ${
@@ -115,4 +141,29 @@ export function galleryHistoryMarkup(told: Told, legend: string): string {
       <p class="fine hist-source">${esc(story.source)}</p>
       ${legend}
     </article>`;
+}
+
+/** The gallery owns navigation. Keep the panel’s local controls with their markup. */
+export function galleryHistoryPanel(told: Told, legend: string, openLineup: () => void): HTMLElement {
+  const section = Object.assign(document.createElement('section'), {
+    id: 'gallery-pane-History',
+    hidden: true,
+    innerHTML: galleryHistoryMarkup(told, legend),
+  });
+  section.dataset.pane = 'History';
+  section.setAttribute('role', 'tabpanel');
+  section.setAttribute('aria-labelledby', 'gallery-tab-History');
+  section.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('button');
+    if (!b) return;
+    if (b.hasAttribute('data-lineup')) openLineup();
+    else if (b.dataset.sighting !== undefined) {
+      const chart = b.closest('.hist-approach')!;
+      for (const time of chart.querySelectorAll('[data-sighting]')) time.setAttribute('aria-pressed', String(time === b));
+      chart.querySelectorAll('figure').forEach((frame, i) => {
+        frame.hidden = i !== Number(b.dataset.sighting);
+      });
+    } else if (b.hasAttribute('aria-expanded')) b.setAttribute('aria-expanded', String(b.getAttribute('aria-expanded') !== 'true'));
+  });
+  return section;
 }

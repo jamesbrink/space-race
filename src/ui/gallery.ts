@@ -981,7 +981,7 @@ export class Gallery {
   private ensureHistory(): Promise<void> {
     if (this.historyLoading) return this.historyLoading;
     const run = (async () => {
-      const [{ MILESTONES, PEOPLE, PROGRAMMES, STORIES }, { toldOf }, { galleryHistoryMarkup }] = await Promise.all([
+      const [{ MILESTONES, PEOPLE, PROGRAMMES, STORIES }, { toldOf }, { galleryHistoryPanel }] = await Promise.all([
         import('../../missions/history.ts'),
         import('../app/lineup/row.ts'),
         import('./history.ts'),
@@ -995,20 +995,7 @@ export class Gallery {
       btn.dataset.tab = 'History';
       btn.setAttribute('aria-controls', 'gallery-pane-History');
       this.q('.tabs .close').before(btn);
-      const section = Object.assign(document.createElement('section'), {
-        id: 'gallery-pane-History',
-        hidden: true,
-        innerHTML: galleryHistoryMarkup(told, legend),
-      });
-      section.dataset.pane = 'History';
-      section.setAttribute('role', 'tabpanel');
-      section.setAttribute('aria-labelledby', 'gallery-tab-History');
-      section.addEventListener('click', (e) => {
-        const b = (e.target as HTMLElement).closest<HTMLElement>('button');
-        if (!b) return;
-        if (b.hasAttribute('data-lineup')) this.host.home(formatLineup('vehicles', [this.flight.id]));
-        else if (b.hasAttribute('aria-expanded')) b.setAttribute('aria-expanded', String(b.getAttribute('aria-expanded') !== 'true'));
-      });
+      const section = galleryHistoryPanel(told, legend, () => this.host.home(formatLineup('vehicles', [this.flight.id])));
       this.q('.steps.handle').before(section);
     })().catch((error) => {
       if (this.historyLoading === run) this.historyLoading = null;
