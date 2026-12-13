@@ -157,7 +157,8 @@ script.
 - **Every level is there, the same size, and worth sending** (`missing-level`, `level-box`, `level-not-coarser`,
   `level-thin`): `.lod1` and `.lod2` beside every model, each with no more triangles than the level above, its
   box within 5 cm or 2 % of the full model's, and a model of more than 20,000 triangles keeping at most 70 % of them
-  at level 1 and 40 % at level 2 (`THIN`). A phone draws everything not near from those levels: a level that kept
+  at level 1 and 45 % at level 2 (`THIN`; a pad's handrails stay at level 2 as a top rail: a rail against the sky is the
+  one thin thing an outline shows, and dropping it measured over the levels' pixel allowance). A phone draws everything not near from those levels: a level that kept
   nine tenths of a pad's triangles cost it nearly the whole pad from across the site.
 - **No NaN, no empty mesh.**
 - **No two models fight where they stand together** (`tools/site-audit.mjs`, `tests/sites.test.mjs`): each sited
