@@ -9,6 +9,10 @@ import { flight as soyuz2 } from '../missions/ussr/soyuz/flights/soyuz-2/flight.
 import { flight as soyuz3 } from '../missions/ussr/soyuz/flights/soyuz-3/flight.ts';
 import { flight as soyuz4 } from '../missions/ussr/soyuz/flights/soyuz-4/flight.ts';
 import { flight as soyuz5 } from '../missions/ussr/soyuz/flights/soyuz-5/flight.ts';
+import { flight as soyuz6 } from '../missions/ussr/soyuz/flights/soyuz-6/flight.ts';
+import { flight as soyuz7 } from '../missions/ussr/soyuz/flights/soyuz-7/flight.ts';
+import { flight as soyuz8 } from '../missions/ussr/soyuz/flights/soyuz-8/flight.ts';
+import { flight as soyuz9 } from '../missions/ussr/soyuz/flights/soyuz-9/flight.ts';
 import { flight as soyuz10 } from '../missions/ussr/soyuz/flights/soyuz-10/flight.ts';
 import { flight as soyuz12 } from '../missions/ussr/soyuz/flights/soyuz-12/flight.ts';
 import { flight as soyuz16 } from '../missions/ussr/soyuz/flights/soyuz-16/flight.ts';
@@ -49,13 +53,18 @@ for (const [flight, leftOpens] of [
   [soyuz1, false],
   [soyuz2, true],
   [soyuz5, true],
+  [soyuz6, true],
+  [soyuz7, true],
+  [soyuz8, true],
+  [soyuz9, true],
   [soyuz3, true],
   [soyuz4, true],
   [soyuz10, true],
 ]) {
   const model = flight.models[0];
-  const passive = flight === soyuz2 || flight === soyuz5;
-  const joint = passive ? 'DockingCone' : 'DockingProbe';
+  const passive = [soyuz2, soyuz5, soyuz7].includes(flight);
+  const independent = flight === soyuz6 || flight === soyuz9;
+  const joint = independent ? 'OrbitalModule' : passive ? 'DockingCone' : 'DockingProbe';
   for (const suffix of ['', '.lod1', '.lod2']) {
     test(`${flight.designation}${suffix}: the flown wings unfold and fittings follow their modules`, () => {
       const file = new URL(`../public/${model.url.replace('.glb', `${suffix}.glb`)}`, import.meta.url);
@@ -70,31 +79,40 @@ for (const [flight, leftOpens] of [
         assert.equal(root.getObjectByName('DockingProbe'), undefined);
         assert.ok(root.getObjectByName('DockingCone').getObjectByName('Drogue_Guide'));
         assert.equal(!!root.getObjectByName('EvaHandrails'), flight === soyuz5);
+      }
+      if ([soyuz2, soyuz5, soyuz6, soyuz7, soyuz8, soyuz9].includes(flight)) {
+        assert.equal(!!root.getObjectByName('EvaHandrails'), flight === soyuz5);
         if (!suffix) {
           const passengers = root
             .getObjectByName('Couches')
             .children.filter((c) => c.name.startsWith('Crew_'))
             .map((c) => c.name)
             .sort();
-          assert.deepEqual(passengers, flight === soyuz5 ? ['Crew_Khrunov', 'Crew_Volynov', 'Crew_Yeliseyev'] : []);
+          assert.deepEqual(passengers, flight.crew.map((name) => 'Crew_' + name.split(' ').at(-1)).sort());
           assert.equal(model.seats.length, flight.crew.length);
         }
       }
       const pairs = [
-        ['Igla', 'OrbitalModule'],
-        [joint, 'OrbitalModule'],
         ['SolarRightLeaf1', 'ServiceModule'],
         ['SolarLeftLeaf1', 'ServiceModule'],
         ['Cabin', 'DescentModule'],
         ['Couches', 'DescentModule'],
       ];
+      if (independent) {
+        for (const node of ['Igla', 'DockingCone', 'DockingProbe', 'RendezvousLights']) assert.equal(root.getObjectByName(node), undefined);
+        for (const node of flight === soyuz6 ? ['Vulkan', 'ObservationCamera'] : ['Chessboard']) {
+          assert.ok(model.parts.find((p) => p.node === node)?.inside);
+          if (!suffix) assert.ok(!bounds(root.getObjectByName(node)).isEmpty());
+          pairs.push([node, 'OrbitalModule']);
+        }
+      } else pairs.push(['Igla', 'OrbitalModule'], [joint, 'OrbitalModule']);
       if (flight !== soyuz1) pairs.push(['InfraredVertical', 'ServiceModule']);
-      if (flight === soyuz3 || flight === soyuz4 || passive) pairs.push(['RendezvousLights', 'OrbitalModule']);
+      if (flight === soyuz3 || flight === soyuz4 || flight === soyuz8 || passive) pairs.push(['RendezvousLights', 'OrbitalModule']);
       if (flight === soyuz10) pairs.push(['DockingCollar', 'OrbitalModule']);
       if (flight === soyuz4 || flight === soyuz5) pairs.push(['EvaHandrails', 'OrbitalModule']);
       const rest = pairs.map(([a, b]) => relative(a, b));
       const box = framesOf(file);
-      const length = passive ? 7.19 : flight === soyuz10 ? 7.5 : 7.6;
+      const length = independent ? 6.98 : passive ? 7.19 : flight === soyuz10 ? 7.5 : 7.6;
       assert.ok(Math.abs(box.box(joint).hi[1] - box.box('ServiceModule').lo[1] - length) < 0.002);
       const centre = (name) => {
         const { lo, hi } = box.box(name);
@@ -157,7 +175,8 @@ for (const [flight, leftOpens] of [
         }
       };
       const igla = root.getObjectByName('IglaBoom');
-      const iglaPacked = igla.quaternion.clone();
+      assert.equal(!!igla, !independent);
+      const iglaPacked = igla?.quaternion.clone();
       const whip = (side) => relative(`Solar${side}Whip`, `Solar${side}Leaf4`);
       for (const part of model.parts) {
         for (const move of part.moves ?? []) if (move.node) assert.ok(root.getObjectByName(move.node), `missing moving node ${move.node}`);
@@ -184,12 +203,13 @@ for (const [flight, leftOpens] of [
         }
         if (tick >= 27) clearance(tick);
         else {
-          assert.ok(igla.quaternion.angleTo(iglaPacked) < 0.001, 'the Igla boom stays folded until the fairing clears');
+          if (igla) assert.ok(igla.quaternion.angleTo(iglaPacked) < 0.001, 'the Igla boom stays folded until the fairing clears');
           assert.ok(outerHinge('Right').distanceTo(rightPacked) < 0.001, 'the right wing stays folded until the fairing clears');
           assert.ok(outerHinge('Left').distanceTo(leftPacked) < 0.001, 'the left wing stays folded until the fairing clears');
         }
         if (tick === 50) {
-          assert.ok(Math.abs(igla.quaternion.angleTo(iglaPacked) - Math.PI / 3) < 0.001, 'the Igla boom has swung away from the hull');
+          if (igla)
+            assert.ok(Math.abs(igla.quaternion.angleTo(iglaPacked) - Math.PI / 3) < 0.001, 'the Igla boom has swung away from the hull');
           wingReady();
           assert.ok(relative(joint, 'ServiceModule').distanceTo(coupled) < 0.001, 'all three modules are still joined at midpoint');
         }
@@ -200,7 +220,7 @@ for (const [flight, leftOpens] of [
       slider.set(0);
       assert.ok(opening(leftFairing, leftHome).length() < 0.001, 'reassembly closes the access half');
       assert.ok(opening(rightFairing, rightHome).length() < 0.001, 'reassembly closes the opposite half');
-      assert.ok(igla.quaternion.angleTo(iglaPacked) < 0.001, 'reassembly folds the Igla boom back in');
+      if (igla) assert.ok(igla.quaternion.angleTo(iglaPacked) < 0.001, 'reassembly folds the Igla boom back in');
       assert.ok(Math.abs(whip('Left').y) < 0.001 && Math.abs(whip('Right').y) < 0.001, 'reassembly stows both shortwave antennas');
       assert.ok(outerHinge('Right').distanceTo(rightPacked) < 0.001, 'reassembly folds the right wing back under the fairing');
       assert.ok(outerHinge('Left').distanceTo(leftPacked) < 0.001, 'reassembly folds the left wing back under the fairing');

@@ -43,6 +43,10 @@ import { flight as soyuz2 } from './ussr/soyuz/flights/soyuz-2/flight.ts';
 import { flight as soyuz3 } from './ussr/soyuz/flights/soyuz-3/flight.ts';
 import { flight as soyuz4 } from './ussr/soyuz/flights/soyuz-4/flight.ts';
 import { flight as soyuz5 } from './ussr/soyuz/flights/soyuz-5/flight.ts';
+import { flight as soyuz6 } from './ussr/soyuz/flights/soyuz-6/flight.ts';
+import { flight as soyuz7 } from './ussr/soyuz/flights/soyuz-7/flight.ts';
+import { flight as soyuz8 } from './ussr/soyuz/flights/soyuz-8/flight.ts';
+import { flight as soyuz9 } from './ussr/soyuz/flights/soyuz-9/flight.ts';
 import { flight as soyuz10 } from './ussr/soyuz/flights/soyuz-10/flight.ts';
 import { flight as soyuz12 } from './ussr/soyuz/flights/soyuz-12/flight.ts';
 import { flight as soyuz16 } from './ussr/soyuz/flights/soyuz-16/flight.ts';
@@ -103,8 +107,12 @@ export const flights: Flight[] = [
   apollo9,
   apollo10,
   apollo11,
+  soyuz6,
+  soyuz7,
+  soyuz8,
   apollo12,
   apollo13,
+  soyuz9,
   apollo14,
   soyuz10,
   apollo15,

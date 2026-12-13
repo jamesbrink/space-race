@@ -1,16 +1,27 @@
 import type { Flight } from '../../../../../src/types.ts';
-import { OCTOBER_1968 } from '../../encounters.ts';
 import { TAIL, TURN } from '../../../places/tyuratam/site-1.parts.ts';
 import { SITE1 } from '../../../places/tyuratam/site-1.ts';
 import { soyuzPad } from '../../../places/tyuratam/soyuz-pad.ts';
+import { OCTOBER_1968 } from '../../encounters.ts';
+import { earlyGallery, passiveSpecs } from '../../vehicles/early-gallery.ts';
 import { onSoyuzPad } from '../../vehicles/gallery.ts';
-import { passiveGallery, passiveSpecs } from '../../vehicles/passive-gallery.ts';
 import { WEATHER } from './weather.ts';
 
 const launch = '1968-10-25T09:00:00Z';
 const elapsed = (at: string) => (Date.parse(at) - Date.parse(launch)) / 1000;
 const landing = elapsed('1968-10-28T07:51:00Z');
-const vehicle = passiveGallery('soyuz-2', 'Soyuz 2', 'Soyuz 3');
+const vehicle = earlyGallery('soyuz-2', 'Soyuz 2', {
+  joint: { kind: 'passive', partner: 'Soyuz 3' },
+  room: {
+    summary: 'An empty living compartment behind the receiving cone.',
+    detail:
+      'The side hatch gave access to the cabin on the ground. No one could enter through the docking joint, even if the two ships had locked together.',
+  },
+  landing: {
+    summary: 'The capsule returned to Earth without a pilot.',
+    detail: 'The automatic return brought the descent module down on 28 October. Beregovoy continued his own mission for two more days.',
+  },
+});
 
 export const flight: Flight = {
   id: 'ussr/soyuz/soyuz-2',
