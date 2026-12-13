@@ -160,6 +160,9 @@ script.
   at level 1 and 40 % at level 2 (`THIN`). A phone draws everything not near from those levels: a level that kept
   nine tenths of a pad's triangles cost it nearly the whole pad from across the site.
 - **No NaN, no empty mesh.**
+- **No two models fight where they stand together** (`tools/site-audit.mjs`, `tests/sites.test.mjs`): each sited
+  flight's models put together as the page stands them when the site opens (the vehicle on its pad, the pad in its
+  place, the neighbouring complexes), and the per-model rule held between them.
 
 `pnpm models:sheet` (`tools/model-sheet.mjs`) puts every model on one page to be looked at: each level from
 several sides as drawn, again with every back face painted red (a turned face, an inside-out piece and a hole in a

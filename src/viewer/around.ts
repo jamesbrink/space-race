@@ -3,7 +3,7 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { SiteAround } from '../types.ts';
-import { Crossfade, LOD_ABOVE, type Levelled, lodUrl, Scenery } from './lod.ts';
+import { Crossfade, type Levelled, LOD_ABOVE, lodUrl, Scenery } from './lod.ts';
 import { grain } from './surface.ts';
 
 /**
