@@ -614,7 +614,8 @@ def build(base_z: float, font=None, clamp_covers: str = "boxes", number: str | N
     )
     for s, extra in ((6, 0.75), (74, 0.6)):  # sunk a little way into the wall
         rr = bell_r(s) + extra
-        pipes.lathe(prof([(rr + 1.0 * math.cos(a), eu(s) + 1.0 * math.sin(a)) for a in (TAU * k / 12 for k in range(13))][::-1]), 64)
+        # (its section walked anticlockwise, upward on its outside: the other way round the ring was inside out)
+        pipes.lathe(prof([(rr + 1.0 * math.cos(a), eu(s) + 1.0 * math.sin(a)) for a in (TAU * k / 12 for k in range(13))]), 64)
     # steam from the peroxide gas generator leaves through a duct to the base
     pipes.loft(
         [Vector((-21.5, -3, eu(96))) * IN, Vector((-24, -6, eu(70))) * IN, Vector((-25, -8, eu(30))) * IN, Vector((-25, -8, up(7))) * IN],

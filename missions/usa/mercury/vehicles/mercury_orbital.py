@@ -94,7 +94,7 @@ def balloon_canister(M: dict, about: str, liners: str | None) -> None:
             half.add(ring, fan)
         (xa, ya), (xb, yb) = ends[0], ends[-1]
         face = [tuple(at @ (Vector(p) * IN)) for p in ((xa, ya, z0), (xb, yb, z0), (xb, yb, z0 + ll), (xa, ya, z0 + ll))]
-        half.add(face, [(0, 1, 2, 3)])
+        half.add(face, [(3, 2, 1, 0)])  # (facing the other liner, away from its own half)
         obj = half.build(f"Antenna_BalloonLiner{name}", M[mat], g, sharp_angle=35)
         obj["label"], obj["about"] = "Balloon liner", liners
 
