@@ -215,9 +215,18 @@ def ball(phi: float, lift: float, off: float = 0.0) -> Vector:
     return HELMET_AT + Vector((r * math.cos(lift) * math.sin(phi), -r * math.cos(lift) * math.cos(phi), r * math.sin(lift)))
 
 
+_helmet: bpy.types.Object | None = None  # the figure's Helmet node, for the neck piece the torso builds
+
+
+def _cap_hem() -> tuple[float, float]:
+    """Where the cap's edge turns in to the head: the first point of its bowl's profile, so that nobody looks up under it."""
+    a = math.radians(-15)
+    return 0.9 * math.cos(a), math.sin(a)
+
+
 def build_helmet(M: dict) -> None:
     g = group("Helmet")
-    shell, padding, visor, rim, fit, collar, band_, red = (MeshBuilder() for _ in range(8))
+    shell, padding, visor, rim, fit, collar, red = (MeshBuilder() for _ in range(7))
     half, mid, tall = VISOR
     low = math.asin((HELMET_RIM + 1.4 - HELMET_AT.z) / HELMET_R)  # where the ball gives way to the collar
     n = fl.sides(56)
@@ -249,12 +258,18 @@ def build_helmet(M: dict) -> None:
     psis = [TAU * i / n - TAU / 4 for i in range(n)]
     # (a ball of flat faces lies inside the true one by up to this much: what is laid on it stands that much further off)
     lip = 0.22 + HELMET_R * (1 - math.cos(math.pi / n))
-    # the opening's own edge: a lip of the shell, true to the line where the grid of the ball is cut in steps
+    # the opening's own edge: a lip of the shell, true to the line where the grid of the ball is cut in steps. It begins
+    # at the padding's edge, 13 mm in: the shell's thickness at the opening, without which the padding's back is seen
+    # past the lip from outside
     skin(
         shell,
-        [[ball(*edge(psi, rho), off) for psi in psis] for rho, off in ((0.97, 0.05), (1.0, lip), (1.08, lip), (1.15, lip - 0.05), (1.19, -0.1))],
+        [
+            [ball(*edge(psi, rho), off) for psi in psis]
+            for rho, off in ((0.97, -1.3), (0.97, 0.05), (1.0, lip), (1.08, lip), (1.15, lip - 0.05), (1.19, -0.1))
+        ],
         HELMET_AT,
         closed=True,
+        judge=lambda j, _i: j == 2,
     )
     skin(padding, [[ball(*edge(psi, rho), -1.3) for psi in psis] for rho in (0.97, 1.05, 1.13, 1.2)], HELMET_AT, closed=True, inward=True)
     # the opening's metal frame
@@ -291,11 +306,9 @@ def build_helmet(M: dict) -> None:
         56,
         matrix=Matrix.Translation((0, HELMET_AT.y, HELMET_RIM)),
     )
-    band_.lathe(
-        [(COLLAR_R - 0.9, -1.2), (COLLAR_R + 0.2, -1.6), (COLLAR_R + 0.5, -4.2), (COLLAR_R + 1.3, -6.0), (COLLAR_R - 1.5, -6.6)],
-        48,
-        matrix=Matrix.Translation((0, HELMET_AT.y, HELMET_RIM)),
-    )
+    # (the neck piece is the torso's to build, once there is a cover for it to settle on: build_torso)
+    global _helmet
+    _helmet = g
     valve_rim, valve_slots, hose = MeshBuilder(), MeshBuilder(), MeshBuilder()
     if WEARER.valve == "plain":
         # the ventilation fitting at the right front of the collar, with the stub of its hose
@@ -344,7 +357,7 @@ def build_helmet(M: dict) -> None:
     head.tube((0, 1.0, B.neck_z - 7.0), (0, 0.4, hc.z - 6.0), 5.6, 24)  # neck
     # the white headset cap: a bowl over the crown and the back of the head, standing off the scalp all round
     bowl = Matrix.Diagonal((8.2, 10.3, 11.8, 1.0)) @ Matrix.Rotation(math.radians(-50), 4, "X")
-    cap.lathe(arc_profile(0, 0, 1.0, -15, 90, 14), 40, matrix=Matrix.Translation(hc) @ bowl)
+    cap.lathe([_cap_hem(), *arc_profile(0, 0, 1.0, -15, 90, 14)], 40, matrix=Matrix.Translation(hc) @ bowl)
     for sx in (1, -1):  # a microphone at each corner of the mouth, on a short boom from the cap
         dark.tube((sx * 7.3, hc.y - 2.0, hc.z - 4.5), (sx * 3.6, hc.y - 9.6, hc.z - 6.3), 0.28, 8)
         mics.disc((sx * 3.3, hc.y - 9.5, hc.z - 6.3), (sx * 0.35, -1, 0), 0.95, 0.9, 14)
@@ -365,7 +378,6 @@ def build_helmet(M: dict) -> None:
     emit(fit, "Helmet_Fittings", M["aluminium"], g, sharp_angle=30)
     emit(red, "Helmet_Lettering", M["red"], g, smooth=False)
     emit(collar, "Helmet_Collar", M["aluminium"], g, sharp_angle=30)
-    emit(band_, "Helmet_NeckBand", M["liner"], g)
     if valve_rim.verts:
         emit(valve_rim, "Helmet_ValveRim", M.get("valve", M["dark"]), g, sharp_angle=30)
         emit(hose, "Helmet_Hose", M["dark"], g)
@@ -412,6 +424,17 @@ def build_torso(M: dict) -> tuple[dict[int, Tube], Tube]:
     t = torso_tube()
     arms = {sx: arm_tube(sx) for sx in (1, -1)}
     build_shell(shell, t, arms)
+    # the grey of the pressure suit's own neck under the helmet's ring, the helmet's part: it hangs proud of the cover
+    # in front, where the ring stands forward of the neck, and goes into it at the back, where the cover comes up to the ring
+    neck = MeshBuilder()
+    fl.collar(
+        neck,
+        [(COLLAR_R - 1.5, -6.6), (COLLAR_R + 1.3, -6.0), (COLLAR_R + 0.5, -4.2), (COLLAR_R + 0.2, -1.6), (COLLAR_R - 0.9, -1.2)],
+        48,
+        Matrix.Translation((0, HELMET_AT.y, HELMET_RIM)),
+        shell,
+    )
+    emit(neck, "Helmet_NeckBand", M["liner"], _helmet)
 
     def az(deg: float) -> float:
         return -TAU / 4 + math.radians(deg)
