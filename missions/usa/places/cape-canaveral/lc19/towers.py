@@ -160,11 +160,14 @@ def umbilical_tower(parts: Parts) -> None:
         gap = REACH - SKIN[z] - (inr + length)  # from the boom's tip to the vehicle's skin
         for k, across in enumerate((-0.9, 0.0, 0.9) if fine() else (0.0,)):
             sag = 2.2 + 0.5 * k
-            pts = [ut_point(inr + length + gap * t, across, z + 1.2 - sag * 4 * t * (1 - t) - 2.0 * t) for t in (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)]
+            # (the hose ends a little short of the skin, inside its plug; the plug stands 0.03 ft proud of the skin and goes
+            # 0.05 ft in, short of the tanks: an end on the skin itself showed as a ring round every hose)
+            reach = gap - 0.015
+            pts = [ut_point(inr + length + reach * t, across, z + 1.2 - sag * 4 * t * (1 - t) - 2.0 * t) for t in (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)]
             for a, b in zip(pts, pts[1:]):
                 hoses.tube(P(*a), P(*b), (0.28 if across == 0 else 0.2) * FT, 8)
             plug = parts(line, "galv", True)
-            plug.tube(P(*pts[-1]), P(*ut_point(inr + length + gap + 0.25, across, z - 0.8)), 0.3 * FT, 8)
+            plug.tube(P(*ut_point(inr + length + gap - 0.03, across, z - 0.8)), P(*ut_point(inr + length + gap + 0.05, across, z - 0.8)), 0.3 * FT, 8)
         # the lines' run back along the boom and down the tower
         for across in (-0.5, 0.5):
             parts(g, cable, True).tube(P(*ut_point(inr - 0.2, across, z + 1.95)), P(*ut_point(inr + length - 0.2, across, z + 1.95)), 0.22 * FT, 6)
