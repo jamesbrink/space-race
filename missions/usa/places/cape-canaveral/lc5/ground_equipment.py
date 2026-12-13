@@ -91,7 +91,8 @@ def build(parts: Parts) -> None:
         def corner(i: int, z: float, cx=cx, cy=cy, w=w):
             return (cx + w * (1 if i in (0, 3) else -1), cy + w * (1 if i < 2 else -1), z)
 
-        levels = [0.3 + k * (h - 0.3) / round(h / 7) for k in range(round(h / 7) + 1)]
+        # (the legs' heads are in the top deck's thickness, a tenth of a foot under its top)
+        levels = [0.3 + k * (h - 0.4) / round(h / 7) for k in range(round(h / 7) + 1)]
         lattice(galv, corner, levels, 0.28, 0.16)
         for z in (h * 0.55, h):
             box(deck, (cx - w - 0.6, cy - w - 0.6, z - 0.2), (cx + w + 0.6, cy + w + 0.6, z))
@@ -152,12 +153,12 @@ def blast_screen(parts: Parts, node: str, xf: float, y0: float, y1: float, heigh
         box(white, (xf - back, y - sheet, 0.3), (xf, y + sheet, height))
         box(white, (xf - back - 0.24, y - 0.24, height), (xf - 0.24, y + 0.24, height + 0.14))
         stands += [(xf - back, y), (xf - back / 2, y)]
-    for x, y in stands:
-        box(white, (x - post, y - post, 0.0), (x + post, y + post, height))
+    for x, y in stands:  # (a post stands on its foot plate and goes up into the capping rail: none of its ends is a face of either)
+        box(white, (x - post, y - post, 0.07), (x + post, y + post, height + 0.1))
         box(steel, (x - 0.55, y - 0.55, 0.0), (x + 0.55, y + 0.55, 0.07))  # its foot plate
     for _, y in stands[: bays + 1]:  # a raking strut behind each post of the face
         beam(steel, (xf - post, y, height * 0.72), (xf - post - height * 0.42, y, 0.1), 0.2)
-        box(steel, (xf - height * 0.42 - 0.75, y - 0.4, 0.0), (xf - height * 0.42 + 0.15, y + 0.4, 0.09))
+        box(steel, (xf - height * 0.42 - 0.75, y - 0.4, -0.03), (xf - height * 0.42 + 0.15, y + 0.4, 0.09))  # (let into the pad a little)
     if fine():  # the rails the sheets are fixed to, seen from behind
         for z in (0.42, height * 0.5):
             box(steel, (xf - 0.19, y0 + post, z), (xf - sheet - 0.02, y1 - post, z + 0.25))
@@ -212,7 +213,7 @@ def near_launcher(parts: Parts) -> None:
     for dx in (-1.25, 1.25):  # the cart: two rails and two ends, an axle under the middle, a prop and a drawbar at one end
         box(frame, (cx + dx - 0.12, cy - 3.3, 1.5), (cx + dx + 0.12, cy + 3.3, 1.76))
         box(frame, (cx + dx - 0.1, cy - 0.75, 1.0), (cx + dx + 0.1, cy - 0.45, 1.5))
-    for ya in (-3.3, 3.05):
+    for ya in (-3.35, 3.1):  # (each end stands half an inch beyond the rails' ends)
         box(frame, (cx - 1.3, cy + ya, 1.52), (cx + 1.3, cy + ya + 0.25, 1.74))
     metal.tube(P(cx - 1.75, cy - 0.6, 1.0), P(cx + 1.75, cy - 0.6, 1.0), 0.11 * FT, 10)
     for side in (-1, 1):
@@ -578,7 +579,7 @@ def furniture(parts: Parts) -> None:
     for i, w in enumerate(sides):
         w.build(van, 3.4, troof, [(9.0, 12.0, tz, tz + 6.7)] if i == 1 else [])
     wall_door(parts, f"{g}_TrailerDoor", tr, sides[1], 9.0, 12.0, tz, tz + 6.7, mat="grey", sign="SP-1")
-    box(parts(tr, "plank/vanfloor"), (tx0 + 0.1, ty0 + 0.1, 3.4), (tx1 - 0.1, ty1 - 0.1, tz))
+    box(parts(tr, "plank/vanfloor"), (tx0 + 0.2, ty0 + 0.2, 3.4), (tx1 - 0.2, ty1 - 0.2, tz))  # between the walls, not under them
     box(parts(tr, "trailer/vanroof"), (tx0 - 0.1, ty0 - 0.1, troof), (tx1 + 0.1, ty1 + 0.1, troof + 0.25))
     # Inside, what a pad test trailer of the period held, of its kind and from no photograph: racks of
     # test equipment along the far wall and beyond the door, a bench of portable test sets, a desk on
@@ -647,7 +648,7 @@ def furniture(parts: Parts) -> None:
         box(parts(tr, "chassis/axles"), ((tx0 + tx1) / 2 - 2.3, y - 0.2, 1.35), ((tx0 + tx1) / 2 + 2.3, y + 0.2, 1.75))
     for s in (-1, 1):  # the landing legs at the front
         x = (tx0 + tx1) / 2 + s * 2.6
-        beam(frame, (x, ty0 + 5.0, 0.0), (x, ty0 + 5.0, 2.7), 0.35)
+        beam(frame, (x, ty0 + 5.0, 0.06), (x, ty0 + 5.0, 2.7), 0.35)  # (its foot inside its plate)
         box(frame, (x - 0.5, ty0 + 4.5, 0.0), (x + 0.5, ty0 + 5.5, 0.12))
     # the steps up to the door: their own node, hinged at the top along the trailer's side, so they fold
     # up before it is towed (flight.ts) and nothing hangs below the frame while it moves (estimated)
