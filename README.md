@@ -9,7 +9,7 @@ the historical record. Each spacecraft and its launch vehicle is modelled from d
 stands at its launch site as that site was that morning, under that day's Sun, Moon and weather, and
 can be flown from liftoff to landing: as it was flown, or by your own hand.
 
-**48 crewed flights so far, Vostok 1 (April 1961) to Soyuz T-2 (June 1980).** All 48 have a Gallery and a Launch site.
+**52 crewed flights so far, Vostok 1 (April 1961) to Soyuz T-2 (June 1980).** All 52 have a Gallery and a Launch site.
 Thirty-seven can fly from launch in the viewer, and six others open on orbital chapters. Soyuz 2 adds an uncrewed target at Site 1. The seven uncrewed Gemini targets can be flown too, from Complex 14 on their Atlas: the two lost ones as the record had them fail.
 
 ### [Open it: jamesbrink.online/space-race](https://jamesbrink.online/space-race/)
@@ -103,8 +103,12 @@ happened, the timeline, the sources, and the notes on its hardware.
 | [Apollo 9, *Gumdrop* and *Spider*](missions/usa/apollo/flights/apollo-9/README.md) | 3 Mar 1969 | McDivitt, Scott, Schweickart | Saturn V | ● | ● | ◐ |
 | [Apollo 10, *Charlie Brown* and *Snoopy*](missions/usa/apollo/flights/apollo-10/README.md) | 18 May 1969 | Stafford, Young, Cernan | Saturn V | ● | ● | ● |
 | [Apollo 11, *Columbia* and *Eagle*](missions/usa/apollo/flights/apollo-11/README.md) | 16 Jul 1969 | Armstrong, Collins, Aldrin | Saturn V | ● | ● | ● |
+| [Soyuz 6, *Antey*](missions/ussr/soyuz/flights/soyuz-6/README.md) | 11 Oct 1969 | Shonin, Kubasov | Soyuz 11A511 | ● | ● | · |
+| [Soyuz 7, *Buran*](missions/ussr/soyuz/flights/soyuz-7/README.md) | 12 Oct 1969 | Filipchenko, Volkov, Gorbatko | Soyuz 11A511 | ● | ● | · |
+| [Soyuz 8, *Granit*](missions/ussr/soyuz/flights/soyuz-8/README.md) | 13 Oct 1969 | Shatalov, Yeliseyev | Soyuz 11A511 | ● | ● | · |
 | [Apollo 12, *Yankee Clipper* and *Intrepid*](missions/usa/apollo/flights/apollo-12/README.md) | 14 Nov 1969 | Conrad, Gordon, Bean | Saturn V | ● | ● | ● |
 | [Apollo 13, *Odyssey* and *Aquarius*](missions/usa/apollo/flights/apollo-13/README.md) | 11 Apr 1970 | Lovell, Swigert, Haise | Saturn V | ● | ● | ● |
+| [Soyuz 9, *Sokol*](missions/ussr/soyuz/flights/soyuz-9/README.md) | 1 Jun 1970 | Nikolayev, Sevastyanov | Soyuz 11A511 | ● | ● | · |
 | [Apollo 14, *Kitty Hawk* and *Antares*](missions/usa/apollo/flights/apollo-14/README.md) | 31 Jan 1971 | Shepard, Roosa, Mitchell | Saturn V | ● | ● | ● |
 | [Soyuz 10, *Granit*](missions/ussr/soyuz/flights/soyuz-10/README.md) | 22 Apr 1971 UTC | Shatalov, Yeliseyev, Rukavishnikov | Soyuz 11A511 | ● | ● | ● |
 | [Apollo 15, *Endeavour* and *Falcon*](missions/usa/apollo/flights/apollo-15/README.md) | 26 Jul 1971 | Scott, Worden, Irwin | Saturn V | ● | ● | ● |
@@ -119,7 +123,7 @@ happened, the timeline, the sources, and the notes on its hardware.
 | [Apollo–Soyuz, CSM-111](missions/usa/apollo/flights/apollo-soyuz/README.md) | 15 Jul 1975 | Stafford, Brand, Slayton | Saturn IB | ● | ● | · |
 | [Soyuz T-2, *Yupiter*](missions/ussr/soyuz/flights/soyuz-t-2/README.md) | 5 Jun 1980 | Malyshev, Aksyonov | Soyuz-U 11A511U | ● | ● | ● |
 
-The 48 crewed flights with built launch sites, Soyuz 2 and the seven Gemini target launches share eight pads. At the Cape they use
+The 52 crewed flights with built launch sites, Soyuz 2 and the seven Gemini target launches share eight pads. At the Cape they use
 Complexes 5, 14, 19 and 34 and Kennedy's Pads 39A and 39B. At Tyuratam they use Sites 1 and 31.
 Each flight's record describes the hardware reconstructed for its date.
 
@@ -199,7 +203,7 @@ pilot's in the seat. The programmes, in the order they flew:
 | Mercury | USA | 1961 to 1963 | all 6 |
 | Voskhod | USSR | 1964 to 1965 | both |
 | Gemini | USA | 1965 to 1966 | all 10 |
-| Soyuz | USSR, Russia | 1967 onward | 9 crewed and Soyuz 2 |
+| Soyuz | USSR, Russia | 1967 onward | 13 crewed and Soyuz 2 |
 | Apollo | USA | 1968 to 1972 | all 11 |
 | Salyut, Skylab, Apollo-Soyuz | USSR, USA | 1971 to 1986 | |
 | Space Shuttle, Mir | USA, USSR and Russia | 1981 to 2011 | |

@@ -18,6 +18,10 @@ wings open and reconstructs Beregovoy's couch and the orbital workroom.
 
 [Soyuz 5](flights/soyuz-5/README.md) launched three cosmonauts. After two crossed to Soyuz 4, Volynov came down alone. [Spacecraft record](flights/soyuz-5/spacecraft.md)
 
+[Soyuz 6](flights/soyuz-6/README.md) carried a camera and the Vulkan welding experiment. [Soyuz 7](flights/soyuz-7/README.md) carried the receiving cone and [Soyuz 8](flights/soyuz-8/README.md) the probe. Their History tabs compare three reports of the distance between them on 15 October 1969.
+
+[Soyuz 9](flights/soyuz-9/README.md) spent nearly eighteen days in orbit. Its forward compartment holds the slotted chess set the crew used against the ground.
+
 [Soyuz 10](flights/soyuz-10/README.md) carried Shatalov, Yeliseyev and Rukavishnikov to Salyut 1 in April 1971. NASA’s *Mir Hardware Heritage* groups this Salyut 1 variant with the original Soyuz in the first generation. Its new docking tunnel would let the crew pass into the station in shirtsleeves. The probe captured the station, but the docking rings never sealed. All three men returned in Soyuz. [Spacecraft record](flights/soyuz-10/spacecraft.md) [NASA RP-1357, §§1.2 and 1.7](https://www.nasa.gov/wp-content/uploads/static/history/SP-4225/documentation/mhh/mirhh-part1.pdf)
 
 [Soyuz 12](flights/soyuz-12/README.md) was the first crewed test of the redesigned, two-person 7K-T ferry. Vasily Lazarev and Oleg Makarov wore Sokol-K pressure suits for launch and return. The ship ran on batteries during its two days of independent flight. [Spacecraft record](flights/soyuz-12/spacecraft.md)
