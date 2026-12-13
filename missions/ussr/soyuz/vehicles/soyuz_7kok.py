@@ -130,7 +130,7 @@ def cine_camera(parent, paints):
     grip.build("BO_CineCameraRestraints", paints["back"], parent)
 
 
-def orbit(paints, *, broadcast_room=False, passive=False):
+def orbit(paints, *, broadcast_room=False, passive=False, independent=False):
     module = group("OrbitalModule")
     # Two hemispheres on a 300 mm belt. Their ideal poles lie at 4480 and 6980.
     lower = [(1100 * math.cos(math.radians(a)), 5580 + 1100 * math.sin(math.radians(a))) for a in range(-70, 1, 5)]
@@ -171,6 +171,13 @@ def orbit(paints, *, broadcast_room=False, passive=False):
                 rod(desk, (522, y, 5240), (329, y, 5379), 13)
             desk.build("BO_Worktable", finish, module)
             cine_camera(module, paints)
+    if independent:
+        # No interface or Igla on these ships. Complete the hemisphere under a stitched thermal cap.
+        dome = [(1100 * math.cos(math.radians(a)), 5880 + 1100 * math.sin(math.radians(a))) for a in range(45, 86, 5)]
+        insulation(module, "BO_Dome", dome, paints, 16)
+        tip = surface(module, "BO_Crown", paints["tape"], [(106, 6973), (95, 6978), (70, 6980), (0, 6980)])
+        mark_shells([tip.name])
+        return
     if passive:
         receiving_cone(paints)
     else:

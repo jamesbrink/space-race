@@ -1,17 +1,31 @@
 import type { Flight } from '../../../../../src/types.ts';
-import { JANUARY_1969 } from '../../encounters.ts';
 import { TAIL, TURN } from '../../../places/tyuratam/site-1.parts.ts';
 import { SITE1 } from '../../../places/tyuratam/site-1.ts';
 import { soyuzPad } from '../../../places/tyuratam/soyuz-pad.ts';
 import { soyuzWalker } from '../../crew/walkout.ts';
+import { JANUARY_1969 } from '../../encounters.ts';
+import { earlyGallery, passiveSpecs } from '../../vehicles/early-gallery.ts';
 import { onSoyuzPad } from '../../vehicles/gallery.ts';
-import { passiveGallery, passiveSpecs } from '../../vehicles/passive-gallery.ts';
 import { WEATHER } from './weather.ts';
 
 const launch = '1969-01-15T07:04:57Z';
 const elapsed = (at: string) => (Date.parse(at) - Date.parse(launch)) / 1000;
 const landing = elapsed('1969-01-18T07:59:12Z');
-const vehicle = passiveGallery('soyuz-5', 'Soyuz 5', 'Soyuz 4', { commander: 'Volynov', port: 'Khrunov', starboard: 'Yeliseyev' });
+const vehicle = earlyGallery('soyuz-5', 'Soyuz 5', {
+  joint: { kind: 'passive', partner: 'Soyuz 4' },
+  crew: { commander: 'Volynov', port: 'Khrunov', starboard: 'Yeliseyev' },
+  transfer: true,
+  room: {
+    summary: 'Two cosmonauts used the forward room as an airlock.',
+    detail:
+      'Khrunov and Yeliseyev put on Yastreb suits here. With the hatch to Volynov sealed, they let the air out and left through the side hatch.',
+  },
+  landing: {
+    summary: 'Volynov returned alone in a capsule built for three.',
+    detail:
+      'The service module stayed attached as entry began, leaving the forward hatch facing the oncoming air. Once the two modules broke apart the capsule could turn its heat shield forward.',
+  },
+});
 
 export const flight: Flight = {
   id: 'ussr/soyuz/soyuz-5',
