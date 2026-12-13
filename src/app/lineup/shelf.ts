@@ -99,23 +99,38 @@ function keptOf(joined: Joined): Set<THREE.Material> {
   return out;
 }
 
-/** Coarse paint pieces can be identical across different files. Match the encoded corners,
- * their winding and their paint table before sharing the buffers (and instancing their draws). */
+/** Coarse paint pieces and small panes can be identical across different files. Match the encoded corners,
+ * their winding and their paint table or glass finish before sharing the buffers (and instancing their draws). */
 class PaintBuffers {
   private readonly buckets = new Map<string, Map<THREE.BufferGeometry, number>>();
   private readonly keys = new Map<THREE.BufferGeometry, string>();
 
   take(piece: Piece): void {
     const g = piece.geometry;
-    // joinPaint always writes normalized short positions, signed byte normals, byte paint and an index.
-    const arrays = (geometry: THREE.BufferGeometry) => [
-      geometry.index!.array,
-      geometry.getAttribute('position').array,
-      geometry.getAttribute('normal').array,
-      geometry.getAttribute('paint').array,
-    ];
+    // dress() gives each pane of the same kind the same material. Only ordinary indexed
+    // panes with their two faces already joined can share a draw. Keep every UV and normal.
+    const pane = piece.material;
+    if (
+      !piece.paints &&
+      (!pane?.name.startsWith('glass') ||
+        pane.side !== THREE.FrontSide ||
+        !g.index ||
+        piece.object ||
+        g.groups.length ||
+        Object.keys(g.morphAttributes).length)
+    )
+      return;
+    const names = Object.keys(g.attributes).sort();
+    const attributes = names.map((n) => g.getAttribute(n));
+    if (attributes.some((a) => !(a instanceof THREE.BufferAttribute))) return;
+    const arrays = (geometry: THREE.BufferGeometry) => [geometry.index!.array, ...names.map((n) => geometry.getAttribute(n).array)];
     const data = arrays(g);
-    const key = JSON.stringify([piece.paints, ...data.map((a) => a.length)]);
+    const key = JSON.stringify([
+      piece.paints ?? [pane!.name, pane!.opacity, piece.renderOrder],
+      names,
+      attributes.map((a) => [a.itemSize, a.normalized]),
+      ...data.map((a) => a.length),
+    ]);
     const bucket = this.buckets.get(key) ?? new Map<THREE.BufferGeometry, number>();
     for (const [held, users] of bucket) {
       if (arrays(held).every((a, i) => a.constructor === data[i]!.constructor && a.every((value, j) => value === data[i]![j]))) {
@@ -201,7 +216,7 @@ export class Shelf {
           const nodes = craft.of(level);
           const raw = rawBytes(level);
           const joined = join(level, nodes, byPart, craft.beside);
-          if (!byPart) for (const piece of joined.pieces) if (piece.paints) this.paint.take(piece);
+          if (!byPart) for (const piece of joined.pieces) this.paint.take(piece);
           // (what was joined was never sent to the GPU: its geometry and materials go, but for what its own pieces keep)
           const kept = keptOf(joined);
           const keptGeometry = new Set(joined.pieces.filter((p) => p.object).map((p) => p.geometry));

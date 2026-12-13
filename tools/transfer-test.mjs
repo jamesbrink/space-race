@@ -9,6 +9,7 @@ try {
   for (const [route, canEnter] of [
     ['ussr/soyuz/soyuz-10/gallery/station', false],
     ['ussr/soyuz/soyuz-11/gallery/station', true],
+    ['usa/skylab/skylab-1/gallery/interior', true],
   ]) {
     for (const [width, height] of [
       [1280, 800],

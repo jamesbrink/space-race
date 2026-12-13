@@ -336,20 +336,21 @@ def shield_remnant(node, m, visit: int) -> None:
     strap.build("OWS_RestrainingStrap", m["alloy"], node)
 
 
-def solar_wing(node, m, visit: int) -> None:
+def solar_wing(node, m, visit: int, side=-1) -> None:
     """Wing 1: the forward fairing fixed to the skirt, the beam fairing on its hinge (node SAS_Wing1_Beam, built stowed
     and turned out), and the three wing sections out of it once the first crew had freed it."""
-    swing = JAMMED if visit == 2 else math.pi / 2
-    theta = math.pi - BEAM_CLOCK
+    swing = {1: 0, 2: JAMMED}.get(visit, math.pi / 2)
+    name = "SAS_Wing1" if side == -1 else "SAS_Wing2"
+    theta = math.pi - BEAM_CLOCK if side == -1 else BEAM_CLOCK
     ur, ut = wing_axes(theta)
     fixed = MeshBuilder()
     prism(fixed, fairing_outline(), theta, BEAM_WIDE / 2)
-    fixed.build("SAS_Wing1_ForwardFairing", m["white"], node)
-    hinge = beam_hinge(theta, -1)
-    pivot = group("SAS_Wing1_Beam", node)
+    fixed.build(f"{name}_ForwardFairing", m["white"], node)
+    hinge = beam_hinge(theta, side)
+    pivot = group(f"{name}_Beam", node)
     pivot.location = hinge
     pivot.rotation_mode = "QUATERNION"
-    pivot.rotation_quaternion = swing_of(swing, -1).to_quaternion()
+    pivot.rotation_quaternion = swing_of(swing, side).to_quaternion()
     beam = MeshBuilder()
     r0, r1 = TANK_R + 1, TANK_R + 1 + BEAM_DEEP
     lo = BEAM_HINGE_X - BEAM_LONG
@@ -368,8 +369,8 @@ def solar_wing(node, m, visit: int) -> None:
             )
     # (the mesh is in the pivot's frame: the hinge taken off every vertex)
     beam.verts = [tuple(V(v) - hinge) for v in beam.verts]
-    beam.build("SAS_Wing1_BeamFairing", m["white"], pivot)
-    if visit == 2:
+    beam.build(f"{name}_BeamFairing", m["white"], pivot)
+    if visit <= 2:
         return
     # Deployed: the sections lie square to Skylab Z through the beam's middle, unfolding aft out of its cavity.
     turn_by = swing_of(swing, -1)

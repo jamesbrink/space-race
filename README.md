@@ -115,6 +115,7 @@ happened, the timeline, the sources, and the notes on its hardware.
 | [Apollo 15, *Endeavour* and *Falcon*](missions/usa/apollo/flights/apollo-15/README.md) | 26 Jul 1971 | Scott, Worden, Irwin | Saturn V | ● | ● | ● |
 | [Apollo 16, *Casper* and *Orion*](missions/usa/apollo/flights/apollo-16/README.md) | 16 Apr 1972 | Young, Mattingly, Duke | Saturn V | ● | ● | ● |
 | [Apollo 17, *America* and *Challenger*](missions/usa/apollo/flights/apollo-17/README.md) | 7 Dec 1972 | Cernan, Evans, Schmitt | Saturn V | ● | ● | ● |
+| [Skylab 1, Saturn Workshop](missions/usa/skylab/flights/skylab-1/README.md) | 14 May 1973 | Uncrewed | Saturn V | ● | · | · |
 | [Skylab 2, CSM-116](missions/usa/skylab/flights/skylab-2/README.md) | 25 May 1973 | Conrad, Kerwin, Weitz | Saturn IB | ● | ● | ● |
 | [Skylab 3, CSM-117](missions/usa/skylab/flights/skylab-3/README.md) | 28 Jul 1973 | Bean, Garriott, Lousma | Saturn IB | ● | ● | · |
 | [Soyuz 12, *Ural*](missions/ussr/soyuz/flights/soyuz-12/README.md) | 27 Sep 1973 | Lazarev, Makarov | Soyuz 11A511 | ● | ● | ● |

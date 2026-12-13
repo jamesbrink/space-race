@@ -142,7 +142,12 @@ export function sharedPaint(stands: readonly Stand[]) {
   for (const stand of stands) {
     for (const child of stand.levels[stand.coarsest]?.children ?? []) {
       const mesh = child as THREE.Mesh;
-      if (!mesh.isMesh || Array.isArray(mesh.material) || mesh.material.name !== 'lineup-paint') continue;
+      if (
+        !mesh.isMesh ||
+        Array.isArray(mesh.material) ||
+        (mesh.material.name !== 'lineup-paint' && !(mesh.material.name.startsWith('glass') && mesh.material.side === THREE.FrontSide))
+      )
+        continue;
       const copies = pieces.get(mesh.geometry) ?? [];
       copies.push({ stand, mesh });
       pieces.set(mesh.geometry, copies);
@@ -154,15 +159,32 @@ export function sharedPaint(stands: readonly Stand[]) {
       const batch = new THREE.InstancedMesh(geometry, copies[0]!.mesh.material, copies.length);
       batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       batch.frustumCulled = false;
+      batch.renderOrder = copies[0]!.mesh.renderOrder;
       batch.visible = false;
       return { batch, copies };
     });
 }
 
 /** Submit only the copies the camera would draw. A fading stand has its own shader and stays in its own draw. */
-export function showSharedPaint(groups: ReturnType<typeof sharedPaint>, frustum: THREE.Frustum, hidden: THREE.Mesh[]): void {
+export function showSharedPaint(
+  groups: ReturnType<typeof sharedPaint>,
+  frustum: THREE.Frustum,
+  hidden: THREE.Mesh[],
+  camera?: THREE.Camera,
+): void {
   for (const { batch, copies } of groups) {
     batch.count = 0;
+    // From the end of the row different stands can overlap. Leave transparent panes to
+    // Three's ordinary depth ordering there. Broadside, submit the copies far to near.
+    if (copies[0]!.mesh.renderOrder === 2 && camera) {
+      if (Math.abs(camera.matrixWorld.elements[8]!) > 0.5) {
+        batch.visible = false;
+        continue;
+      }
+      const depth = (mesh: THREE.Mesh) =>
+        new THREE.Vector3().setFromMatrixPosition(mesh.matrixWorld).applyMatrix4(camera.matrixWorldInverse).z;
+      copies.sort((a, b) => depth(a.mesh) - depth(b.mesh));
+    }
     for (const { stand, mesh } of copies) {
       if (!stand.standing || stand.shown !== stand.coarsest || stand.fading || !mesh.visible || !frustum.intersectsObject(mesh)) continue;
       batch.material = mesh.material; // the current real or cel paint

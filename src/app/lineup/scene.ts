@@ -830,7 +830,7 @@ export class LineupScene {
     this.ink.range(this.camera);
     this.renderer.info.reset();
     const hidden = backFacingMarkings(this.rowGroup, this.camera.position);
-    showSharedPaint(this.shared, this.frustum, hidden);
+    showSharedPaint(this.shared, this.frustum, hidden, this.camera);
     for (const mesh of hidden) mesh.visible = false;
     try {
       this.composer.render();

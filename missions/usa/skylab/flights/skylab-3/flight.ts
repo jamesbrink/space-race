@@ -3,8 +3,9 @@ import { blockIICabin } from '../../../apollo/vehicles/cabin.ts';
 import { boardingHatches } from '../../../apollo/vehicles/hatch.ts';
 import { nodes } from '../../../apollo/vehicles/stack-gallery.ts';
 import { LC39B } from '../../../places/cape-canaveral/lc-39.ts';
-import { sa207Elevation, sl3Ingress as ingress, sl3Launcher } from '../../../places/cape-canaveral/lc39-skylab.ts';
+import { sl3Ingress as ingress, sa207Elevation, sl3Launcher } from '../../../places/cape-canaveral/lc39-skylab.ts';
 import { spacecraftMotors } from '../../vehicles/csm-motors.ts';
+import { insideWorkshop } from '../../vehicles/inside.ts';
 import { workshopModel } from '../../vehicles/workshop-gallery.ts';
 import { launchCrew } from './crew.ts';
 import { command, csmViews, port, service } from './csm117.ts';
@@ -64,5 +65,6 @@ export const flight: Flight = {
     sl3Launcher,
     ...launchCrew,
     workshopModel(3),
+    insideWorkshop(),
   ],
 };

@@ -29,7 +29,7 @@ The 60-launch Lineup used 218 of the [220 permitted draw calls](../tools/lineup-
 
 ## 3. Open the first stations
 
-The [Salyut 1 exhibits](../missions/ussr/soyuz/vehicles/salyut.md) compare the incomplete April seal with the June transfer. [Soyuz 11](../missions/ussr/soyuz/flights/soyuz-11/README.md) adds the reinforced probe, the first-person passage and a separate record of the fatal return. Rendezvous and the return remain unflown. For Skylab 1, start with the launch configuration of SA-513 and account for the shield and solar wing damage before the first crew arrives. Tie the [three workshop configurations](../missions/usa/skylab/vehicles/workshop.md) to the repairs. Add interiors and walkable transfer routes.
+The [Salyut 1 exhibits](../missions/ussr/soyuz/vehicles/salyut.md) compare the incomplete April seal with the June transfer. [Soyuz 11](../missions/ussr/soyuz/flights/soyuz-11/README.md) adds the reinforced probe, the first-person passage and a separate record of the fatal return. Rendezvous and the return remain unflown. [Skylab 1](../missions/usa/skylab/flights/skylab-1/README.md) now compares the intact SA-513 stack with three dated workshop exhibits and opens a first-person passage through both decks. The transfer routes follow the hatch axes. Free movement, the SL-1 pad and a flown ascent are still open.
 
 ## 4. Sustain station operations
 

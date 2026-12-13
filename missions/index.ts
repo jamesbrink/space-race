@@ -35,6 +35,7 @@ import { flight as ma8 } from './usa/mercury/flights/ma-8-sigma-7/flight.ts';
 import { flight as ma9 } from './usa/mercury/flights/ma-9-faith-7/flight.ts';
 import { flight as mr3 } from './usa/mercury/flights/mr-3-freedom-7/flight.ts';
 import { flight as mr4 } from './usa/mercury/flights/mr-4-liberty-bell-7/flight.ts';
+import { flight as skylab1 } from './usa/skylab/flights/skylab-1/flight.ts';
 import { flight as skylab2 } from './usa/skylab/flights/skylab-2/flight.ts';
 import { flight as skylab3 } from './usa/skylab/flights/skylab-3/flight.ts';
 import { flight as skylab4 } from './usa/skylab/flights/skylab-4/flight.ts';
@@ -120,6 +121,7 @@ export const flights: Flight[] = [
   apollo15,
   apollo16,
   apollo17,
+  skylab1,
   skylab2,
   skylab3,
   soyuz12,
