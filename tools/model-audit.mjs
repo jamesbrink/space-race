@@ -5,12 +5,22 @@
 //   node tools/model-audit.mjs                 every model: a table of what fails, exit 1 if anything does
 //   node tools/model-audit.mjs <regex>         the models whose path matches
 //   node tools/model-audit.mjs --json <file>   the whole finding, kept
+//   node tools/model-audit.mjs --dir <dir>     the models a build wrote elsewhere (build-model.mjs --out-dir), same layout
+//   node tools/model-audit.mjs --shard i/n     every n-th model from the i-th, to run n at once
 // tests/models.test.mjs runs the same audit over every model in pnpm check.
 import { existsSync, globSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { LAYERS } from '../src/viewer/laid.ts';
 import { readGlb } from './glb-geometry.mjs';
 
 const root = join(import.meta.dirname, '..');
+/** Where the models are read from: public/models, or (`--dir`) a tree of the same shape a build wrote elsewhere. */
+let modelsDir = join(root, 'public/models');
+export function readFrom(dir) {
+  modelsDir = dir;
+}
+/** The layer laid.ts draws a material as (0: none): two different layers are kept apart by the GPU, whatever their gap. */
+const layerOf = (name) => LAYERS.find(([re]) => re.test(name ?? ''))?.[1] ?? 0;
 
 /** Parallel faces closer than this (metres) fight for the same depth (srlib.MIN_GAP: the viewer resolves a third of it). */
 export const MIN_GAP = 0.001;
@@ -26,7 +36,8 @@ const BOX_SLACK = { metres: 0.05, share: 0.02 };
 
 /** Every model's files: the full level, and its coarser levels by number. */
 export function models(match = null) {
-  return globSync('public/models/**/*.glb', { cwd: root })
+  return globSync('**/*.glb', { cwd: modelsDir })
+    .map((f) => join('public/models', f))
     .filter((f) => !/\.lod\d+\.glb$/.test(f) && !f.includes('/_shared/') && (!match || match.test(f)))
     .sort()
     .map((f) => ({ file: f, levels: [f, f.replace(/\.glb$/, '.lod1.glb'), f.replace(/\.glb$/, '.lod2.glb')] }));
@@ -34,7 +45,7 @@ export function models(match = null) {
 
 /** A model's triangles in its own frame, with what each is: its node's name, its material, whether that is drawn from both sides. */
 async function soup(file) {
-  const glb = await readGlb(join(root, file));
+  const glb = await readGlb(at(file));
   const { gltf, frames } = glb;
   const mats = gltf.materials ?? [];
   const pos = [];
@@ -80,6 +91,9 @@ async function soup(file) {
     skinned,
   };
 }
+
+/** A model file's path on disk (its name is always public/models/...). */
+const at = (file) => join(modelsDir, relative('public/models', file));
 
 /** A bounding-volume tree over the triangles' boxes, flat: query(p, r, visit) visits each triangle whose box, grown by r, holds p. */
 function tree(pos, tris) {
@@ -225,6 +239,7 @@ export function fights(s) {
         const d = nx * mx + ny * my + nz * mz;
         if (Math.abs(d) < PARALLEL) return;
         if (d < 0 && !twoSided(t) && !twoSided(u)) return;
+        if (layerOf(mats[material[t]]?.name) !== layerOf(mats[material[u]]?.name)) return;
         // along t's normal from p to u's plane
         const o = tris[u * 3] * 3;
         const s = (mx * (pos[o] - p[0]) + my * (pos[o + 1] - p[1]) + mz * (pos[o + 2] - p[2])) / d;
@@ -348,12 +363,12 @@ export function windings(s) {
         const dot = vnormal[v] * normal[t * 3] + vnormal[v + 1] * normal[t * 3 + 1] + vnormal[v + 2] * normal[t * 3 + 2];
         if (dot < -0.2) against++;
       }
-      if (against === 3) {
+      if (against === 3 && area[t] > 1e-7) {
         backlit++;
         backlitArea += area[t];
       }
     }
-    if (turned || insideOut || backlit)
+    if (turned || insideOut || backlitArea > 1e-5)
       out.push({
         node: names[node],
         turned,
@@ -418,7 +433,7 @@ export async function auditModel({ file, levels }) {
   const findings = [];
   const shapes = [];
   for (const [level, path] of levels.entries()) {
-    if (!existsSync(join(root, path))) {
+    if (!existsSync(at(path))) {
       findings.push({ kind: 'missing-level', level, detail: path + ' is not there' });
       shapes.push(null);
       continue;
@@ -444,13 +459,15 @@ export async function auditModel({ file, levels }) {
       const off = Math.max(...full.lo.map((v, a) => Math.abs(v - c.lo[a])), ...full.hi.map((v, a) => Math.abs(v - c.hi[a])));
       if (off > slack) findings.push({ kind: 'level-box', level, detail: { off: +off.toFixed(3), slack: +slack.toFixed(3), full: [full.lo, full.hi], level: [c.lo, c.hi] } });
     });
-  return { file, findings, triangles: shapes.map((s) => s?.triangles ?? null), bytes: levels.map((l) => (existsSync(join(root, l)) ? statSync(join(root, l)).size : null)) };
+  return { file, findings, triangles: shapes.map((s) => s?.triangles ?? null), bytes: levels.map((l) => (existsSync(at(l)) ? statSync(at(l)).size : null)) };
 }
 
 if (import.meta.url === 'file://' + process.argv[1]) {
   const args = process.argv.slice(2);
   const jsonAt = args.indexOf('--json');
   const json = jsonAt >= 0 ? args.splice(jsonAt, 2)[1] : null;
+  const dirAt = args.indexOf('--dir');
+  if (dirAt >= 0) readFrom(args.splice(dirAt, 2)[1]);
   const shardAt = args.indexOf('--shard');
   const [part, parts] = shardAt >= 0 ? args.splice(shardAt, 2)[1].split('/').map(Number) : [0, 1];
   const match = args[0] ? new RegExp(args[0]) : null;

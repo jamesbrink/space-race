@@ -554,8 +554,12 @@ def check_clearance(min_gap: float = MIN_GAP) -> list[str]:
     """Find faces that would z-fight: parallel, facing the same way, overlapping, under `min_gap` apart.
 
     Two such faces land on the same depth value and the renderer picks between them per pixel,
-    per frame: the surface flickers. Every triangle in the scene fires short rays along its
-    normal from four points; a hit on a nearly parallel face inside `min_gap` is a violation.
+    per frame: the surface flickers. From four points on every triangle in the scene, every face
+    within `min_gap` is asked; one nearly parallel whose nearest point is straight along the
+    normal (so the point lies over it) is a violation, at any gap under `min_gap`, nought included.
+    (Rays cast a hair off the face and away from it, as this once did, never see a face lying
+    exactly in another: a duplicate, or two boxes sharing a side, passed. tools/model-audit.mjs
+    holds the GLBs to the same rule.)
     Faces that cross at an angle are fine (they meet in a line), and so are single-sided faces
     back to back or face to face (only one of the two is ever drawn).
 
@@ -582,7 +586,6 @@ def check_clearance(min_gap: float = MIN_GAP) -> list[str]:
         n = (verts[b] - verts[a]).cross(verts[c] - verts[a])
         normals.append(n.normalized() if n.length > 1e-12 else None)
 
-    eps = 2e-6
     found: dict[tuple[str, str], list[tuple[float, Vector]]] = {}
     weights = ((1 / 3, 1 / 3, 1 / 3), (0.6, 0.2, 0.2), (0.2, 0.6, 0.2), (0.2, 0.2, 0.6))
     for ti, (a, b, c) in enumerate(tris):
@@ -591,9 +594,8 @@ def check_clearance(min_gap: float = MIN_GAP) -> list[str]:
             continue
         for wa, wb, wc in weights:
             p = verts[a] * wa + verts[b] * wb + verts[c] * wc
-            for sign in (1.0, -1.0):
-                hit, _hn, hi, dist = tree.ray_cast(p + n * (sign * eps), n * sign, min_gap)
-                if hit is None or hi == ti or normals[hi] is None:
+            for co, _hn, hi, dist in tree.find_nearest_range(p, min_gap):
+                if hi is None or hi == ti or normals[hi] is None:
                     continue
                 d = n.dot(normals[hi])
                 if abs(d) < 0.97:
@@ -601,8 +603,11 @@ def check_clearance(min_gap: float = MIN_GAP) -> list[str]:
                 both = two_sided[owner[ti]] or two_sided[owner[hi]]
                 if d < 0 and not both:
                     continue  # back to back or face to face: never both drawn
+                off = co - p
+                if (off - normals[hi] * off.dot(normals[hi])).length > 1e-6:
+                    continue  # its nearest point is its edge: the point is not over it
                 key = tuple(sorted((objs[owner[ti]].name, objs[owner[hi]].name)))
-                found.setdefault(key, []).append((dist + eps, p.copy()))
+                found.setdefault(key, []).append((dist, p.copy()))
     out = []
     for key, hits in sorted(found.items(), key=lambda kv: min(h[0] for h in kv[1])):
         gap, at = min(hits, key=lambda h: h[0])
