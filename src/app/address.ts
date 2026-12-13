@@ -283,8 +283,10 @@ export function openingFor(
   const starts = flight.models.flatMap((m) => (m.sequence?.[0] ? [m.sequence[0].at] : []));
   const at = starts.length ? Math.min(...starts) : o?.at;
   if (at === undefined) return null;
-  const own = !how.named || how.named === (o?.model ?? flight.models[0]?.id);
-  const model = how.named || (o?.model ?? flight.models[0]?.id ?? '');
+  // A site with a timed pad opens on that sequence, even when its vehicle is listed first.
+  const initial = o?.model ?? flight.models.find((m) => m.sequence?.length)?.id ?? flight.models[0]?.id;
+  const model = how.named || initial || '';
+  const own = model === initial;
   return { at, model, view: own ? (o?.view ?? null) : null };
 }
 

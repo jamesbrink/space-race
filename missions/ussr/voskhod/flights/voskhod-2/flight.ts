@@ -634,8 +634,7 @@ export const flight: Flight = {
   launch: '1965-03-18T07:00:00Z',
   launchSite: SITE1.name,
   site: SITE1,
-  // The launch site opens as the crew are aboard, about 07:30: the bus and the send-off crowd are unmodelled (pad.ts)
-  opens: { at: MSK(18, 7, 30), model: 'pad', view: 'tulip' },
+  opens: { at: pad.sequence![0]!.at, model: pad.id, view: pad.home },
   weather: WEATHER,
   crew: ['Pavel I. Belyayev', 'Aleksey A. Leonov'],
   summary:

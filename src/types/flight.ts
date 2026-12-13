@@ -82,10 +82,9 @@ export interface Flight {
    */
   site?: SiteDef;
   /**
-   * How its launch site first shows: at the instant `at`, seconds from liftoff (negative before it), on the section
-   * `model` framed by its view `view` (both of the flight's own; left out, the first model and its home view). An
-   * address that names a section opens on that section, at `at`. Left out, liftoff, on the first model. Flying it
-   * starts at liftoff whatever this says (cockpit.ts): there is no countdown to fly. src/app/address.ts `openingFor`.
+   * The launch site starts at its earliest sequence key, falling back to at (seconds from liftoff)
+   * or zero. A named section takes priority over model, then the first timed section, then the first
+   * model. Its home view applies unless a view is given. Fly still starts at liftoff (openingFor).
    */
   opens?: { at: number; model?: string; view?: string };
   /**

@@ -1,6 +1,7 @@
 // A slider joined to the clock (src/world/sequence.ts), and Freedom 7's pad as the case in hand.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { flights } from '../missions/index.ts';
 import { flight } from '../missions/usa/mercury/flights/mr-3-freedom-7/flight.ts';
 import { localTime } from '../src/world/clock.ts';
 import { faults, sliderAt, timeAt } from '../src/world/sequence.ts';
@@ -101,4 +102,34 @@ test('Freedom 7’s pad: the morning on its slider is the morning on the clock',
   const vehicle = flight.models.find((m) => m.id === 'vehicle');
   assert.equal(vehicle.with.find((w) => w.model === 'pad').at, 0);
   near(sliderAt(seq, 0), 0.8, 1e-9, 'liftoff on the slider');
+});
+
+test('every pad can be scrubbed both ways, including stops shared by multiple events', () => {
+  assert.equal(
+    faults([
+      { at: 1, slider: 0 },
+      { at: 1, slider: 1 },
+    ]).length,
+    1,
+  );
+  for (const f of flights.filter((f) => f.site)) {
+    const pad = f.models.find((m) => m.id === 'pad');
+    if (!pad.sequence) {
+      assert.ok(!pad.slider, f.id);
+      continue;
+    }
+    const keys = pad.sequence;
+    assert.deepEqual(faults(keys), [], f.id);
+    assert.ok(
+      pad.slider.every((s) => s.trim()),
+      f.id,
+    );
+    assert.equal(keys[0].slider, 0, f.id);
+    assert.equal(keys.at(-1).slider, 1, f.id);
+    for (const k of keys) {
+      assert.ok(k.event.trim(), f.id);
+      near(sliderAt(keys, k.at), k.slider, 1e-9, f.id);
+    }
+    for (let n = 0; n <= 1000; n++) near(sliderAt(keys, timeAt(keys, n / 1000)), n / 1000, 1e-8, f.id);
+  }
 });

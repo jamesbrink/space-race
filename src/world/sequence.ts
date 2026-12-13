@@ -56,6 +56,7 @@ export function faults(sequence: readonly Key[]): string[] {
     if (!(k.slider >= 0 && k.slider <= 1)) out.push(`keyframe ${i}: slider ${k.slider} is not between 0 and 1`);
     if (!Number.isFinite(k.at)) out.push(`keyframe ${i}: no time`);
     const before = sequence[i - 1];
+    if (before && k.at === before.at) out.push(`keyframe ${i}: two stops at the same instant`);
     if (before && k.at < before.at) out.push(`keyframe ${i}: earlier than the one before it`);
     if (before && k.slider < before.slider) out.push(`keyframe ${i}: the slider goes backwards`);
   });

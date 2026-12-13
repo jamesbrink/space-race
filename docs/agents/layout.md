@@ -473,6 +473,7 @@ tools/
   places-test.mjs                     browser check of going between a flight's places: slow loads, a change of mind, the shows, what both remember
   history-test.mjs                    browser check of Back and Forward between the front page, flights and places, with real clicks; a gallery's History tab and its way to the Lineup
   mem-test.mjs                        browser check of what the page holds on the GPU as a phone (ready, late, on foot, in flight), against a budget
+  pad-test.mjs                        browser check of each pad opening, slider and timed event, in both directions
   wheels-test.mjs                     browser check that every slide and drive keeps each wheel on what it runs on, at each site
   soyuz-boarding-test.mjs             browser check that each Soyuz crew member can walk from their start, take the lift and board their assigned couch
   crew-start-test.mjs                 browser check of every walking figure’s starting clearance, sight of the vehicle and route to its foot

@@ -111,6 +111,10 @@ export function siteSession(whole: SitedFlight, stage: Stage, kept?: GalleryKept
   const ui = new Ui(document.querySelector<HTMLElement>('#ui')!, flight, {
     model: (id) => (ready ? show(id) : void start(id)), // before it has loaded, this is "try again"
     explode: (t) => stage.setExplode(t),
+    padEvent: (at) => {
+      clock.pause();
+      clock.seek(at);
+    },
     view: (id) => {
       stage.framing.view(id);
       orbit();
@@ -353,7 +357,7 @@ export function siteSession(whole: SitedFlight, stage: Stage, kept?: GalleryKept
   path.obstacles = () => ui.panelElements();
   // a section whose slider is a sequence of events reads the clock: as the clock moves, so does its slider
   clock.listen(() => {
-    if (current.sequence) ui.setSlider(stage.exploded(current.id));
+    if (current.sequence) ui.setSlider(stage.exploded(current.id), clock.t);
   });
 
   /** True while the cutaway is open only because an inside part was chosen, not because it was asked for. */
@@ -404,7 +408,7 @@ export function siteSession(whole: SitedFlight, stage: Stage, kept?: GalleryKept
     selected = null;
     autoCut = false;
     current = model;
-    ui.setModel(model.id, stage.exploded(model.id));
+    ui.setModel(model.id, stage.exploded(model.id), clock.t);
     stage.section(model.id, snap, asItStands);
     orbit();
     written(cockpit.active ? 'fly' : 'site');

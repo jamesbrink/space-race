@@ -98,6 +98,23 @@ Every flight has the same three places, in the same order, and opens in the firs
 A flight with only a vehicle is complete enough to ship: it is in the gallery, and its site and
 Fly light up as they are built.
 
+## Opening a launch pad
+
+A fresh site with a sequence opens at the first event on its timed pad unless the link
+names a different section. The provisional vehicle during loading must leave that clock
+alone. Choosing the vehicle explicitly can still clear the pad for inspection. Walking,
+returning from the gallery and Fly keep their own rules.
+
+The slider sets the clock via the hardware positions. The event list sets it by time,
+so both ends of a hold can be visited. A single instant has one slider position. When
+two operations meet, put the end and start at the same stop, as on Gemini 5. The
+camera stays with the view chosen. On Vostok and Voskhod that starts as a view of
+the stack, with the bus close-up available on the dates it ran.
+
+Run `node tools/pad-test.mjs` against the dev server for all sites. It opens the pad
+directly, scrubs both ways, seeks every timed event and checks static pads offer no
+timeline. Use `--flight ussr/vostok/vostok-2 --width 390` for the phone sheet.
+
 ## Icons, flags and emblems
 
 Every small picture on the page is drawn by `ui/icons.ts` (inline SVG; no file, font, emoji or request), and sized by the

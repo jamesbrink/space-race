@@ -551,9 +551,7 @@ export const flight: Flight = {
   launch: '1961-08-06T06:00:00Z',
   launchSite: SITE1.name,
   site: SITE1,
-  // The launch site opens as the bus has stopped on the apron (06:50 by the plan's quarter hour for the drive and the
-  // farewell): this morning's crowd is not built, so the bus is what there is to see. Opened at liftoff, the deck is empty
-  opens: { at: MSK(6, 50), model: 'pad', view: 'bus' },
+  opens: { at: pad.sequence![0]!.at, model: pad.id, view: pad.home },
   weather: WEATHER,
   crew: ['Gherman S. Titov'],
   summary:

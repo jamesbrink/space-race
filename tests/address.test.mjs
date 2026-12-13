@@ -462,11 +462,11 @@ test('going to another place is a step in the history; anything else rewrites th
 
 test('a launch site opens at the start of its day, every slider at its left end, on the section its flight says (Flight.opens)', () => {
   const first = { fly: false, named: '', clockAt: 0, running: false };
-  // Vostok 1 opens on its pad, framed for the send-off, as the morning begins
+  // Vostok 1 opens on its pad, framed on the stack, as the morning begins
   const v = openingFor(vostok, first);
   assert.ok(v);
   assert.equal(v.model, 'pad');
-  assert.equal(v.view, 'send-off');
+  assert.equal(v.view, 'overview');
   const pad = vostok.models.find((m) => m.id === 'pad');
   assert.ok(
     pad.views.some((w) => w.id === v.view),
@@ -497,8 +497,12 @@ test('a launch site opens at the start of its day, every slider at its left end,
   for (const f of flights) {
     const starts = f.models.flatMap((m) => (m.sequence?.[0] ? [m.sequence[0].at] : []));
     const o = openingFor(f, first);
-    if (starts.length) assert.equal(o.at, Math.min(...starts), `${f.id}: the start of its day`);
-    else if (!f.opens) assert.equal(o, null, f.id);
+    if (starts.length) {
+      assert.equal(o.at, Math.min(...starts), `${f.id}: the start of its day`);
+      assert.equal(o.model, 'pad', f.id);
+      const pad = f.models.find((m) => m.id === o.model);
+      if (pad.views.some((v) => v.id === 'bus')) assert.equal(o.view, 'overview', f.id);
+    } else if (!f.opens) assert.equal(o, null, f.id);
   }
 });
 
