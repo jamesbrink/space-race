@@ -505,6 +505,10 @@ class Car:
         for k, xa in enumerate(self.axles):
             if self.arch > 0 and self.arches[k]:
                 arc = [xa - self.arch * math.cos(math.pi * i / m) for i in range(m + 1)]
+                # (an arch's end a hair off a station that is there already, a lid's or a door's edge, is put on it: left
+                # beside it, the skin and the well each had an upright strip a twentieth of an inch long there, one in the other)
+                for end in (0, -1):
+                    arc[end] = next((q for q in keep if 0 < abs(q - arc[end]) < 0.3), arc[end])
                 # a station just outside each end makes the well's end wall upright; from afar it may slope
                 keep += [arc[0] - 0.35, *arc, arc[-1] + 0.35] if trimmed() else arc
         for x in sorted(xs):
