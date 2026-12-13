@@ -149,7 +149,7 @@ def fine() -> bool:
 
 def far() -> bool:
     """Whether this is the level seen only from far off (under detail 0.5): a handrail is its top rail on every other
-    post, a stair one sloping plate, a lattice one diagonal a bay, a thin member three-sided."""
+    post, a stair one sloping plate, a lattice one diagonal a bay, a wire left out."""
     return srlib.DETAIL < 0.5
 
 
@@ -161,8 +161,10 @@ class SiteMesh(MeshBuilder):
     face, a shared end cut in one plane, coarser levels thinned), whoever asks for it and in whatever words."""
 
     def tube(self, p0, p1, radius: float, segs: int = 12, caps: bool = True) -> None:
-        c0, c1, sides = _thinned(2 * radius, caps, caps, srlib._segs(segs))
-        _prism(self, Vector(p0), Vector(p1), radius, sides, (c0, c1))
+        p0, p1 = Vector(p0), Vector(p1)
+        c0, c1, sides = _thinned(2 * radius, (p1 - p0).length, caps, caps, srlib._segs(segs))
+        if sides:
+            _prism(self, p0, p1, radius, sides, (c0, c1))
 
 
 class Parts:
@@ -248,10 +250,12 @@ def box(mb: MeshBuilder, lo, hi) -> None:
 
 
 # What a coarser level of detail leaves out of a straight member (metres across): under detail 1 the ends of anything
-# slimmer than SLIM are left open (they are in a joint, or a centimetre or two of sky seen from across a pad), under
-# 0.5 the ends of anything slimmer than STOUT, and a member slimmer than WIRY (a rail, a post, a light brace) has
-# three sides. Its length, its place and the width of its silhouette to within a fifth are every level's.
-SLIM, STOUT, WIRY = 0.2, 0.5, 0.085
+# slimmer than SLIM are left open (they are in a joint, or a centimetre or two of sky seen from across a pad) and a
+# round one slimmer than WIRY has four sides, one slimmer than SLIM five; under 0.5 the ends of anything slimmer than
+# STOUT are open, a round one slimmer than SLIM has four sides, and one slimmer than TWIG (a wire, a rod: a twentieth
+# of a pixel where that level is drawn) is left out. A square member keeps its four sides at every level: three-sided,
+# every member lying in one plane (a truss's diagonals) had a face in one plane too, and those flickered where two met.
+SLIM, STOUT, WIRY, TWIG = 0.2, 0.5, 0.085, 0.03
 
 
 def _prism(mb: MeshBuilder, p0: Vector, p1: Vector, radius: float, sides: int, caps: tuple[bool, bool]) -> None:
@@ -312,29 +316,39 @@ def beam(mb: MeshBuilder, a, b, width: float, caps: bool | tuple[bool, bool] = T
         return
     built.add(key)
     c0, c1 = caps if isinstance(caps, tuple) else (caps, caps)
-    if (srlib.DETAIL < 1.0 and w < SLIM) or (far() and w < STOUT):
+    long = (p1 - p0).length >= 3 * w  # (a block is not thinned: its ends are what is seen of it)
+    if long and far() and w < TWIG:
+        return
+    if long and ((srlib.DETAIL < 1.0 and w < SLIM) or (far() and w < STOUT)):
         c0 = c1 = False
-    _prism(mb, p0, p1, w / math.sqrt(2), 3 if far() and w < WIRY else 4, (c0, c1))
+    _prism(mb, p0, p1, w / math.sqrt(2), 4, (c0, c1))
 
 
-def _thinned(across: float, c0: bool, c1: bool, sides: int) -> tuple[bool, bool, int]:
-    """What this level of detail leaves of a round member `across` metres through: which ends are closed, how many sides."""
+def _thinned(across: float, length: float, c0: bool, c1: bool, sides: int) -> tuple[bool, bool, int]:
+    """What this level of detail leaves of a round member `across` metres through and `length` long: which ends are
+    closed, how many sides (none: it is left out). One under three times as long as it is wide is not a member but a
+    block, a hub or a wheel, whose ends are what is seen of it: it is left as asked."""
+    if length < 3 * across:
+        return c0, c1, sides
+    if far() and across < TWIG:
+        return c0, c1, 0
     if (srlib.DETAIL < 1.0 and across < SLIM) or (far() and across < STOUT):
         c0 = c1 = False
     if far() and across < SLIM:
-        sides = 3 if across < WIRY else min(sides, 4)
+        sides = min(sides, 4)
     elif srlib.DETAIL < 1.0 and across < SLIM:
-        sides = min(sides, 4 if across < WIRY else 6)
+        sides = min(sides, 4 if across < WIRY else 5)
     return c0, c1, sides
 
 
 def pipe(mb: MeshBuilder, a, b, radius: float, sides: int = 8, caps: bool | tuple[bool, bool] = True) -> None:
     """A round post or pipe between two points, site units: a prism of `sides` sides, each end one face. Coarser
-    levels thin it: its ends open as a beam's are, and a slim one six-sided under detail 1 and four under 0.5, a
-    wiry one four and three."""
+    levels thin it as SLIM, STOUT, WIRY and TWIG say."""
     c0, c1 = caps if isinstance(caps, tuple) else (caps, caps)
-    c0, c1, sides = _thinned(2 * radius * UNIT, c0, c1, srlib._segs(sides))
-    _prism(mb, P(*a), P(*b), radius * UNIT, sides, (c0, c1))
+    p0, p1 = P(*a), P(*b)
+    c0, c1, sides = _thinned(2 * radius * UNIT, (p1 - p0).length, c0, c1, srlib._segs(sides))
+    if sides:
+        _prism(mb, p0, p1, radius * UNIT, sides, (c0, c1))
 
 
 def axes(origin, x_axis, z_axis) -> Matrix:
@@ -1203,7 +1217,10 @@ def building(
     doors = 0
     for i, w in enumerate(walls):
         holes = sorted(openings.get(i, []))
-        w.build(skin, footing, eave, [(a, b, lo, hi) for a, b, lo, hi, _ in holes])
+        # (a doorway has a threshold, a quarter inch over its sill: paving that runs under the wall at the sill's level
+        # is then not one face with the wall's top in the doorway)
+        step = 0.025 * f
+        w.build(skin, footing, eave, [(a, b, lo + (step if kind in ("door", "shut") else 0.0), hi) for a, b, lo, hi, kind in holes])
         for a, b, lo, hi, kind in holes:
             if kind in ("window", "blind"):
                 window(parts, node, w, a, b, lo, hi, mullions=[(a + b) / 2], pane="glass" if kind == "window" else "void")
@@ -1501,7 +1518,7 @@ def film_camera(parts: Parts, node: str, at, aim_at, *, ground: float = 0.0, hei
     beam(iron, tuple(head - flat * (0.2 * f) + right * (0.15 * f)), tuple(grip), 0.06 * f)  # the pan bar
     c = head + up * (0.65 * f)
     obox(cam, tuple(c), tuple(fwd), tuple(up), (1.0 * f, 0.6 * f, 0.75 * f))  # the body
-    for d in (-0.3, 0.3):  # the twin magazine: two drums side by side along the body, on top
+    for d in (-0.41, 0.41):  # the twin magazine: two drums side by side along the body, on top, a finger apart
         m = axes(tuple(c + fwd * (d * f) + up * (0.65 * f) - right * (0.18 * f)), tuple(fwd), tuple(right))
         drum = [(0.0, 0.0), (0.38, 0.0), (0.4, 0.03), (0.4, 0.33), (0.38, 0.36), (0.0, 0.36)]
         cam.lathe(profile([(a * f, b * f) for a, b in drum]), 20, matrix=m)
