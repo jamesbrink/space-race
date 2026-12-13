@@ -1879,14 +1879,29 @@ if (!process.env.SR_ONLY || process.env.SR_ONLY === 'fit') {
       const { page, errors, context: ctx } = await fly(id, w, h, true);
       await page.waitForTimeout(800);
       let checked = 0;
+      const toggle = page.locator('#ui > .cockpit [data-do=keys]');
+      const checkToggle = async (expanded) => {
+        const label = expanded ? 'Less' : 'More';
+        if (
+          (await toggle.getAttribute('aria-expanded')) !== String(expanded) ||
+          (await toggle.locator('[data-more-label]:visible').textContent()) !== label
+        )
+          fail(where, `the flight deck should offer ${label}`);
+        const button = await toggle.boundingBox();
+        const abort = await page.locator('#ui > .cockpit .cockpit-abort').boundingBox();
+        if (button && abort && Math.abs(button.y - abort.y) > 1) fail(where, `${label} and Abort are misaligned`);
+      };
       for (const open of [false, true]) {
         if (open) {
-          await page.click('#ui > .cockpit [data-do=keys]');
+          await toggle.tap();
           await page.waitForTimeout(400);
         }
+        await checkToggle(open);
         for (const c of await crowdedFigures(page)) fail(`${where}${open ? ', opened' : ''}`, `a figure does not fit: ${c}`);
         checked++;
       }
+      await toggle.tap();
+      await checkToggle(false);
       if (errors.length) fail(where, errors.slice(0, 2).join(' | '));
       else console.log(`  ${where}: the figures fit, shut and opened (${checked} looks)`);
       await ctx.close();

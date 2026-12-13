@@ -16,7 +16,7 @@ import type { Command, Flight, SitedFlight } from '../types.ts';
 import { is, isTyping, type KeyName, keyOf, keysOf, modified, which } from '../util/keys.ts';
 import { G0 } from '../world/bodies.ts';
 import { Scope } from '../util/scope.ts';
-import { esc } from '../util/dom.ts';
+import { esc, setExpanded } from '../util/dom.ts';
 import type { DeckNews } from '../viewer/cabin.ts';
 import { type Clock, missionTime, Clock as Own, parseMissionTime, rateText } from '../world/clock.ts';
 import { nextWarp, type WarpTarget, warpStop } from '../sim/warp.ts';
@@ -985,7 +985,7 @@ export abstract class Deck<F extends Flight = SitedFlight> {
    */
   protected showKeys(open: boolean): void {
     this.root.querySelector<HTMLElement>('.cockpit-keys')!.hidden = !open;
-    this.root.querySelector('[data-do=keys]')!.setAttribute('aria-expanded', String(open));
+    setExpanded(this.root.querySelector('[data-do=keys]')!, open);
     this.root.classList.toggle('keys-open', open);
   }
 

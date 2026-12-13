@@ -1,5 +1,6 @@
 import './fold.css';
 import { prefs } from '../app/prefs.ts';
+import { setExpanded } from '../util/dom.ts';
 import type { Sheet } from './sheet.ts';
 import { scripted } from '../util/env.ts';
 import type { Scope } from '../util/scope.ts';
@@ -113,7 +114,7 @@ function lines(root: HTMLElement, scope?: Scope): void {
 export function handle(button: HTMLElement, panel: HTMLElement, sheet: Sheet): { shown(): void } {
   const shown = (): void => {
     const open = sheet.stop > 0;
-    button.setAttribute('aria-expanded', String(open));
+    setExpanded(button, open);
     if (narrow()) prefs.set('sheetOpen', open);
     if (open) prefs.set('handleSeen', true);
   };

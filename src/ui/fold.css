@@ -74,9 +74,11 @@
      leaves to it (sheet.ts), faded at an end only while there is more of it that way (fold.ts lines: data-more) */
   :is(#gallery, #ui) .slot .sideways { display: flex; flex: 1 1 0; flex-wrap: nowrap; min-width: 0; gap: 6px; padding-right: 12px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; touch-action: pan-x pan-y; overscroll-behavior-x: contain; }
   :is(#gallery, #ui) .slot .sideways::-webkit-scrollbar { display: none; }
-  :is(#gallery, #ui) .slot .sideways[data-more='right'] { mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
-  :is(#gallery, #ui) .slot .sideways[data-more='left'] { mask-image: linear-gradient(to right, transparent, #000 28px); }
-  :is(#gallery, #ui) .slot .sideways[data-more='left right'] { mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+  .sideways { --fade-width: 28px; }
+  .handle .sideways { --fade-width: 14px; }
+  .sideways[data-more='right'] { mask-image: linear-gradient(to right, #000 calc(100% - var(--fade-width)), transparent); }
+  .sideways[data-more='left'] { mask-image: linear-gradient(to right, transparent, #000 var(--fade-width)); }
+  .sideways[data-more='left right'] { mask-image: linear-gradient(to right, transparent, #000 var(--fade-width), #000 calc(100% - var(--fade-width)), transparent); }
   :is(#gallery, #ui) .slot.buttons button { min-height: 44px; padding: 0 13px; }
 }
 /* on its side: the handle is a short bar in the lower right corner, under the thumb, and the sheet opens over it as a drawer down that side */

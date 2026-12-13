@@ -11,7 +11,7 @@ import { chooseTier, tier } from '../viewer/tier.ts';
 import { lookoutsOf } from '../viewer/lookouts.ts';
 import { icon } from './icons.ts';
 import { Wheel } from './wheel.ts';
-import { $, esc } from '../util/dom.ts';
+import { $, esc, setExpanded } from '../util/dom.ts';
 import { capsOf, doesOf, is, isTyping, KEYS, type KeyName, modified, which } from '../util/keys.ts';
 import { Scope } from '../util/scope.ts';
 
@@ -276,7 +276,7 @@ function legendMarkup(f: Flight): string {
   return `<aside class="legend-keys" aria-label="Keys and gestures">
         <button class="legend-toggle" aria-expanded="false" title="Keys and gestures: show or hide (?)"><kbd>?</kbd><span>Keys</span><i class="chevron"></i></button>
         ${Object.entries(defs).map(body).join('')}
-        <button class="legend-more-toggle" aria-expanded="false" title="Every other key and gesture"><span></span><i class="chevron"></i></button>
+        <button class="legend-more-toggle" aria-expanded="false" title="Every other key and gesture"><span data-more-label></span><i class="chevron"></i></button>
       </aside>`;
 }
 
@@ -326,7 +326,7 @@ export class Ui {
         <dl class="facts" id="flight-facts">${f.facts.map((x) => `<div><dt>${esc(x.label)}</dt><dd>${esc(x.value)}</dd></div>`).join('')}</dl>
       </header>
 
-      <nav class="models" aria-label="What to look at">
+      <nav class="models sideways" aria-label="What to look at">
         ${f.models.map((m) => `<button data-model="${m.id}" title="${esc(m.name)}: go to it">${esc(m.name)}</button>`).join('')}
       </nav>
 
@@ -380,7 +380,7 @@ export class Ui {
         <nav class="handle" aria-label="What to look at, and the rest">
           <span class="handle-slot"></span>
           ${f.models.some((m) => m.walker) ? `<button class="handle-walk" data-press="v" title="Get down and walk the site as the crew (V)">${icon('walk')}Walk</button>` : ''}
-          <button class="handle-open" aria-expanded="false" title="Views, taking it apart, the parts, the figures and the flight: open or put away"><b>More</b><i class="chevron"></i></button>
+          <button class="handle-open" aria-expanded="false" title="Views, taking it apart, the parts, the figures and the flight: open or put away"><b data-more-label>More</b><i class="chevron"></i></button>
         </nav>
       </aside>
 
@@ -457,8 +457,7 @@ export class Ui {
     };
     const showMore = (open: boolean) => {
       legendKeys.classList.toggle('all', open);
-      moreToggle.setAttribute('aria-expanded', String(open));
-      $<HTMLSpanElement>(moreToggle, 'span').textContent = open ? 'Less' : 'More';
+      setExpanded(moreToggle, open);
       prefs.set('legendMore', open);
     };
     showLegend(prefs.get('legendOpen'));
@@ -700,6 +699,7 @@ export class Ui {
         const at = root.querySelector<HTMLElement>('[data-tab][aria-selected=true]')?.dataset.tab;
         this.tab(!on && at === 'View' ? 'Parts' : (at ?? (on ? 'View' : 'Parts')));
         if (!on) panel.classList.remove('full');
+        else grip?.shown();
         this.tuckPanel(prefs.get('panelTucked'), false);
       },
       this.scope,
@@ -768,7 +768,11 @@ export class Ui {
   setModel(id: string, apart = 0): void {
     const m = (this.model = this.flight.models.find((x) => x.id === id) ?? this.model);
     const r = this.root;
-    r.querySelectorAll<HTMLElement>('[data-model]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.model === m.id)));
+    r.querySelectorAll<HTMLElement>('.models [data-model]').forEach((b) => {
+      const selected = b.dataset.model === m.id;
+      b.setAttribute('aria-pressed', String(selected));
+      if (selected && narrow()) b.scrollIntoView({ block: 'nearest', inline: 'center' });
+    });
     $(r, '.parts').innerHTML = m.parts
       .map(
         (p, i) => `${
@@ -983,7 +987,9 @@ export class Ui {
   setWalking(on: boolean): void {
     this.root.classList.toggle('walking', on);
     $<HTMLElement>(this.root, '.walkbar').hidden = !on;
-    $(this.root, '.panel').classList.remove('open', 'full'); // a phone's sheet would keep its share of the screen
+    // A phone's sheet would keep its share of the screen.
+    if (narrow()) this.sheet?.set(0);
+    else $(this.root, '.panel').classList.remove('open', 'full');
     if (on) {
       (document.activeElement as HTMLElement | null)?.blur?.(); // or Space would press the button just used
       this.setWalkLook(false);

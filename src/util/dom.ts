@@ -12,3 +12,10 @@ export function $<T extends Element = Element>(root: ParentNode, selector: strin
   if (!el) throw new Error(`missing ${selector}`);
   return el;
 }
+
+/** Keep the visible action in step with the disclosure, including after a swipe or a restored preference. */
+export function setExpanded(button: Element, open: boolean): void {
+  button.setAttribute('aria-expanded', String(open));
+  const label = button.querySelector('[data-more-label]');
+  if (label) label.textContent = open ? 'Less' : 'More';
+}
