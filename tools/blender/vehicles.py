@@ -826,7 +826,7 @@ class Car:
         # where a wheel's housing stands into the cabin the tub gives way to it, so that nothing of
         # the inside is left in the wheel's well: (X from, X to, the housing's top)
         housings = self.housings()
-        inner = self.well - 1.5
+        inner = min(self.well - 1.5, wy)  # (a tub narrower than the wells has no housing standing into it: its wall goes down to the floor)
 
         def housed(a: float, b: float) -> float:
             """The top of the housing that the stretch a..b lies in; 0 if it lies in none."""
@@ -911,6 +911,8 @@ class Car:
             for s in (1, -1):  # only the faces the cabin sees: the well itself is the body's
                 ya, yb = s * inner, s * wy
                 poly(trim, [(lo, ya, zf), (hi, ya, zf), (hi, ya, z), (lo, ya, z)], (0, -s, 0))
+                if inner > wy - 1e-6:
+                    continue
                 poly(trim, [(lo, ya, z), (hi, ya, z), (hi, yb, z), (lo, yb, z)], (0, 0, 1))
                 for x, out in ((lo, -1), (hi, 1)):
                     if x0 + 1e-6 < x < x1 - 1e-6:
@@ -1900,7 +1902,7 @@ def ford_f100(paint: str = "white", *, utility: str | None = "white", insignia: 
                 xb = x0 - 1.0
                 pane = [(xb - 0.4, ya, 70.0), (xb - 0.4, yb, 70.0), (xb - 3.2, yb, 59.0), (xb - 3.2, ya, 59.0)]
                 poly(void, pane, (-1, 0, 0.3))
-                poly(void, [pane[2], pane[3], (xb + 0.5, yb, 59.0), (xb + 0.5, ya, 59.0)], (0, 0, -1))
+                poly(void, [pane[2], pane[3], (xb + 0.5, ya, 59.0), (xb + 0.5, yb, 59.0)], (0, 0, -1))
                 for y in (ya, yb):
                     poly(void, [(xb - 0.4, y, 70.0), (xb - 3.2, y, 59.0), (xb + 0.5, y, 59.0)], (0, y - s * 13.0, 0))
             if srlib.DETAIL >= 0.75:  # the back doors' shut lines
@@ -2085,7 +2087,8 @@ class Tractor(Car):
             extrude(paint, top, ha - 0.5, hb + 0.6)
             extrude(paint, [(s * 19.5, 35.2), (s * (out - 0.9), 35.2), (s * (out - 0.9), wing - 0.9), (s * 19.5, wing - 0.9)], hb - 0.2, hb + 0.6)
             ya, yb = sorted((s * (cw + 0.4), s * out))
-            slope = [(ha - 0.5, wing), (ha - 11.5, 25.0), (ha - 12.3, 25.0), (ha - 0.5, wing - 0.8)]  # its upright end is the wing's own
+            # (its upright end is the wing's own; its outside runs to the rearmost foot, so that the two long edges do not cross)
+            slope = [(ha - 0.5, wing), (ha - 12.3, 25.0), (ha - 11.5, 25.0), (ha - 0.5, wing - 0.8)]
             for y, f in ((ya, -1), (yb, 1)):
                 poly(paint, [(x, y, z) for x, z in slope], (0, f, 0))
             mid = sum((Vector((x, 0.0, z)) for x, z in slope), Vector()) / len(slope)
