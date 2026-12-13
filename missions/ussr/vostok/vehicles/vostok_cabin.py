@@ -582,7 +582,8 @@ def later_board(parent: bpy.types.Object, M: dict, F: Matrix, voskhod: bool) -> 
     body = c.into("Cabin_InstrumentBoard", "board")
     c.flat(body, F, outline, 0)
     c.wall(body, F, outline, -BOARD_DEEP, 0)
-    c.flat(body, F, list(reversed(outline)), -BOARD_DEEP)
+    # (its back, facing away: `flat` faces its reader, so it is laid in a frame turned round, as board() lays its own)
+    c.flat(body, F @ Matrix.Translation((0, 0, -BOARD_DEEP)) @ Matrix.Rotation(math.pi, 4, "Y"), [(-u, v) for u, v in reversed(outline)], 0)
     clock(c, F, *uv(*dial_centres[0]))
     for gauge, at in zip(("air", "gas", "pressures"), dial_centres[1:], strict=True):
         round_gauge(c, F, gauge, *uv(*at))

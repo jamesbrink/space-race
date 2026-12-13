@@ -726,7 +726,7 @@ def build_seat(M, pilot: Callable[[bpy.types.Object, Matrix], object] | None, fi
     seat, steel, pack, bottles = (MeshBuilder() for _ in range(4))
     seat.box((500, 820, 44), Matrix.Translation(P(0, 330, -160)))  # back
     seat.box((300, 190, 70), Matrix.Translation(P(0, 720, -105)))  # headrest
-    seat.box((500, 300, 40), Matrix.Translation(P(0, -70, -135)) @ Matrix.Rotation(deg(8), 4, "X"))  # pan
+    seat.box((496, 300, 40), Matrix.Translation(P(0, -70, -135)) @ Matrix.Rotation(deg(8), 4, "X"))  # pan (2 mm in from the back's sides)
     seat.box((440, 430, 30), Matrix.Translation(P(0, -400, 150)) @ Matrix.Rotation(deg(20), 4, "X"))  # leg rest
     seat.box((440, 30, 200), Matrix.Translation(P(0, -625, 150)) @ Matrix.Rotation(deg(20), 4, "X"))  # foot board
     for sx in (-1, 1):

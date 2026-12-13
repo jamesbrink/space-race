@@ -360,7 +360,8 @@ def build_couch(M: dict, name: str, at: tuple[float, float, float], suited: bool
         pan.box((2 * hx - 5.4, 3.0, BOX_DEEP), Matrix.Translation((0, y + (1.5 if y == y1 else -1.5), (z0 + z1) / 2)))
     pan.box((2 * hx - 5.4, y0 - y1 - 8.4, 3.0), Matrix.Translation((0, (y0 + y1) / 2, z0 + 1.5)))
     # the maker's plate, on the wall at his right, by his shoulder (Pillet's photograph: «Изд. ЭЛЬБРУС»)
-    plate.box((2.0, 74.0, 44.0), Matrix.Translation((-(hx + 2.5), y0 - 70.0, z1 - 44.0)))
+    # (2 mm proud of the wall and sunk to the middle of its 3 mm: its hidden face is not the wall's own)
+    plate.box((3.5, 74.0, 44.0), Matrix.Translation((-(hx + 1.75), y0 - 70.0, z1 - 44.0)))
     # the ends of his waist belt, hanging over the walls at his hips: the harness across him is not built
     for sx in (-1, 1):
         belts.box((4.0, 46.0, 130.0), Matrix.Translation((sx * (hx + 12.0), -10.0, z1 - 62.0)))
@@ -573,7 +574,8 @@ def build_inner_hatch(M: dict) -> None:
         return
     # The lid: a disc 30 mm thick seated under the flange, the Vzor's porthole in its middle; two lugs at the hinge.
     rp = vk.PORT_R
-    lid.lathe(pm([(rp + 8, zl), (ri + 44, zl), (ri + 44, zl - 30), (rp + 8, zl - 30), (rp + 8, zl)]), 96, matrix=ax)
+    # (its section is listed outer face first, outward: turned over, so that the faces look out of the plate)
+    lid.lathe(pm([(rp + 8, zl), (ri + 44, zl), (ri + 44, zl - 30), (rp + 8, zl - 30), (rp + 8, zl)]), 96, matrix=ax, flip=True)
     glass.lathe(pm([(rp + 8, zl - 12), (0, zl - 12)]), 48, matrix=ax)
     for i in range(6):  # the cams that hold it shut («кулачки отошли, крышка пошла»)
         a = TAU * (i + 0.5) / 6
@@ -644,7 +646,8 @@ def build_airlock(M: dict, extended: bool = False) -> None:
         r = AIRLOCK_BOTTLE_R
         tanks.lathe(pm([(r * math.cos(deg(-90 + 180 * k / 14)), r * math.sin(deg(-90 + 180 * k / 14))) for k in range(15)]), 28, matrix=m)
         steel.lathe(pm([(r + 1.5, -15), (r + 3.5, -13), (r + 3.5, 13), (r + 1.5, 15)]), 28, matrix=m @ Matrix.Rotation(math.pi / 2, 4, "Y"))
-        steel.box((150 * MM, 60 * MM, 60 * MM), m @ Matrix.Translation(V(-r - 40, 0, -10)))  # its cradle on the ring
+        # its cradle on the ring (its under side 8 mm above the ring's own, which it overhangs)
+        steel.box((150 * MM, 60 * MM, 52 * MM), m @ Matrix.Translation(V(-r - 40, 0, -6)))
         steel.tube(P(800, a, 40 + r - 4), P(800, a, 40 + r + 34), 12 * MM, 8)  # its valve
         steel.tube(P(800, a, 40 + r + 28), P(624, a, 90), 7 * MM, 8)  # and the pipe from it to the ring
     hang(base, "Airlock_BaseRing", M["frame"], body, sharp_angle=35)
@@ -708,7 +711,9 @@ def build_airlock(M: dict, extended: bool = False) -> None:
     # (the camera stands on the side toward the ship's nose, looking back across the hatch at the man coming out)
     a_cam = a_nose
     arm = [P(612, a_cam, z2 - 110), P(664, a_cam, z2 - 20), P(650, a_cam, z2 + 70)]
-    cam.loft(arm, [(14 * MM, 14 * MM)] * 3, 10, ref=tuple(out), resample=2)
+    # (laid out from the line square to the arm's own plane: from the airlock's axis, which the arm nearly follows, its
+    # rings turned over between one and the next and the tube was drawn pinched, some of it inside out)
+    cam.loft(arm, [(14 * MM, 14 * MM)] * 3, 10, ref=tuple(rot @ Vector((-math.sin(a_cam), math.cos(a_cam), 0.0))), resample=2)
     look = (P(0, 0, z2 + 420) - arm[-1]).normalized()
     C = frame(arm[-1] + out * 0.09, tuple(look))
     vk.rounded_box(cam, (120 * MM, 210 * MM, 150 * MM), 18 * MM, C @ Matrix.Rotation(math.pi / 2, 4, "X"))
@@ -725,7 +730,7 @@ def build_airlock(M: dict, extended: bool = False) -> None:
     lid = MeshBuilder()
     rise = lambda r: 70.0 * (1 - (r / hr) ** 2)  # noqa: E731
     lid.lathe(prof([(hr, z2 - 30), (hr, z2 - 4), *[(hr * (1 - j / 10), z2 - 4 + rise(hr * (1 - j / 10))) for j in range(1, 11)]]), 64, matrix=A)
-    lid.lathe(prof([(hr * j / 10, z2 - 24 + rise(hr * j / 10)) for j in range(0, 10)] + [(hr, z2 - 30)]), 64, matrix=A, flip=True)
+    lid.lathe(prof([(hr * j / 10, z2 - 24 + rise(hr * j / 10)) for j in range(0, 10)] + [(hr, z2 - 30)]), 64, matrix=A)  # its under side
     obj = lid.build("Airlock_OuterHatch_Lid", grey, None, sharp_angle=40)
     obj.data.transform(Matrix.Translation(-(at + hinge)))
     obj.parent = hatch
