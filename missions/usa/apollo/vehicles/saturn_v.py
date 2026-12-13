@@ -417,7 +417,7 @@ def lunar_impact_radio(iu, white, black, alloy, steel, serial):
     for y in (-7.8, 0, 7.8):
         # Gussets widen at the base, tapering up against the front of the case.
         vertices = [(x * IN, (y + side) * IN, z * IN) for side in (-0.23, 0.23) for x, z in ((-13.32, -12.1), (-14.3, -12.1), (-13.32, -3.8))]
-        fittings.add(vertices, [(0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)])
+        fittings.add(vertices, [(2, 1, 0), (3, 4, 5), (1, 4, 3, 0), (2, 5, 4, 1), (0, 3, 5, 2)])  # (wound to face outward)
     for x in (-13, -1.3):
         for y in range(-12, 13, 3):
             fittings.tube((x * IN, y * IN, -1.8 * IN), (x * IN, y * IN, -1.58 * IN), 0.2 * IN, segs=8)

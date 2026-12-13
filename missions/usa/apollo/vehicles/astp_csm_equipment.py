@@ -73,7 +73,7 @@ def science_bay(groups, origin, radius):
         ports = ((0.0, 0.0, 3.45),) if name != "HeliumGlow" else tuple((x, y, 1.32) for x in (-2.05, 2.05) for y in (-2.6, 2.6))
         for i, (x, y, bore) in enumerate(ports):
             seat = mount @ Matrix.Translation(Vector((x, y, 5.2)) * IN)
-            face.lathe(prof([(bore, -0.3), (bore, 0.7), (bore + 0.55, 0.7), (bore + 0.55, -0.3), (bore, -0.3)]), segs=28, matrix=seat)
+            face.lathe(prof([(bore, -0.3), (bore + 0.55, -0.3), (bore + 0.55, 0.7), (bore, 0.7), (bore, -0.3)]), segs=28, matrix=seat)
             optic = lathe_obj(f"SM111_{name}Filter_{i}", prof([(0, 0.21), (bore - 0.07, 0.21)]), lens, instruments, segs=28)
             optic.matrix_local = seat
         face.build(f"SM111_{name}OpticSeats", rim, instruments)

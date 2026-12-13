@@ -245,6 +245,6 @@ def build(groups, origin_xa, *, spacecraft):
     for a in (0, 120, 240):
         angle = math.radians(a)
         t, z = -14 + 7.43 * math.cos(angle), 878.7 + 7.43 * math.sin(angle)
-        booms.tube(container_point(38.3, t, z), container_point(66.1, t, z), 0.23 * IN)
+        booms.tube(container_point(38.3, t, z), container_point(65.5, t, z), 0.23 * IN)  # (ends inside its tip, not in the tip's end)
         booms.tube(container_point(64.9, t, z), container_point(66.1, t, z), 0.46 * IN)
     booms.build(f"SM{spacecraft}_ThreeFoldedSubsatelliteBooms", alloy, groups["Subsatellite"])

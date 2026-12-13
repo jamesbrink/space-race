@@ -60,7 +60,10 @@ def build(offset=CSM_OFFSET, height=HEIGHT, *, boardable=False):
             mesh = MeshBuilder()
             mesh.add(
                 v + [(x + side * 0.12 * IN, y, z) for x, y, z in v],
-                [(0, 1, 2, 3, 4, 5), (11, 10, 9, 8, 7, 6)] + [(j, (j + 1) % 6, 6 + (j + 1) % 6, 6 + j) for j in range(6)],
+                # (wound to face outward on either hand: the far face is at +X on one canard and at -X on the other)
+                [(0, 1, 2, 3, 4, 5), (11, 10, 9, 8, 7, 6)] + [((j + 1) % 6, j, 6 + j, 6 + (j + 1) % 6) for j in range(6)]
+                if side > 0
+                else [(5, 4, 3, 2, 1, 0), (6, 7, 8, 9, 10, 11)] + [(j, (j + 1) % 6, 6 + (j + 1) % 6, 6 + j) for j in range(6)],
             )
             mesh.build(f"LES_Canard_Surface_{i}", white, wing, smooth=False)
     # Motor-case joint bands are gaps in the colour only, left for the detailed revision.

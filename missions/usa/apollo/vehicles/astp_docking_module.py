@@ -29,7 +29,8 @@ def box(mesh, dimensions, radius, angle, z):
 
 def hatch(mesh, handles, z, direction):
     # Both pressure doors open into DM-2. Each carries a central latch drive and relief valve.
-    mesh.lathe([(0, z), (0.39, z), (0.39, z + direction * 0.037), (0.12, z + direction * 0.067), (0, z + direction * 0.067)])
+    door = [(0, z), (0.39, z), (0.39, z + direction * 0.037), (0.12, z + direction * 0.067), (0, z + direction * 0.067)]
+    mesh.lathe(door if direction > 0 else door[::-1])  # (walked upward on its outside, whichever way it opens, so it faces out)
     for i in range(3):
         angle = i * TAU / 3
         a = at(0.10, angle, z + direction * 0.073)
@@ -110,7 +111,7 @@ def gas_storage(parent, nickel, silver, straps):
 
 
 def apas(parent, nickel, dark):
-    rim = [(0.41, 0.23), (0.67, 0.23), (0.69, 0.12), (0.66, 0), (0.41, 0), (0.41, 0.23)]
+    rim = [(0.41, 0.23), (0.41, 0), (0.66, 0), (0.69, 0.12), (0.67, 0.23), (0.41, 0.23)]  # (upward on its outside: it faces out)
     lathe_obj("DS5_StructuralRing", [(r, SOYUZ_END + z) for r, z in rim], nickel, parent)
     lathe_obj("DS5_PressureSeal", [(0.425, SOYUZ_END - 0.011), (0.453, SOYUZ_END - 0.011)], dark, parent)
     petals, attenuators, catches = MeshBuilder(), MeshBuilder(), MeshBuilder()
@@ -126,12 +127,22 @@ def apas(parent, nickel, dark):
         ]
         petals.add(
             points + [v + Vector((0, 0, 0.027)) for v in points],
-            [(5, 4, 3, 2, 1, 0), (6, 7, 8, 9, 10, 11)] + [(j, (j + 1) % 6, (j + 1) % 6 + 6, j + 6) for j in range(6)],
+            # (the outline runs clockwise seen from above, so the lower face keeps its order and the upper is turned)
+            [(0, 1, 2, 3, 4, 5), (11, 10, 9, 8, 7, 6)] + [((j + 1) % 6, j, j + 6, (j + 1) % 6 + 6) for j in range(6)],
         )
         for side in (-1, 1):
             root = at(0.64, a + side * 0.30, SOYUZ_END + 0.22)
             tip = at(0.71, a + side * 0.47, SOYUZ_END + 0.065)
-            attenuators.tube(root, root.lerp(tip, 0.61), 0.029)
+            # (the cylinder rolled so that an edge of it, not a flat, comes out through the ring's outer face: a flat lay
+            # along that face where it came through)
+            axis = (tip - root).normalized()
+            through = root.lerp(tip, 0.4)  # (about where it comes through; the face there leans up a little)
+            out = Vector((through.x, through.y, 0.0)).normalized() * 0.98 + Vector((0.0, 0.0, 0.18))
+            out = (out - axis * out.dot(axis)).normalized()
+            roll = Matrix((out, axis.cross(out), axis)).transposed().to_4x4()
+            roll.translation = root
+            reach = (tip - root).length * 0.61
+            attenuators.lathe([(0.0, 0.0), (0.029, 0.0), (0.029, reach), (0.0, reach)], 10, matrix=roll)
             attenuators.tube(root.lerp(tip, 0.60), tip, 0.014)
         box(catches, (0.07, 0.056, 0.068), 0.61, a, SOYUZ_END - 0.025)
     for i in range(8):
