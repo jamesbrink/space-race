@@ -117,11 +117,9 @@ def dome(mb: Local, h: float, r: float, depth: float, up: bool, segs: int = 64, 
     mb.lathe(pts if up else pts[::-1], segs)
 
 
-def build(base_z: float, M: dict, web_foot: float = 250.0, *, top: float = CORE_TOP) -> None:
-    """`web_foot` is how far under the frame each bracket's two webs end. At 250 their lower edges lie in the plane of
-    the under side of the bracket's foot: two faces in one place, which the clearance check passes at the 8K72K's
-    stations only by rounding. It is left so, so that the Vostoks' built models do not change; a vehicle built on
-    this core at other stations (the 11A57) ends the webs short of the foot's under side."""
+def build(base_z: float, M: dict, web_foot: float = 244.0, *, top: float = CORE_TOP) -> None:
+    """`web_foot` is how far under the frame each bracket's two webs end: 6 mm short of the under side of the
+    bracket's foot, which is 250 under it, so that their lower edges and it are not two faces in one place."""
     X = core_frame(base_z)
     g = group("CoreStage")
     skin, frost, shield, wall, fit, bolts, bracket = (Local(X) for _ in range(7))

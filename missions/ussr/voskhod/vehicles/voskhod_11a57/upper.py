@@ -103,7 +103,7 @@ def build_aft_section(X: Matrix, M: dict) -> None:
         skin.lathe([(r, S(0)), (r, S(AFT_TOP - 8))], 32, arc=arc)
         wall.lathe([(r - WALL, S(0)), (r - WALL, S(AFT_TOP - 8))], 32, arc=arc, flip=True)
         for s in (0, AFT_TOP - 8):  # its upper and lower edges
-            skin.lathe([(r - WALL, S(s)), (r, S(s))], 32, arc=arc, flip=s == 0)
+            skin.lathe([(r - WALL, S(s)), (r, S(s))], 32, arc=arc, flip=s != 0)  # (the lower faces down, the upper up)
         for a, sign in ((arc[0], 1), (arc[1], -1)):  # the cut edges
             c, sn = math.cos(a), math.sin(a)
             skin.grid(
@@ -138,7 +138,7 @@ def build_block_i(X: Matrix, M: dict, adapter: float = ADAPTER, engine: str = "R
     frost.lathe([(r, S(lox0) + FROST_EDGE), (r, S(lox1))], 96)
     skin.lathe([(r, S(lox1)), (r, top - 6)], 96)
     skin.lathe([(r, top - 6), (r - 130, top - 6)], 96)  # the ledge the spacecraft's frame stands on
-    skin.lathe([(r - WALL, S(AFT_TOP)), (r, S(AFT_TOP))], 96, flip=True)  # the edge the aft section leaves
+    skin.lathe([(r - WALL, S(AFT_TOP)), (r, S(AFT_TOP))], 96)  # the edge the aft section leaves, facing down
     wall.lathe([(r - WALL, S(AFT_TOP)), (r - WALL, top - 40), (r - 130, top - 40), (r - 130, top - 6)], 96, flip=True)
     band(frost, lox0 + FROST_EDGE + 60, 16, 6)
     band(frost, lox1 - 50, 20, 6)
