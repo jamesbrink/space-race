@@ -108,9 +108,9 @@ def build_fairing(X, M, hatch_az: float, hatch_z: float, *, shoulder=FAIRING_SHO
         skin, wall, fit = Local(X), Local(X), Local(X)
         skin.lathe(profile, 64, arc=arc)
         wall.lathe(inner, 64, arc=arc, flip=True)
-        for (r, z), flip in ((profile[0], True), (profile[-1], False)):
+        for (r, z), flip in ((profile[0], False), (profile[-1], True)):  # the foot's edge faces down, the lip's up
             skin.lathe([(r - WALL, z), (r, z)], 64, arc=arc, flip=flip)
-        for a, flip in ((arc[0], False), (arc[1], True)):
+        for a, flip in ((arc[0], True), (arc[1], False)):  # the cut edges, each facing out of its half
             c, s = math.cos(a), math.sin(a)
 
             def edge(u, v, c=c, s=s):

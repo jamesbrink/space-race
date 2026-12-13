@@ -162,11 +162,10 @@ boosters, their engines and the lattice, and besides:
 - **The blister is a faired shape of our own** over a round hole: its real outline, how it was
   fastened and how far along the fairing it ran were not found. The one description is "protruding".
 - **Frost is one clean white** with a wandering lower edge, as on the core.
-- **A latent fault in the Vostok launcher's core was found while building this one**: under each of
-  the four brackets the boosters' tips push into, the two webs' lower edges lie in the plane of the
-  bracket's foot, two faces in one place. The clearance check passes it at the 8K72K's stations by
-  rounding and fails it at this vehicle's. It is put right here (`core.build(web_foot=...)`) and
-  left as it is there, so that the Vostoks' built models do not change.
+- **A fault in the Vostok launcher's core was found while building this one**: under each of
+  the four brackets the boosters' tips push into, the two webs' lower edges lay in the plane of the
+  bracket's foot, two faces in one place. The webs now end 6 mm short of it on every vehicle built
+  on that core (`core.build(web_foot=...)`), the 8K72K included.
 
 The instrument module drifts aft at an estimated 0.5 m/s after its last connection goes. Each flight supplies the instant. The model uses that speed for the detached hardware because its measured release velocity was not found.
 

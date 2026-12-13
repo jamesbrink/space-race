@@ -75,7 +75,8 @@ def steering(bells: Local, liners: Local, steel: Local, x: float, y: float, az: 
     steel.tube((x - 150 * c, y - 150 * s, z), (x + 150 * c, y + 150 * s, z), 26, 12)  # trunnions: the propellants come in through them
     for k in (-1, 1):  # the yoke's two cheeks, up to the frame above
         steel.box((36, 70, 330), at(x + k * 150 * c, y + k * 150 * s, z + 130) @ Matrix.Rotation(az, 4, "Z"))
-    steel.tube((x - 168 * c, y - 168 * s, z + 290), (x + 168 * c, y + 168 * s, z + 290), 30, 10)
+    # (the cross tube's ends inside the cheeks, not in their outer faces)
+    steel.tube((x - 160 * c, y - 160 * s, z + 290), (x + 160 * c, y + 160 * s, z + 290), 30, 10)
 
 
 def build(E: Matrix, node, M: dict, prefix: str, steer: list[tuple[float, float, float]], feed_top: float) -> None:

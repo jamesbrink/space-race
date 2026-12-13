@@ -150,10 +150,12 @@ def build_block_e(X: Matrix, M: dict) -> None:
         turn = Matrix.Rotation(a, 4, "Z")
         if fixed:  # under a square fairing on the skin, its top sloped to the air
             pod.box((170, 190, 300), at(1365 * c, 1365 * s, TRUSS_TOP + 290) @ turn)
-            pod.box((170, 190, 150), at(1335 * c, 1335 * s, TRUSS_TOP + 440) @ turn @ Matrix.Rotation(deg(-32), 4, "Y"))
+            # (the sloped top a little narrower than the box under it, so that their sides are not one plane)
+            pod.box((170, 172, 150), at(1335 * c, 1335 * s, TRUSS_TOP + 440) @ turn @ Matrix.Rotation(deg(-32), 4, "Y"))
         else:  # in a fork on a bracket at the rim, on trunnions that lie along the radius, so that it swings round the stage
             steel.box((120, 90, 60), at(1300 * c, 1300 * s, TRUSS_TOP + 190) @ turn)
-            steel.tube(((reach - 85) * c, (reach - 85) * s, TRUSS_TOP + 130), ((reach + 85) * c, (reach + 85) * s, TRUSS_TOP + 130), 15, 8)
+            # (the trunnion's ends inside the fork's cheeks, not in their outer faces)
+            steel.tube(((reach - 80) * c, (reach - 80) * s, TRUSS_TOP + 130), ((reach + 80) * c, (reach + 80) * s, TRUSS_TOP + 130), 15, 8)
             for k in (-1, 1):
                 steel.box((18, 46, 120), at((reach + k * 76) * c, (reach + k * 76) * s, TRUSS_TOP + 170) @ turn)
     skin.build("BlockE_Skin", M["pale"], g, sharp_angle=30)
