@@ -2294,7 +2294,10 @@ class Tractor(Car):
         gw, g0, g1 = self.grille
         dark = kit("under/grille")
         foot, head = hb + 1.5, hb - 1.0
-        poly(dark, [(foot, -gw, g0), (foot, gw, g0), (head, gw, g1), (head, -gw, g1)], (1, 0, 0.2))
+        # (it is drawn up to where it goes in behind the front panel, a sixteenth short of it: drawn on through, the two
+        # crossed at eight degrees and lay all but in one plane along the crossing)
+        meet = g0 + (g1 - g0) * (foot - hb - 0.06) / (foot - head)
+        poly(dark, [(foot, -gw, g0), (foot, gw, g0), (hb + 0.06, gw, meet), (hb + 0.06, -gw, meet)], (1, 0, 0.2))
         poly(dark, [(foot, -gw, g0), (foot, gw, g0), (hb - 1.0, gw, g0), (hb - 1.0, -gw, g0)], (0, 0, -1))
         for s in (1, -1):
             poly(dark, [(foot, s * gw, g0), (head, s * gw, g1), (hb - 1.0, s * gw, g0)], (0, s, 0))
