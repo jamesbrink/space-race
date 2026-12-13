@@ -28,6 +28,12 @@ const routes = {
   ],
   'Cape Canaveral, Launch Complex 14': [[37.55 * 0.3048, -7.5 * 0.3048]],
   'Cape Canaveral, Launch Complex 5': [[0, 3.5]],
+  // across the apron, round the fixed tower's lift and into the tower's base to its open side, 13.05 ft out (lc34/towers.py)
+  'Cape Kennedy, Launch Complex 34': [
+    [11.2, 6.3],
+    [11.2, 2.6],
+    [45 * 0.3048, 2.6],
+  ],
   'Tyuratam (Baikonur), Site 1': [
     [-19, 5.6],
     [-16.6, 3.3],
