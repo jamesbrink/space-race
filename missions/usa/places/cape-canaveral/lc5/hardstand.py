@@ -198,7 +198,7 @@ def build(parts: Parts) -> None:
     for x in rails_x():
         sitelib.rail(rails, [(x, TRACK_BACK, RAIL_TOP), (x, TRACK_END, RAIL_TOP)])
     for y0, y1 in ((half + 0.05, TRACK_END + 3.0), (TRACK_BACK - 3.0, -half - 0.05)):
-        box(gravel, (-RAIL_PAIR_X - 6.0, y0, -FOOTING), (RAIL_PAIR_X + 6.0, y1, -0.75))
+        box(gravel, (-RAIL_PAIR_X - 6.0, y0, -FOOTING), (RAIL_PAIR_X + 6.0, y1, -0.75), bottom=False)
         y = y0 + 1.2
         while y < y1 - 1.0:  # sleepers under each pair, 2 ft apart, a plate under each rail
             for sx in (-1, 1):

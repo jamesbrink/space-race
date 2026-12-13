@@ -192,7 +192,7 @@ def track(parts: Parts) -> None:
     zone = (SPUR_Y - SPUR_R * math.sin(math.radians(15.5)), SPUR_Y + 1.5)  # through the switch and the frog to where the curve's own sleepers begin
     sleepers, slides = [], []
     for y0, y1 in ((p6a + 0.05, TRACK_BACK - 3.0), (TRACK_NORTH - 3.0, p6b - 0.05)):
-        box(gravel, (-RAIL_PAIR_X - 6.0, y0, -FOOTING), (RAIL_PAIR_X + 6.0, y1, -0.75))
+        box(gravel, (-RAIL_PAIR_X - 6.0, y0, -FOOTING), (RAIL_PAIR_X + 6.0, y1, -0.75), bottom=False)
         y = y0 + 1.2
         while y < y1 - 1.0:
             if not STRIPS[0] <= y <= STRIPS[1]:
@@ -260,12 +260,15 @@ def track(parts: Parts) -> None:
             )
     box(ties, (-RAIL_PAIR_X - 4.5, TRACK_NORTH - 1.2, -0.95), (RAIL_PAIR_X + 4.5, TRACK_NORTH - 0.2, 2.2))  # the stop at the end of what is modelled
     for sx in (-1, 1):  # the concrete laid in the track by pad 6, the rails standing just proud of it
-        box(conc, (sx * RAIL_PAIR_X - 5.6, STRIPS[0] + 0.02, -FOOTING), (sx * RAIL_PAIR_X + 5.6, STRIPS[1], -0.02))
+        box(conc, (sx * RAIL_PAIR_X - 5.6, STRIPS[0] + 0.02, -FOOTING), (sx * RAIL_PAIR_X + 5.6, STRIPS[1], -0.02), bottom=False)
     bed = parts(g, "ballast/spur")
-    for xp in (-RAIL_PAIR_X, RAIL_PAIR_X):
+    for n, xp in enumerate((-RAIL_PAIR_X, RAIL_PAIR_X)):
         first = math.radians(6.0)
+        # (the second pair's bed is a quarter inch lower and deeper than the first's: where the two curves cross, one
+        # top is over the other, and neither underside is the other's or the main line's)
+        low, top = -FOOTING - 0.3 - 0.3 * n, -0.95 - 0.02 * n
         loops = [
-            [(*spur(xp, first + k * step, a), z) for a, z in ((-6.5, -FOOTING), (6.5, -FOOTING), (6.5, -0.95), (-6.5, -0.95))]
+            [(*spur(xp, first + k * step, a), z) for a, z in ((-6.5, low), (6.5, low), (6.5, top), (-6.5, top))]
             for k in range(round((math.radians(SPUR_ARC + 1.0) - first) / step) + 1)
         ]
         solid(bed, loops)
@@ -284,7 +287,7 @@ def road(parts: Parts) -> None:
     slab(joints, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], GROUND - 0.75, -0.14, spread=2.4)  # (its foot in the sand, clear of the rails)
     y = y0
     while y < y1 - 1.0:
-        box(conc, (x0 + 0.06, y + 0.06, -FOOTING), (x1 - 0.06, min(y + 20.0, y1) - 0.06, -0.02))
+        box(conc, (x0 + 0.06, y + 0.06, -FOOTING), (x1 - 0.06, min(y + 20.0, y1) - 0.06, -0.02), bottom=False)
         y += 20.0
     # NO SMOKING, painted across it for whoever drives toward pad 5 (F16_017)
     font = srlib.load_font()
@@ -305,8 +308,8 @@ def causeway(parts: Parts, node: str, end, to, cy: float) -> None:
     b = Vector((to[0] + ux * 1.0, to[1] + uy * 1.0))
     c = (a + b) / 2 + Vector(side) * 2.2
     obox(
-        conc, (c.x, c.y, (-FOOTING - 0.1) / 2), (ux, uy, 0), (0, 0, 1), ((b - a).length, 8.6, FOOTING - 0.1)
-    )  # its top an inch under the pad's and the walk's, which it runs in under
+        conc, (c.x, c.y, (-FOOTING + 0.3 - 0.1) / 2), (ux, uy, 0), (0, 0, 1), ((b - a).length, 8.6, FOOTING - 0.4)
+    )  # its top an inch under the pad's and the walk's, which it runs in under; its underside over the footings'
     k = math.ceil((edge + 0.3) / 2.6)
     while (k + 1) * 2.6 < length - 0.2:
         obox(covers, (end[0] + ux * (k + 0.5) * 2.6, end[1] + uy * (k + 0.5) * 2.6, -0.08), (ux, uy, 0), (0, 0, 1), (2.5, 3.0, 0.36))
@@ -341,14 +344,12 @@ def racks(parts: Parts) -> None:
                     xa = x0 + 1.5 + j * 4.7
                     dy = (-2.4, 0.0, 2.4)[(j + k) % 3]
                     sag = 1.6 + 0.5 * ((j * 7 + k * 3) % 4)
-                    path = [
-                        P(xa, y0 + dy, z - 0.2),
-                        P(xa + 0.1, y0 + dy + 0.35, z + 0.1),
-                        P(xa + 1.0, y0 + dy + 0.5, z - sag),
-                        P(xa + 2.0, y0 + dy + 0.35, z + 0.1),
-                        P(xa + 2.1, y0 + dy, z - 0.2),
-                    ]
-                    cable.loft(path, [(0.09 * FT, 0.09 * FT)] * len(path), 6, ref=(1, 0, 0), resample=3)
+                    # a loop hung over the rail at both ends: over it, and down in a curve to its lowest and back
+                    y = y0 + dy
+                    over = [(-0.22, -0.3), (-0.12, -0.02), (0.08, 0.03), (0.26, -0.12)]  # across the rail, and up from the loop's level
+                    hang = [(xa + 1.0 + 0.95 * u, y + 0.3, z - sag + (sag - 0.3) * u * u) for u in (-1, -0.8, -0.55, -0.28, 0, 0.28, 0.55, 0.8, 1)]
+                    path = [(xa, y + a, z + b) for a, b in over] + hang + [(xa + 2.0, y + a, z + b) for a, b in reversed(over)]
+                    sitelib.hose(cable, path, 0.09)
 
     # the stair tower: tube scaffold, a flight to each lift, a boarded landing at every turn
     sx, sy, w, d, lift, lifts = -150.0, -146.0, 5.0, 12.0, 6.5, 6
@@ -377,16 +378,16 @@ def racks(parts: Parts) -> None:
         if n == lifts:  # the top is boarded over, but for the well the last flight comes up through
             box(board, (sx + 0.1, sy, z - 0.16), (sx + w - 0.1, sy + 2.4, z))
             box(board, (sx + 0.1, sy + 2.4, z - 0.16), (sx + w - 2.55, sy + d, z))
-            beam(tube, (sx + w - 2.5, sy + 2.5, z + 3.4), (sx + w - 2.5, sy + d, z + 3.4), 0.13)  # a rail along the well
+            beam(tube, (sx + w - 2.62, sy + 2.5, z + 3.4), (sx + w - 2.62, sy + d, z + 3.4), 0.13)  # a rail along the well
             for y in (sy + 2.5, sy + 7.0, sy + d - 0.1):
-                beam(tube, (sx + w - 2.5, y, z), (sx + w - 2.5, y, z + 3.4), 0.13)
+                beam(tube, (sx + w - 2.62, y, z - 0.1), (sx + w - 2.62, y, z + 3.4), 0.13)
         else:
             box(board, (sx + 0.1, y0, z - 0.16), (sx + w - 0.1, y1, z))
     for n in range(lifts):  # each flight climbs one way along the tower, the next comes back beside it
         z = GROUND + n * lift
         going = 1 if n % 2 == 0 else -1
         ya, yb = (sy + 2.4, sy + d - 2.4) if going > 0 else (sy + d - 2.4, sy + 2.4)
-        x = sx + (1.3 if n % 2 == 0 else w - 1.3)
+        x = sx + (1.25 if n % 2 == 0 else w - 1.25)  # (the two flights' rails a post's width apart where they pass)
         stairs(tube, (x, ya, z), (x, yb, z + lift), 2.2, rise=0.65)
         stair_rails(tube, (x, ya, z), (x, yb, z + lift), 2.2, 3.0)
 
