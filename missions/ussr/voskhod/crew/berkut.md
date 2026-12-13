@@ -68,7 +68,10 @@ Full entries in [docs/sources.md](../../../../docs/sources.md), "Voskhod".
   on the chest and one down to the crotch, and the small white box at the left collar-bone its
   hoses ran to. Neither man wore the pack in his couch.
 - **The helmet is a ball**, with one pane: its light filter, its inner cap's detail and the lever
-  of its valve are not drawn. The visor is drawn down on both.
+  of its valve are not drawn. The visor is drawn down on both. Its shell is given 13 mm of
+  thickness at the opening, a guess.
+- **The knitted collar** is a turned skirt, proud of the cover in front and gone into it behind,
+  where the cover comes up to the ring; its edge there is stepped (`figurelib.collar`), not a seam.
 - **The face is nobody's**: the shared head.
 - **The gloves are figurelib's hand**, and the boots its laced boot in white.
 - **The hose ends in the air**, a hand's breadth from the fitting.

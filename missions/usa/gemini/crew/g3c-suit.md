@@ -136,7 +136,10 @@ down.
   front (the relief zip, in its blue surround). The trousers carry neither.
 - **The blue neck dam** inside the ring is not built: the helmet is on.
 - **The helmet is a simple form**: no vent or feed port, no visor latch but the block in front,
-  one pane.
+  one pane. The visor's seal goes 13 mm in to the liner's edge, a guess at the shell's thickness.
+- **The collar under the ring** is a turned skirt settled on the suit (`figurelib.collar`): where
+  it meets the shoulders it goes into the cloth in steps, not along a sewn seam, and the
+  tie-down's cables are led over its edge.
 - **The gloves have no lacing or palm**, the boots no zip down the front, and the suit no thigh
   pockets (each man had them; they differ between the two suits).
 - **The watches** each man wore over his left cuff are not built.

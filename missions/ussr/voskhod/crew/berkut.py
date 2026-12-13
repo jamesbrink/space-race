@@ -136,9 +136,12 @@ def ball(phi: float, lift: float, off: float = 0.0) -> Vector:
     return HELMET_AT + Vector((r * math.cos(lift) * math.sin(phi), -r * math.cos(lift) * math.cos(phi), r * math.sin(lift)))
 
 
+_helmet: bpy.types.Object | None = None  # the figure's Helmet node, for the collar the torso builds
+
+
 def build_helmet(M: dict) -> None:
     g = group("Helmet")
-    shell, padding, visor, rim, fit, collar, knit, red = (MeshBuilder() for _ in range(8))
+    shell, padding, visor, rim, fit, collar, red = (MeshBuilder() for _ in range(7))
     half, mid, tall = VISOR
     low = math.asin((HELMET_RIM + 1.4 - HELMET_AT.z) / HELMET_R)  # where the ball gives way to the ring
     # Keep enough meridians for the shell cutout and its lip to meet at the coarsest level.
@@ -169,11 +172,16 @@ def build_helmet(M: dict) -> None:
 
     psis = [TAU * i / n - TAU / 4 for i in range(n)]
     lip = 0.22 + HELMET_R * (1 - math.cos(math.pi / n))
+    # (the lip begins at the padding's edge, 13 mm in: the shell's thickness at the opening, which hides the padding's back)
     skin(
         shell,
-        [[ball(*edge(psi, rho), off) for psi in psis] for rho, off in ((0.97, 0.05), (1.0, lip), (1.06, lip), (1.11, lip - 0.05), (1.14, -0.1))],
+        [
+            [ball(*edge(psi, rho), off) for psi in psis]
+            for rho, off in ((0.97, -1.3), (0.97, 0.05), (1.0, lip), (1.06, lip), (1.11, lip - 0.05), (1.14, -0.1))
+        ],
         HELMET_AT,
         closed=True,
+        judge=lambda j, _i: j == 2,
     )
     skin(padding, [[ball(*edge(psi, rho), -1.3) for psi in psis] for rho in (0.97, 1.04, 1.1, 1.15)], HELMET_AT, closed=True, inward=True)
     # the visor: a clear pane on the same ball in a pale frame, on pivots at the temples; down, as in the couch
@@ -202,18 +210,17 @@ def build_helmet(M: dict) -> None:
         matrix=at,
     )
     collar.box((3.0, 1.6, 2.6), Matrix.Translation((0, HELMET_AT.y - COLLAR_R - 1.2, HELMET_RIM - 0.4)))
-    knit.lathe(
-        [(COLLAR_R - 0.9, -1.6), (COLLAR_R + 0.4, -2.0), (COLLAR_R + 0.9, -4.4), (COLLAR_R + 1.9, -6.2), (COLLAR_R - 1.5, -6.8)],
-        48,
-        matrix=at,
-    )
+    # (the knitted collar under it is the torso's to build, once there is a cover for it to settle on: build_torso)
+    global _helmet
+    _helmet = g
     # the man inside: a head for the opening to have in it, in the headset's white cap. Nobody's likeness
     head, cap, dark, eyes, hair, lips = (MeshBuilder() for _ in range(6))
     hc = B.head
     build_head(head, eyes, dark, hair, lips)
     head.tube((0, 1.0, B.neck_z - 7.0), (0, 0.4, hc.z - 6.0), 5.6, 24)  # neck
     bowl = Matrix.Diagonal((8.2, 10.3, 11.8, 1.0)) @ Matrix.Rotation(math.radians(-50), 4, "X")
-    cap.lathe(arc_profile(0, 0, 1.0, -15, 90, 14), 40, matrix=Matrix.Translation(hc) @ bowl)
+    hem = (0.9 * math.cos(math.radians(-15)), math.sin(math.radians(-15)))  # the cap's edge turned in to the head
+    cap.lathe([hem, *arc_profile(0, 0, 1.0, -15, 90, 14)], 40, matrix=Matrix.Translation(hc) @ bowl)
 
     emit(shell, "Helmet_Shell", M["shell"], g)
     emit(padding, "Helmet_Liner", M["padding"], g)
@@ -230,7 +237,6 @@ def build_helmet(M: dict) -> None:
     emit(fit, "Helmet_Pivots", M["shell"], g, sharp_angle=30)
     emit(red, "Helmet_Lettering", M["red"], g, smooth=False)
     emit(collar, "Helmet_NeckRing", M["ring"], g, sharp_angle=30)
-    emit(knit, "Helmet_Collar", M["knit"], g)
 
 
 # --------------------------------------------------------------------------- torso
@@ -281,6 +287,17 @@ def build_torso(M: dict) -> tuple[dict[int, Tube], Tube]:
     t = torso_tube()
     arms = {sx: arm_tube(sx) for sx in (1, -1)}
     build_shell(shell, t, arms)
+    # the knitted collar under the helmet's ring, the helmet's part: proud of the cover in front, where the ring stands
+    # forward of the neck, and into it at the back, where the cover comes up to the ring
+    knit = MeshBuilder()
+    fl.collar(
+        knit,
+        [(COLLAR_R - 1.5, -6.8), (COLLAR_R + 1.9, -6.2), (COLLAR_R + 0.9, -4.4), (COLLAR_R + 0.4, -2.0), (COLLAR_R - 0.9, -1.6)],
+        48,
+        Matrix.Translation((0, HELMET_AT.y, HELMET_RIM)),
+        shell,
+    )
+    emit(knit, "Helmet_Collar", M["knit"], _helmet)
 
     def az(deg: float) -> float:
         return -TAU / 4 + math.radians(deg)

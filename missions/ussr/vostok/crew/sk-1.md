@@ -297,7 +297,11 @@ in front of the seat frame's origin, so that his back lies on the parachute pack
   went is read off that one picture. Its pivots are plain discs. The second pane, the latch and
   the automatic closing gear are not modelled.
 - **The helmet is a plain ball** on a collar ring. The earphones' bulges, any hose or cable on
-  it and the communications lead are left out; the microphones are a guess at their shape.
+  it and the communications lead are left out; the microphones are a guess at their shape. Its
+  shell is given a thickness of 13 mm at the opening, down to the padding's edge: a guess.
+- **The neck piece under the ring** is a turned skirt, estimated, proud of the cover in front
+  (the ring stands 3 cm forward of the neck) and gone into it behind, where the cover comes up
+  to the ring. Where it goes in, its edge is stepped (`figurelib.collar`), not a sewn seam.
 - **Boots** are the shared laced boot in black with a tan sole edge; "with clips" was not seen
   first hand.
 - **The body is a mannequin scaled to his height**, not his build. Folds are invented, as on the
