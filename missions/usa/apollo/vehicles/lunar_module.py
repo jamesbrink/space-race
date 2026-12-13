@@ -538,10 +538,10 @@ def cabin(parent, gear, platform, foil, white, dark, glass, alloy, gold, deploye
         # The porch's upper surface "is corrugated to facilitate hand and foot holds" (Apollo News Reference, LV-12): a
         # plate under the bars, which a walker's feet find between them
         deck = MeshBuilder()
-        box(deck, (94.5, 0, PORCH_Z - 0.55), (31, 29, 0.5))
+        box(deck, (94.5, 0, PORCH_Z - 0.55), (30.6, 29, 0.5))  # (its ends inside the side rails' caps, not in them)
         deck.build("LM_EVAPorchDeck", dark, platform)
-    for y in range(-13, 14, 3):
-        tube(porch, (79, y, 133), (110, y, 133), 0.8)
+    for y in range(-13, 14, 3):  # (a tenth short at each end: the outer pair lie in the side rails, whose caps theirs would share)
+        tube(porch, (79.1, y, 133), (109.9, y, 133), 0.8)
     for y in (-14, 14):
         tube(porch, (79, y, 133), (110, y, 133), 1)
     for y in (-7, 7):

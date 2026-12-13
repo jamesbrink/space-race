@@ -43,7 +43,8 @@ def build(owner, boards, silver, panel, black, ivory, glass, hatch_top=None):
         box(hull, (-4.5, side * 22.25, 140), (33.5, 18.5, 1.5))
     box(hull, (-4.5, 0, 165), (33.5, 26, 1.8))
     for side in (-1, 1):
-        box(hull, (-4.5, side * 12.5, 152.4), (33.5, 1, 24.3))
+        # (the wall goes up into the shelf, a twentieth inside its edges, so no face of one lies in a face of the other)
+        box(hull, (-4.5, side * 12.45, 152.4), (33.4, 1, 24.3))
     for side in (-1, 1):
         box(hull, (-8, side * 26, 161), (25, 2, 40))
         for x in (23, 53):

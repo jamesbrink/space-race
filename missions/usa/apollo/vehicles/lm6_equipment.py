@@ -16,7 +16,7 @@ def color_camera(bay, alloy, white, dark, prefix="LM6"):
     for y in (6, 12):
         tube(fittings, (-16, y, 100.7), (-16, y, 114.7), 0.45)
     tube(fittings, (-16, 6, 100.7), (-8, 6, 100.7), 0.45)
-    tube(fittings, (-17.5, 9, 104), (-20.4, 9, 104), 0.75)
+    tube(fittings, (-17, 9, 104), (-20.4, 9, 104), 0.75)  # (begun inside the body, not on its face)
     lens.lathe(
         prof([(1.65, 0), (1.65, 1), (1.2, 1.35), (1.2, 3.5), (1.7, 4.1), (1.7, 4.6), (0, 4.6)]), 24, matrix=frame(point(-6.5, 9, 104), (1, 0, 0))
     )

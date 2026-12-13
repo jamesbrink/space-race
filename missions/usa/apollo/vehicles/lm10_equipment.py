@@ -90,7 +90,7 @@ def mesa(bay, alloy, white, dark):
         box(pallets, (x, 11, 100), (9, 7, 17))
         tube(fittings, (x - 3, 6.8, 105), (x + 3, 6.8, 105), 0.4)
     box(camera, (0, -0.9, 110), (8, 6, 5))
-    tube(fittings, (4, -0.9, 110), (8.5, -0.9, 110), 1.6)
+    tube(fittings, (3.5, -0.9, 110), (8.5, -0.9, 110), 1.6)  # (begun inside the camera, not on its face)
     pallets.build("LM10_MESALoadPallets", white, bay)
     camera.build("LM10_MESATelevisionCamera", white, bay)
     fittings.build("LM10_MESAFittings", dark, bay)
@@ -109,8 +109,6 @@ def rover_and_pallet(parts, alloy, amber, dark, white, prefix, mesa_load):
     carrier.location = point(-12, 7, 55)
     trays = MeshBuilder()
     box(trays, (-12, 8, 91), (20, 2, 47))
-    for z in (68, 114):
-        tube(trays, (-22, 8, z), (-2, 8, z), 0.8)
     trays.build(f"{prefix}_ToolPallet", alloy, pallet)
     return carrier
 

@@ -17,7 +17,7 @@ def mesa(bay, alloy, white, dark):
     for x in (-21, -8, 8, 21):
         box(pallets, (x, 11, 100), (9, 7, 17))
     box(camera, (-1, -1.1, 110), (8, 6, 5))
-    tube(camera, (3, -1.1, 110), (7.4, -1.1, 110), 1.65)
+    tube(camera, (2.5, -1.1, 110), (7.4, -1.1, 110), 1.65)  # (begun inside the camera, not on its face)
     # The 240 cm neutron probe travelled in two sections. Press kit p. 46.
     half_length, radius = 120 / 2.54, 1 / 2.54
     for y in (3, 4.4):
