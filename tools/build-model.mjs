@@ -113,6 +113,7 @@ const named = join(scratch, 'named.json');
 writeFileSync(named, JSON.stringify(await namedByFlights()));
 process.on('exit', () => rmSync(scratch, { recursive: true, force: true }));
 
+const built = [];
 for (const id of targets) {
   // A flight is <nation>/<programme>/<flight>; a place's package is <nation>/places/<place>/<package>. Either
   // has a model/ directory of scripts, and its GLBs go to the same path under public/models/.
@@ -154,11 +155,29 @@ for (const id of targets) {
       }
       console.log(lines.filter((l) => l.includes(' triangles')).join('\n') || `built ${id}/${file}`);
     }
+    if (!detail) built.push(join('public/models', nation, program, flight, file.replace(/\.py$/, '.glb')));
   }
 }
 
 // A model built again has lost the thresholds its levels of detail are chosen by: put back from its record
 // (tools/lod-thresholds.mjs). If what a level leaves out has changed, measure them again (`--measure` there).
+// What was built is held to what every model is held to (tools/model-audit.mjs, tests/models.test.mjs): the build fails
+// here rather than in CI. (Blender's own clearance check has already passed; this reads back the files, every level.)
+if (built.length) {
+  const { auditModel, readFrom } = await import('./model-audit.mjs');
+  if (outDir) readFrom(outDir);
+  let failed = 0;
+  for (const file of built) {
+    const r = await auditModel({ file, levels: [file, file.replace(/\.glb$/, '.lod1.glb'), file.replace(/\.glb$/, '.lod2.glb')] });
+    for (const f of r.findings) console.error(`AUDIT FAILED: ${file} level ${f.level} ${f.kind}: ${JSON.stringify(f.detail)}`);
+    if (r.findings.length) failed++;
+  }
+  if (failed) {
+    console.error(`${failed} of ${built.length} models fail the audit (node tools/model-audit.mjs <regex> for the detail)`);
+    process.exitCode = 1;
+  }
+}
+
 if (!outDir) {
   const { carry, records } = await import('./lod-thresholds.mjs');
   for (const { file, glb } of records()) for (const line of carry(file, glb)) console.log(`levels of detail: put right: ${line}`);

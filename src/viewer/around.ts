@@ -42,8 +42,11 @@ export class Around implements Levelled {
   private readonly standIns: [THREE.Group, THREE.Group] = [new THREE.Group(), new THREE.Group()];
   private news = false;
   private every: [boolean, boolean] = [false, false];
+  /** The model and its things as given: what tools/site-audit.mjs stands round a pad in node, where nothing is fetched. */
+  readonly made: { url: string; things: AroundThing[] };
 
   constructor(url: string, things: AroundThing[], wears: readonly string[], tag: string) {
+    this.made = { url, things };
     this.group.name = `Around:${url}`;
     for (const name of wears) {
       const material = new THREE.MeshStandardMaterial({ name, color: 0x808080, roughness: 0.8 });

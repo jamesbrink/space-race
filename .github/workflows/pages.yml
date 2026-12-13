@@ -109,7 +109,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: node --test --test-shard=${{ matrix.shard }}/3 $(ls tests/*.test.mjs | grep -v '^tests/staged\.test\.mjs$')
+      - run: node --test --test-shard=${{ matrix.shard }}/3 $(ls tests/*.test.mjs | grep -vE '^tests/(staged|models)\.test\.mjs$')
 
   # and that one, tests/staged.test.mjs, which flies every flight into orbit through its ascent, its days round and its
   # descent: two fifths of the whole run in one file, so its flights are dealt to six runners (SR_PART, tests/part.mjs)
@@ -134,6 +134,30 @@ jobs:
       - run: node --test tests/staged.test.mjs
         env:
           SR_PART: ${{ matrix.part }}/6
+
+  # tests/models.test.mjs: every committed model at every level of detail read back and audited (tools/model-audit.mjs),
+  # a pool of workers a runner, the models dealt to three runners (SR_PART)
+  models:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node --test tests/models.test.mjs
+        env:
+          SR_PART: ${{ matrix.part }}/3
 
   build:
     needs: changes
@@ -194,7 +218,7 @@ jobs:
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [lint, test, flights, build]
+    needs: [lint, test, flights, models, build]
     runs-on: ubuntu-latest
     permissions:
       pages: write

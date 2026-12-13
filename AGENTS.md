@@ -34,6 +34,7 @@ pnpm typecheck        # tsc --noEmit, strict
 pnpm build            # typecheck, then a production bundle in dist/
 pnpm model <id>       # rebuild one flight's or site's GLBs from its Blender scripts (mr-3, vostok-2, lc-5, site-1 ...; no id lists them)
 pnpm models           # rebuild every flight's and site's GLBs
+pnpm models:sheet     # every model's levels from five sides, as drawn and back faces in red, a PNG each and an index.html in node_modules/.sheet/ (`--audit <json>` paints model-audit.mjs's findings; 217 models in about 20 s on hal9000)
 pnpm collision        # bake what is solid to the simulator for each sited flight (public/models/<flight>/*.solid.bin), in node from the GLBs, no Blender: after any model is rebuilt or a pad's moves change
 pnpm globe            # bake public/globe/ again; pnpm globe:region every site's region; pnpm globe:weather every flight's day's weather map
 pnpm lunar:earth      # bake the Earth's cloud over each Apollo landing site at the hour its LM landed (public/lunar/<site>.earth.*, ERA5)

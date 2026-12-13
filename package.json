@@ -19,6 +19,8 @@
     "prepare": "git config core.hooksPath .githooks || true",
     "model": "node tools/build-model.mjs",
     "models": "node tools/build-model.mjs --all",
+    "models:audit": "node tools/model-audit.mjs",
+    "models:sheet": "node tools/model-sheet.mjs",
     "collision": "node tools/collision-bake.mjs",
     "test:flight-pixels": "node tools/flight-pixels.mjs",
     "test:flicker": "node tools/flicker-test.mjs",

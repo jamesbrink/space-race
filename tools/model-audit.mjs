@@ -10,6 +10,7 @@
 // tests/models.test.mjs runs the same audit over every model in pnpm check.
 import { existsSync, globSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { LAYERS } from '../src/viewer/laid.ts';
 import { readGlb } from './glb-geometry.mjs';
 
@@ -29,10 +30,16 @@ const PARALLEL = 0.97;
 /** The materials that may be drawn see-through, by the start of their name, and why. Nothing else may blend or cut. */
 export const SEE_THROUGH = {
   glass: 'a pane: a window, a visor (rendering.md, "Windows are openings"); the viewer draws it as clear glass',
-  crystal: "an instrument's cover (rendering.md, \"An inside to sit in\")",
+  crystal: 'an instrument\'s cover (rendering.md, "An inside to sit in")',
 };
 /** A coarser level keeps the model's size: its box no further than this from the full level's on any side (metres, and a share of the size). */
 const BOX_SLACK = { metres: 0.05, share: 0.02 };
+/**
+ * A coarser level is worth sending: a model of more than `THIN.over` triangles keeps at most these shares of them at
+ * levels 1 and 2. A phone draws whatever is not near from them (lod.ts), and a level that keeps nine tenths of the
+ * triangles costs it nearly the full model for everything across the site.
+ */
+export const THIN = { over: 20000, share: [0.7, 0.4] };
 
 /** Every model's files: the full level, and its coarser levels by number. */
 export function models(match = null) {
@@ -44,7 +51,7 @@ export function models(match = null) {
 }
 
 /** A model's triangles in its own frame, with what each is: its node's name, its material, whether that is drawn from both sides. */
-async function soup(file) {
+export async function soup(file) {
   const glb = await readGlb(at(file));
   const { gltf, frames } = glb;
   const mats = gltf.materials ?? [];
@@ -214,8 +221,10 @@ const SAMPLES = [
  * start a hair off the face and go away from it, so a face lying exactly in another (a duplicate, two boxes sharing a
  * side) is behind both rays and passes. Returns the pairs of nodes, worst first.
  */
-export function fights(s) {
+export function fights(s, { across = false } = {}) {
   const { pos, tris, owner, material, mats, names } = s;
+  // (`across`: only between two models put together, `s.model` saying whose each triangle is: tools/site-audit.mjs)
+  const model = s.model;
   const { normal } = faceNormals(pos, tris);
   const query = tree(pos, tris);
   const twoSided = (t) => material[t] >= 0 && mats[material[t]]?.doubleSided === true;
@@ -232,7 +241,7 @@ export function fights(s) {
     for (const [wa, wb, wc] of SAMPLES) {
       for (let k = 0; k < 3; k++) p[k] = pos[a + k] * wa + pos[b + k] * wb + pos[c + k] * wc;
       query(p, MIN_GAP, (u) => {
-        if (u === t) return;
+        if (u === t || (across && model[u] === model[t])) return;
         const mx = normal[u * 3];
         const my = normal[u * 3 + 1];
         const mz = normal[u * 3 + 2];
@@ -453,16 +462,40 @@ export async function auditModel({ file, levels }) {
       if (!c) return;
       const level = i + 1;
       const finer = shapes[i];
-      if (finer && c.triangles > finer.triangles) findings.push({ kind: 'level-not-coarser', level, detail: { triangles: c.triangles, finer: finer.triangles } });
+      if (finer && c.triangles > finer.triangles)
+        findings.push({ kind: 'level-not-coarser', level, detail: { triangles: c.triangles, finer: finer.triangles } });
+      if (full.triangles > THIN.over && c.triangles > THIN.share[i] * full.triangles)
+        findings.push({
+          kind: 'level-thin',
+          level,
+          detail: { triangles: c.triangles, full: full.triangles, most: Math.floor(THIN.share[i] * full.triangles) },
+        });
       const size = Math.max(...full.hi.map((h, a) => h - full.lo[a]));
       const slack = Math.max(BOX_SLACK.metres, BOX_SLACK.share * size);
       const off = Math.max(...full.lo.map((v, a) => Math.abs(v - c.lo[a])), ...full.hi.map((v, a) => Math.abs(v - c.hi[a])));
-      if (off > slack) findings.push({ kind: 'level-box', level, detail: { off: +off.toFixed(3), slack: +slack.toFixed(3), full: [full.lo, full.hi], level: [c.lo, c.hi] } });
+      if (off > slack)
+        findings.push({
+          kind: 'level-box',
+          level,
+          detail: { off: +off.toFixed(3), slack: +slack.toFixed(3), full: [full.lo, full.hi], level: [c.lo, c.hi] },
+        });
     });
-  return { file, findings, triangles: shapes.map((s) => s?.triangles ?? null), bytes: levels.map((l) => (existsSync(at(l)) ? statSync(at(l)).size : null)) };
+  return {
+    file,
+    findings,
+    triangles: shapes.map((s) => s?.triangles ?? null),
+    bytes: levels.map((l) => (existsSync(at(l)) ? statSync(at(l)).size : null)),
+  };
 }
 
-if (import.meta.url === 'file://' + process.argv[1]) {
+// A worker of the test's pool (tests/models.test.mjs): audits each model it is sent and sends back what it found.
+if (!isMainThread && workerData?.audit) {
+  parentPort.on('message', async (m) =>
+    parentPort.postMessage(JSON.parse(JSON.stringify(await auditModel(m), (_, v) => (v instanceof Set ? [...v] : v)))),
+  );
+}
+
+if (isMainThread && import.meta.url === 'file://' + process.argv[1]) {
   const args = process.argv.slice(2);
   const jsonAt = args.indexOf('--json');
   const json = jsonAt >= 0 ? args.splice(jsonAt, 2)[1] : null;
@@ -478,8 +511,21 @@ if (import.meta.url === 'file://' + process.argv[1]) {
     all.push(r);
     const kinds = {};
     for (const f of r.findings) kinds[f.kind] = (kinds[f.kind] ?? 0) + 1;
-    process.stdout.write(relative('public/models', r.file) + '  ' + r.triangles.join('/') + ' tris  ' + (performance.now() - t0).toFixed(0) + ' ms  ' + (Object.keys(kinds).length ? JSON.stringify(kinds) : 'ok') + '\n');
+    process.stdout.write(
+      relative('public/models', r.file) +
+        '  ' +
+        r.triangles.join('/') +
+        ' tris  ' +
+        (performance.now() - t0).toFixed(0) +
+        ' ms  ' +
+        (Object.keys(kinds).length ? JSON.stringify(kinds) : 'ok') +
+        '\n',
+    );
   }
-  if (json) writeFileSync(json, JSON.stringify(all, (k, v) => (v instanceof Set ? [...v] : v), 1));
+  if (json)
+    writeFileSync(
+      json,
+      JSON.stringify(all, (k, v) => (v instanceof Set ? [...v] : v), 1),
+    );
   process.exitCode = all.some((r) => r.findings.length) ? 1 : 0;
 }

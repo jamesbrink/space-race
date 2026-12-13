@@ -3,8 +3,9 @@
 // same GLTFLoader, Draco from public/draco) and draws it in a plain studio light on a flat ground colour, nothing of the
 // viewer's own: what is seen is what the file holds.
 //   drawn     the file's own materials, glass and all
-//   back      every surface drawn from both sides, a grey front and a red back: a face turned over, a piece inside out,
-//             a hole in a single-sided skin shows red
+//   back      every surface drawn from both sides, a grey front and a coloured back: red where the file's material is
+//             single-sided (the page draws nothing there: a face turned over, a piece inside out, a hole in a skin),
+//             orange where it is double-sided (drawn, but lit from behind)
 //   findings  the model in grey, the nodes model-audit.mjs names in magenta, a yellow mark at each depth fight's place
 import * as THREE from 'three';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
@@ -42,19 +43,26 @@ const camera = new THREE.OrthographicCamera();
 
 const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(`${import.meta.env.BASE_URL}draco/`).preload());
 
-/** A grey front and a solid red back, both sides drawn. */
-const backFaces = new THREE.MeshStandardMaterial({ color: 0xb4b8be, roughness: 0.75, metalness: 0, side: THREE.DoubleSide });
-backFaces.onBeforeCompile = (shader) => {
-  shader.fragmentShader = shader.fragmentShader.replace(
-    '#include <dithering_fragment>',
-    '#include <dithering_fragment>\n  if (!gl_FrontFacing) gl_FragColor = vec4(1.0, 0.0, 0.0, 1.0);',
-  );
-};
+/** A grey front and a solid back of the colour given (GLSL's vec3), both sides drawn. */
+function backed(colour) {
+  const m = new THREE.MeshStandardMaterial({ color: 0xb4b8be, roughness: 0.75, metalness: 0, side: THREE.DoubleSide });
+  m.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <dithering_fragment>',
+      `#include <dithering_fragment>\n  if (!gl_FrontFacing) gl_FragColor = vec4(${colour}, 1.0);`,
+    );
+  };
+  m.customProgramCacheKey = () => colour;
+  return m;
+}
+/** The back of a single-sided surface, which the page does not draw, and of a double-sided one, which it draws lit from behind. */
+const backFaces = backed('1.0, 0.0, 0.0');
+const backTwoSided = backed('1.0, 0.55, 0.0');
 const plain = new THREE.MeshStandardMaterial({ color: 0x9a9ea4, roughness: 0.8, metalness: 0, side: THREE.DoubleSide });
 const named = new THREE.MeshStandardMaterial({ color: 0xff00ff, emissive: 0x550055, roughness: 0.6, metalness: 0, side: THREE.DoubleSide });
 const markMaterial = new THREE.MeshBasicMaterial({ color: 0xffee00, depthTest: false, transparent: true, opacity: 0.9 });
 const markShape = new THREE.SphereGeometry(1, 12, 8);
-const ours = new Set([backFaces, plain, named, markMaterial]);
+const ours = new Set([backFaces, backTwoSided, plain, named, markMaterial]);
 
 /** A soft studio room for the environment's light: bright above, a grey floor, so that metal is not black. */
 function studio() {
@@ -125,7 +133,16 @@ function dress(root, mode, names) {
   root.traverse((o) => {
     if (!o.isMesh) return;
     o.userData.own ??= o.material;
-    o.material = mode === 'drawn' ? o.userData.own : mode === 'back' ? backFaces : flagged.has(o) ? named : plain;
+    o.material =
+      mode === 'drawn'
+        ? o.userData.own
+        : mode === 'back'
+          ? o.userData.own.side === THREE.DoubleSide
+            ? backTwoSided
+            : backFaces
+          : flagged.has(o)
+            ? named
+            : plain;
   });
 }
 
@@ -139,6 +156,26 @@ function marks(findings) {
     group.add(m);
   }
   return group;
+}
+
+/**
+ * Of what a level covers in its back-face row (every pixel not the ground), the share drawn solid red: its back faces
+ * seen. The row is read back from the canvas (x, y from its lower left, in px).
+ */
+function redShare(x, y, w, h) {
+  const gl = renderer.getContext();
+  const px = new Uint8Array(w * h * 4);
+  gl.readPixels(x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  const [gr, gg, gb] = [(GROUND.back >> 16) & 255, (GROUND.back >> 8) & 255, GROUND.back & 255];
+  let covered = 0;
+  let red = 0;
+  for (let i = 0; i < px.length; i += 4) {
+    const [r, g, b] = [px[i], px[i + 1], px[i + 2]];
+    if (Math.abs(r - gr) + Math.abs(g - gg) + Math.abs(b - gb) <= 6) continue;
+    covered++;
+    if (r > 240 && g < 16 && b < 16) red++;
+  }
+  return covered ? red / covered : 0;
 }
 
 /** The camera put on a view of `box` and fitted to it: orthographic, its frame square, the box's corners all inside. */
@@ -203,6 +240,7 @@ async function render({ levels, modes, findings = [], tile = 220 }) {
   const height = modes.length * tile;
   renderer.setSize(width, height, false);
   renderer.setScissorTest(true);
+  const red = roots.map(() => null);
   for (const [row, mode] of modes.entries()) {
     for (const [level, root] of roots.entries()) {
       const own = findings.filter((f) => f.level === level);
@@ -227,6 +265,7 @@ async function render({ levels, modes, findings = [], tile = 220 }) {
       }
       if (root) scene.remove(root);
       if (extra) scene.remove(extra);
+      if (mode === 'back' && root) red[level] = redShare(level * VIEWS.length * tile, height - (row + 1) * tile, VIEWS.length * tile, tile);
     }
   }
   renderer.setScissorTest(false);
@@ -253,7 +292,7 @@ async function render({ levels, modes, findings = [], tile = 220 }) {
   }
   for (const r of roots) if (r) dispose(r);
   renderer.renderLists.dispose();
-  return { png: out.toDataURL('image/png'), triangles: tris, errors, ms: Math.round(performance.now() - t0) };
+  return { png: out.toDataURL('image/png'), triangles: tris, red, errors, ms: Math.round(performance.now() - t0) };
 }
 
 window.sheet = { render, ready: true };
