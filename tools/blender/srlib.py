@@ -549,7 +549,14 @@ def bore(names: Sequence[str], matrix: Matrix, radius: float, depth: float) -> N
             if not long:
                 break
             bmesh.ops.subdivide_edges(bm, edges=long, cuts=1, use_grid_fill=True)
-        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+        # (a face of many corners is cut into triangles so that the part of it in the hole can go; what is left of each is
+        # put together again once the rim is drawn, and cut afresh: the first cut was made with the rim's corners in a line
+        # along the face's edge, and is no cut of the shape they are then drawn into, so its triangles lay over one another)
+        of = bm.faces.layers.int.new("bore_of")
+        many = [f for f in bm.faces if len(f.verts) > 4]
+        for k, f in enumerate(many, 1):
+            f[of] = k
+        bmesh.ops.triangulate(bm, faces=many)
         _no_flat_faces(bm)
         inside = [f for f in bm.faces if (lambda rz: rz[0] < radius * 1.03 and abs(rz[1]) < depth)(polar(f.calc_center_median()))]
         rim = {v for f in inside for v in f.verts}  # only what the hole touched: a panel's own edge stays put
@@ -565,6 +572,17 @@ def bore(names: Sequence[str], matrix: Matrix, radius: float, depth: float) -> N
             if r > 1e-9:
                 c = to_hole @ v.co
                 v.co = from_hole @ Vector((c.x * radius / r, c.y * radius / r, c.z))
+        left: dict[int, list] = {}
+        for f in bm.faces:
+            if f[of]:
+                left.setdefault(f[of], []).append(f)
+        for faces in left.values():
+            if len(faces) > 1 and any(v in rim for f in faces for v in f.verts):
+                with contextlib.suppress(Exception):
+                    bmesh.ops.dissolve_faces(bm, faces=faces, use_verts=False)
+        bm.faces.layers.int.remove(of)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+        _no_flat_faces(bm)
         bm.to_mesh(obj.data)
         bm.free()
         obj.data.update()
