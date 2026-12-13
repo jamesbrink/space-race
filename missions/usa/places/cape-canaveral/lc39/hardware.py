@@ -7,6 +7,7 @@ from mathutils import Matrix
 from lc39.night_launch import skylab_floods, vent_disconnect, xenon_banks  # noqa: E402
 from lc39.saturn_ib_launcher import launch_pedestal, pedestal_accessories, service_lines  # noqa: E402
 from sitelib import P, Parts, beam, box, fine, handrail, hull, lattice, obox, plate, stair_rails, stairs, truss, use  # noqa: E402
+import srlib  # noqa: E402
 from srlib import FT, material  # noqa: E402
 
 DECK = 22 + 25
@@ -98,11 +99,13 @@ def ecs_room_front(parts):
         # travel continuously around the bend, including where a walker sees underneath.
         duct.tube(P(x, 268, -30.2), P(x, 268, -29.1), 0.72 * FT, caps=False)
         bends = []
-        for step in range(9):
-            angle = step * pi / 16
+        # (a coarser level turns the elbow in fewer cuts of fewer sides: the same quarter turn)
+        cuts, round_ = (8, 20) if srlib.DETAIL >= 1.0 else (4, 12) if fine() else (2, 8)
+        for step in range(cuts + 1):
+            angle = step * pi / (2 * cuts)
             ring = []
-            for k in range(20):
-                phase = 2 * pi * k / 20
+            for k in range(round_):
+                phase = 2 * pi * k / round_
                 radius = 1.45 + 0.72 * sin(phase)
                 ring.append((x + 0.72 * cos(phase), 266.55 + radius * cos(angle), -29.1 + radius * sin(angle)))
             bends.append(ring)
@@ -115,7 +118,7 @@ def ecs_room_front(parts):
     for x in (112.6, 119.4):
         box(parts(node, "steel"), (x - 2.75, 268.52, -37.5), (x + 2.75, 268.68, -31.25))
         box(parts(node, "deck"), (x - 2.54, 268.70, -37.30), (x + 2.54, 268.81, -31.45))
-        for dx in (-2.23, 2.23):
+        for dx in (-2.23, 2.23) if srlib.DETAIL >= 1.0 else ():  # (the covers' fasteners: close to only)
             for z in (-36.98, -34.36, -31.77):
                 parts(node, "rail", True).tube(P(x + dx, 268.82, z), P(x + dx, 268.94, z), 0.12 * FT, segs=6)
         for dx in (-0.58, 0.58):

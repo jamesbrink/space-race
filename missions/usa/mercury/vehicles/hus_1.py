@@ -417,7 +417,7 @@ def _laid() -> tuple[float, float]:
     0.6 ft and 9 mm at level 2, seen from across the deck. Most of the model's triangles are its lettering's."""
     if srlib.DETAIL >= 1.0:
         return 0.25, 0.0
-    return (0.4, 0.015) if srlib.DETAIL >= 0.5 else (0.6, 0.03)
+    return (0.4, 0.015) if srlib.DETAIL >= 0.5 else (0.8, 0.05)
 
 
 def fine(pts, faces, longest: float | None = None):

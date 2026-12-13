@@ -219,7 +219,9 @@ def lamp_pole(parts: Parts, node: str, x: float, y: float, aim, *, height: float
     a = Vector((aim[0], aim[1], 0.0)).normalized()
     # the stub: a concrete post 0.2 m square, 1.4 m out of the ground, the pole strapped to its side
     obox(stub, (x - a.x * 0.19, y - a.y * 0.19, ground + 0.35), tuple(a), (0, 0, 1), (0.2, 0.2, 2.1))
-    wood.lathe(profile([(0.0, 0.25), (0.11, 0.25), (0.08, height), (0.0, height)]), 10, matrix=Matrix.Translation(P(x, y, ground)))
+    wood.lathe(
+        profile([(0.0, 0.25), (0.11, 0.25), (0.08, height), (0.0, height)]), 5 if sitelib.far() else 10, matrix=Matrix.Translation(P(x, y, ground))
+    )
     for z in (0.55, 1.2) if srlib.DETAIL >= 1.0 else ():  # two wire lashings (close to only: a band of wire 5 cm deep)
         metal.lathe(
             profile([(0.0, 0.0), (0.24, 0.0), (0.24, 0.05), (0.0, 0.05)]), 8, matrix=Matrix.Translation(P(x - a.x * 0.1, y - a.y * 0.1, ground + z))
@@ -233,6 +235,10 @@ def lamp_pole(parts: Parts, node: str, x: float, y: float, aim, *, height: float
     head = out - Vector((0, 0, 0.06))
     m = Matrix.Translation(head)
     # (each profile runs out along the underside and back over the top: a lathe's faces look outward that way round)
+    if sitelib.far():  # from far off the shade is a dish of six sides and the lamp a point under it
+        shade.lathe(profile([(0.0, -0.075), (0.245, -0.135), (0.05, 0.0), (0.0, 0.0)]), 6, matrix=m)
+        glow.lathe(profile([(0.0, -0.215), (0.062, -0.145)]), 4, matrix=m)
+        return
     shade.lathe(profile([(0.0, -0.075), (0.07, -0.075), (0.245, -0.135), (0.24, -0.12), (0.08, -0.06), (0.05, 0.0), (0.0, 0.0)]), 12, matrix=m)
     if not sitelib.far():
         metal.lathe(profile([(0.0, -0.15), (0.045, -0.15), (0.045, -0.07), (0.0, -0.07)]), 8, matrix=m)  # the lamp's holder
