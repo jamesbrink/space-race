@@ -128,11 +128,17 @@ def say(obj, label: str, about: str):
     return obj
 
 
+def stud_sides() -> int:
+    """How many sides a fastener's head has at this level of detail: six, and four from far off (below half detail srlib
+    leaves fasteners out). A vehicle with thousands of them otherwise sends its middle level nearly as heavy as its full one."""
+    return 6 if srlib.DETAIL >= 1.0 else 4
+
+
 def rivets(mb: MeshBuilder, ax: Axis, r: float, h: float, n: int, off: float = 0.0) -> None:
     """A ring of fasteners round a wall."""
     for i in range(n):
         a = TAU * (i + 0.5) / n + off
-        mb.disc(ax.p(a, r, h), ax.radial(a), 0.22 * IN, 0.08 * IN)
+        mb.disc(ax.p(a, r, h), ax.radial(a), 0.22 * IN, 0.08 * IN, segs=stud_sides())
 
 
 def ring(mb: MeshBuilder, ax: Axis, r0: float, r1: float, h0: float, h1: float, segs: int = 96) -> None:

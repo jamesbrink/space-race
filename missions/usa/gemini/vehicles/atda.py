@@ -124,7 +124,7 @@ def build_equipment(ax: Axis, M: dict, flag, whole: bool) -> None:
             doors.add([tuple(ax.p(b, R + 0.22, H(s))) for b, s in ((b0, -40.0), (b1, -40.0), (b1, -16.0), (b0, -16.0))], [(0, 1, 2, 3)])
         for i in range(9):
             for b in (a - w, a + w):
-                bolts.disc(ax.p(b, R + 0.2, H(-40.0 + 3.0 * i)), ax.radial(b), 0.2 * IN, 0.1 * IN)
+                bolts.disc(ax.p(b, R + 0.2, H(-40.0 + 3.0 * i)), ax.radial(b), 0.2 * IN, 0.1 * IN, segs=tda.stud_sides())
     say(
         skin.build("AtdaEquipment_Skin", M["aluminium"], g, sharp_angle=None),
         "Equipment section",

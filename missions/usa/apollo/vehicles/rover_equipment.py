@@ -4,8 +4,9 @@ import math
 
 from mathutils import Matrix
 
+import srlib
 from lm5_equipment import box, point, tube
-from srlib import DETAIL, IN, MeshBuilder, frame, group, material, prof
+from srlib import IN, MeshBuilder, frame, group, material, prof
 
 
 def relay(alloy, gold, ivory, dark):
@@ -78,14 +79,17 @@ def antennas(alloy, gold, dark):
         return orient @ point(r * math.cos(theta), r * math.sin(theta), 7 * (r / radius) ** 2 + dz)
 
     sectors = 12
-    samples = 36 if DETAIL > 0.5 else 24
+    # (srlib.DETAIL read here, as the model is built: a name imported with the module is the level it had then, the full
+    # one, and the lower levels were built as fine as the first. From far off the dish has no hoops and the helix fewer, plainer pieces)
+    samples = 36
+    wire = 6 if srlib.DETAIL >= 0.5 else 3  # (the helix's)
     angles = [math.tau * i / samples for i in range(samples)]
     mesh.grid(lambda angle, r: p(r, angle, -0.34), angles, [0.1, 4.5, 9, 13.5, radius], closed_u=True, flip=True)
     for i in range(sectors):
         theta = math.tau * i / sectors
         for r1, r2 in ((0.6, 4.5), (4.5, 9), (9, 13.5), (13.5, radius)):
             ribs.tube(p(r1, theta), p(r2, theta), 0.11 * IN, 6)
-    for r in (9.2, 14.0, radius):
+    for r in (9.2, 14.0, radius) if srlib.DETAIL >= 0.5 else ():  # (the hoops, an eighth of an inch thick, are left out from far off)
         for i, theta in enumerate(angles):
             ribs.tube(p(r, theta), p(r, angles[(i + 1) % samples]), 0.065 * IN, 6)
     ribs.tube(orient @ point(0, 0, 0), orient @ point(0, 0, 14.25), 0.45 * IN, 12)
@@ -109,8 +113,9 @@ def antennas(alloy, gold, dark):
     def tip(t):
         return helix @ point(2.4 * math.cos(6 * math.pi * t), 2.4 * math.sin(6 * math.pi * t), 0.34 + 7.45 * t)
 
-    for i in range(48):
-        coil.tube(tip(i / 48), tip((i + 1) / 48), 0.14 * IN, 6)
+    turns = 48 if srlib.DETAIL >= 0.5 else 24  # (its three turns in fewer pieces from far off)
+    for i in range(turns):
+        coil.tube(tip(i / turns), tip((i + 1) / turns), 0.14 * IN, wire)
     coil.tube(helix @ point(0, 0, 0.17), helix @ point(0, 0, 7.97), 0.34 * IN, 12)  # (its ends inside the end plates)
     stem.build("LRV_LowGainPointingMast", alloy, low)
     coil.build("LRV_LowGainHelix", gold, low)
@@ -155,12 +160,14 @@ def geology(mission, alloy, ivory, dark):
         tube(tools, (x, y, 44.8), (x - 2.55, y, 48.9), 0.13)
     # Rake basket, visible between the two carrier bars.
     tube(tools, (x, -2.2, 27), (x, -2.2, 37), 0.42)
+    # (its wires, a fifth of an inch thick, are square from far off)
+    sides = 12 if srlib.DETAIL >= 0.5 else 4
     for i in range(11):
         y = -4.7 + 0.50 * i
-        tube(basket, (x, y, 37.2), (x - 2.6, y, 41.1), 0.11)
-        tube(basket, (x - 2.6, y, 41.1), (x - 2.6, y, 43.8), 0.11)
+        basket.tube(point(x, y, 37.2), point(x - 2.6, y, 41.1), 0.11 * IN, sides)
+        basket.tube(point(x - 2.6, y, 41.1), point(x - 2.6, y, 43.8), 0.11 * IN, sides)
     for zz in (41.1, 43.8):
-        tube(basket, (x - 2.6, -4.7, zz), (x - 2.6, 0.3, zz), 0.11)
+        basket.tube(point(x - 2.6, -4.7, zz), point(x - 2.6, 0.3, zz), 0.11 * IN, sides)
     tools.build("LRV_TongsScoopAndToolHandles", alloy, root)
     grips.build("LRV_HammerHeadAndGrips", dark, root)
     basket.build("LRV_SamplingRakeBasket", alloy, root)
