@@ -8,7 +8,7 @@
 //   places       the front page, Freedom 7's gallery, its launch site, a section there, Fly; Back, Back, Forward,
 //                Back, Back, Back: each lands on the place before, the last on the front page
 //   phone ways   at 390 and 820 wide: the top line's one way on, Freedom 7's gallery to its launch site to Fly and back, each
-//                a step; Apollo 15's Fly, not flown yet, is there, dimmed, and a tap says why in the notes
+//                a step; a site’s unavailable Fly control is there, dimmed, and a tap says why in the notes
 //   old link     #pad lands on Freedom 7's site and Back leaves it at once (it is no step of its own)
 //   second craft Gemini X's gallery-only Agena can be linked and switched to, and Back restores it from the site
 //   crew gallery Gemini XII's suited crew can be linked, selected, and restored from the launch site
@@ -20,6 +20,8 @@
 //   story        Freedom 7's gallery, its History tab (the story, why it has its name, the pilot's own story, at 1280
 //                and at 390 wide), See it in the Lineup (a step, Freedom 7 chosen there); Back to the gallery
 // The dev server's reloads are kept from the page under test, so other people's edits do not restart it.
+import { flights } from '../missions/index.ts';
+import { lacks } from '../src/app/address.ts';
 import { PEOPLE, STORIES } from '../missions/history.ts';
 import { checks, launch, open, opt, url as urlOf } from './browser.mjs';
 
@@ -174,11 +176,12 @@ async function phoneWays(page) {
   const home = await arrive(page, 'gallery', MR3);
   check(home.kept && home.length === back.length + 1, `the site to the gallery: a step, and no reload (${home.hash})`);
   // a place the flight lacks: there, dimmed, and a tap says why
-  const A15 = 'usa/apollo/apollo-15';
-  await page.goto(`${url}#${A15}/site/vehicle`);
-  await arrive(page, 'site', A15);
+  const unavailable = flights.find((f) => !lacks(f, 'site') && lacks(f, 'fly')?.includes('no trajectory'));
+  if (!unavailable) throw new Error('No launch site with a missing trajectory left in the catalog');
+  await page.goto(`${url}#${unavailable.id}/site/pad`);
+  await arrive(page, 'site', unavailable.id);
   const lacking = '#ui .title .ways [data-way=fly][aria-disabled=true]';
-  inLine(await box(lacking), 'Apollo 15: the way to a flight not flown yet');
+  inLine(await box(lacking), `${unavailable.id} shows why Fly is unavailable`);
   check(/no trajectory/i.test((await box(lacking))?.text ?? ''), 'and it says why');
   // (Playwright waits on aria-disabled as on disabled; a finger does not)
   await page.locator(`${lacking}:visible`).click({ force: true });
