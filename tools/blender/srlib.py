@@ -573,6 +573,7 @@ def bore(names: Sequence[str], matrix: Matrix, radius: float, depth: float) -> N
 # ----------------------------------------------------------------------- clearance
 
 MIN_GAP = 0.001  # metres. The viewer keeps depth resolution under a third of this (stage.ts: fitDepth).
+SLIVER = 20e-6  # metres: a face less high than this (twice its area over its longest side) is no surface. tools/model-audit.mjs: the same.
 
 
 def check_clearance(min_gap: float = MIN_GAP) -> list[str]:
@@ -609,7 +610,9 @@ def check_clearance(min_gap: float = MIN_GAP) -> list[str]:
     normals = []
     for a, b, c in tris:
         n = (verts[b] - verts[a]).cross(verts[c] - verts[a])
-        normals.append(n.normalized() if n.length > 1e-12 else None)
+        longest = max((verts[b] - verts[a]).length, (verts[c] - verts[b]).length, (verts[a] - verts[c]).length)
+        # a face under SLIVER high draws no pixel and its normal is noise: it is neither asked nor met
+        normals.append(n.normalized() if n.length > 1e-12 and n.length / longest > SLIVER else None)
 
     found: dict[tuple[str, str], list[tuple[float, Vector]]] = {}
     weights = ((1 / 3, 1 / 3, 1 / 3), (0.6, 0.2, 0.2), (0.2, 0.6, 0.2), (0.2, 0.2, 0.6))
@@ -619,7 +622,7 @@ def check_clearance(min_gap: float = MIN_GAP) -> list[str]:
             continue
         for wa, wb, wc in weights:
             p = verts[a] * wa + verts[b] * wb + verts[c] * wc
-            for co, _hn, hi, dist in tree.find_nearest_range(p, min_gap):
+            for _co, _hn, hi, dist in tree.find_nearest_range(p, min_gap):
                 if hi is None or hi == ti or normals[hi] is None:
                     continue
                 d = n.dot(normals[hi])
@@ -628,9 +631,19 @@ def check_clearance(min_gap: float = MIN_GAP) -> list[str]:
                 both = two_sided[owner[ti]] or two_sided[owner[hi]]
                 if d < 0 and not both:
                     continue  # back to back or face to face: never both drawn
-                off = co - p
-                if (off - normals[hi] * off.dot(normals[hi])).length > 1e-6:
-                    continue  # its nearest point is its edge: the point is not over it
+                # p carried along its own normal onto the other's plane must lie inside it (barycentric, as
+                # tools/model-audit.mjs reads it): a point beside a coplanar neighbour's edge is not over it
+                ha, hb, hc = (verts[k] for k in tris[hi])
+                s = normals[hi].dot(ha - p) / d
+                q = p + n * s
+                v0, v1, v2 = hc - ha, hb - ha, q - ha
+                d00, d01, d02, d11, d12 = v0.dot(v0), v0.dot(v1), v0.dot(v2), v1.dot(v1), v1.dot(v2)
+                den = d00 * d11 - d01 * d01
+                if den <= 0:
+                    continue
+                u, v = (d11 * d02 - d01 * d12) / den, (d00 * d12 - d01 * d02) / den
+                if u < -1e-6 or v < -1e-6 or u + v > 1 + 1e-6:
+                    continue  # the point is not over it
                 key = tuple(sorted((objs[owner[ti]].name, objs[owner[hi]].name)))
                 found.setdefault(key, []).append((dist, p.copy()))
     out = []
