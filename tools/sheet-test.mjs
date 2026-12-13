@@ -32,6 +32,7 @@ const lineupUp = () => Boolean(window.sr?.lineup?.ready && document.querySelecto
 const PAGES = [
   { name: 'gallery', root: '#gallery', address: '#usa/mercury/ma-7-aurora-7/gallery', wait: 'gallery', choose: 'Spacecraft' },
   { name: 'site', root: '#ui', address: '#usa/mercury/mr-3-freedom-7/site/pad', wait: 'ready' },
+  { name: 'site', root: '#ui', address: '#usa/apollo/apollo-11/site/pad', wait: 'ready', crowded: true },
   { name: 'lineup', root: '#ui', address: '#lineup', wait: lineupUp },
 ];
 const SIZES = [
@@ -233,7 +234,8 @@ async function lines(page, root, touch, what) {
 for (const [w, h] of SIZES)
   for (const p of PAGES) {
     if (only && only !== p.name) continue;
-    const what = `${p.name} at ${w}`;
+    if (p.crowded && w !== 390) continue;
+    const what = `${p.name}${p.crowded ? ' with crew' : ''} at ${w}`;
     console.log(what);
     const { page, context, errors, close } = await open(browser, `${url}${p.address}`, {
       context: { viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: w < 600 },
@@ -243,8 +245,31 @@ for (const [w, h] of SIZES)
     try {
       const touch = finger(await context.newCDPSession(page), page);
       await page.waitForTimeout(1500);
+      if (p.crowded) {
+        const models = page.locator('#ui .handle-slot .models');
+        const box = await models.boundingBox();
+        const y = box.y + box.height / 2;
+        const left = await models.evaluate((row) => row.scrollLeft);
+        await touch(box.x + box.width - 12, y, box.x + 12, y);
+        check(await models.evaluate((row, x) => row.scrollLeft > x, left), `${what}: the crew selector scrolls under a finger`);
+        check(
+          await models.locator('button').evaluateAll((buttons) => buttons.every((b) => b.scrollWidth <= b.clientWidth)),
+          `${what}: every name fits its button`,
+        );
+      }
+      const handle = page.locator(`${p.root} .handle-open`);
+      const action = async (expanded) => {
+        const label = expanded ? 'Less' : 'More';
+        check(
+          (await handle.getAttribute('aria-expanded')) === String(expanded) &&
+            (await handle.locator('[data-more-label]:visible').textContent()) === label,
+          `${what}: the handle says ${label} and reports its state`,
+        );
+      };
+      if (p.name === 'site') await action(false);
       check(await openSheet(page, p.root, touch), `${what}: a finger opens the sheet and pulls it up to full on its View tab`);
-      if (shots) await page.screenshot({ path: join(shots, `sheet-${p.name}-${w}.png`) });
+      if (p.name === 'site') await action(true);
+      if (shots) await page.screenshot({ path: join(shots, `sheet-${p.name}-${w}${p.crowded ? '-crew' : ''}.png`) });
       await lines(page, p.root, touch, what);
       if (p.choose) {
         await page.locator(`${p.root} .panel [data-plinth]`, { hasText: p.choose }).first().tap();
@@ -265,6 +290,10 @@ for (const [w, h] of SIZES)
           after.sheet.height < was.sheet.height - 50,
           `${what}: a finger drawn down from "${line.name}" moves the sheet down (${was.sheet.height.toFixed(0)} -> ${after.sheet.height.toFixed(0)} px, ${after.sheet.cls})`,
         );
+      }
+      if (p.name === 'site') {
+        if (await page.locator('#ui .panel.open').count()) await handle.tap();
+        await action(false);
       }
       check(errors.length === 0, `${what}: no errors${errors.length ? `: ${errors[0]}` : ''}`);
     } catch (e) {

@@ -87,7 +87,7 @@ export function deckMarkup(spec: DeckSpec): string {
         <span class="for-touch">Stick steers · ⟲ ⟳ roll</span>
         <span class="deck-turn deck-warp for-keys" title="How fast time runs: slower, faster (${capsOf('clock.rate').join(' ')})">${warp(0, 'Time runs slower')}${warp(1, 'Time runs faster')}<em data-cell="warp">1×</em></span>
         ${spec.warp ? `<button data-do="warp" class="deck-warp-next" aria-pressed="false" title="Warp to the next: on a coast, as fast as the coast lets time run (to ten million times, far from every body), to the next burn's lead-in, the Moon's sphere, the entry interface or whatever is due, landing on it at life's pace; it stops for anything due and for a hand on the controls. Again, to stop (${capsOf('deck.warp').join(' ')})">${kbd('deck.warp')}<span data-warp-label>Warp</span></button>` : ''}
-        <button data-do="keys" aria-expanded="false" title="Every key and control of the flight deck"><span class="for-keys">Keys</span><span class="for-touch">More</span><i class="chevron"></i></button>
+        <button data-do="keys" aria-expanded="false" title="Every key and control of the flight deck"><span class="for-keys">Keys</span><span class="for-touch" data-more-label>More</span><i class="chevron"></i></button>
       </p>
       <div class="cockpit-keys" hidden>
         <div><h4>Flight</h4><p>

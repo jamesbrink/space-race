@@ -290,14 +290,14 @@ body:has(#ui.piloting) #stage { width: 100%; height: 100dvh; }
   .gauge span { font-size: 10px; letter-spacing: 0.04em; }
   .gauge i { display: none; }
   .gauge b { font-size: 19px; }
-  .deck-act { gap: 6px; padding: 6px; flex-wrap: wrap; }
+  .deck-act { gap: 6px; padding: 6px; flex-wrap: wrap; align-items: flex-start; }
   .cockpit-next { flex: 1; }
   .cockpit-prompt { order: 3; flex: none; width: 100%; padding: 0 4px; }
   .cockpit-prompt[hidden] { display: none !important; }
   .deck-throttle { grid-template-columns: auto minmax(0, 1fr) 40px auto; padding: 4px 6px 4px 10px; column-gap: 8px; }
   .cockpit:not(.keys-open) :is(.thr-what, .thr-left) { display: none; }
   .deck-foot { padding: 2px 4px 2px 10px; }
-  .cockpit-keys { padding: 8px 6px 9px 10px; }
+  .cockpit-keys { padding: 8px 6px 9px; }
   .cockpit-keys > div { grid-template-columns: 1fr; }
   .cockpit-keys h4 { display: none; }
   .cockpit-stick { width: 108px; height: 108px; }
@@ -352,7 +352,16 @@ body:has(#ui.piloting) #stage { width: 100%; height: 100dvh; }
   .deck-main > .deck-foot { grid-column: 2; align-self: stretch; padding: 0 6px 0 0; border-top: 1px solid var(--line); }
   .deck-foot > :not([data-do='keys']) { display: none !important; }
   .deck-foot > [data-do='keys'] { min-height: 44px; margin: 0; padding: 0 10px; border: 1px solid var(--line); }
+  /* (the deck rises: More points the way it opens) */
+  .deck-foot > [data-do='keys'] .chevron::before { transform: rotate(45deg); margin-top: 4px; }
+  .deck-foot > [data-do='keys'][aria-expanded='true'] .chevron::before { transform: rotate(225deg); margin-top: -4px; }
   .cockpit-next, .cockpit-abort { min-height: 44px; }
+}
+@media (max-width: 620px) {
+  /* The prompt wraps below the action row. Keep More level with Abort whatever the prompt's height. */
+  .deck-main > .deck-foot { align-content: flex-start; padding-top: 6px; }
+  .cockpit-keys p { gap: 6px; }
+  .cockpit-keys p > button { flex: 1 0 auto; }
 }
 /*
  * A phone held upright, in flight: the world with the vehicle in it. At a glance, one compact line of the figures (height,
@@ -379,10 +388,6 @@ body:has(#ui.piloting) #stage { width: 100%; height: 100dvh; }
   .cockpit:not(.keys-open) .gauge b { order: 2; font-size: 16px; line-height: 1.2; }
   .cockpit:not(.keys-open) .gauge i { display: inline; order: 3; letter-spacing: 0; }
   .cockpit:not(.keys-open) .cockpit-prompt:not(.due) { display: none !important; }
-  .cockpit:not(.keys-open) .deck-act { padding: 5px 6px 6px; }
-  /* (the deck rises: More points the way it opens) */
-  .deck-foot > [data-do='keys'] .chevron::before { transform: rotate(45deg); margin-top: 4px; }
-  .deck-foot > [data-do='keys'][aria-expanded='true'] .chevron::before { transform: rotate(225deg); margin-top: -4px; }
   /* opened, it may be taller than the window: it scrolls, under the top line */
   #ui > .cockpit.keys-open { max-height: calc(100dvh - var(--top) - 62px - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 }
