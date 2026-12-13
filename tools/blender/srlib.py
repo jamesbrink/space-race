@@ -359,6 +359,10 @@ def text_mesh(body: str, size: float, font: bpy.types.VectorFont | None = None, 
     mesh = bpy.data.meshes.new_from_object(obj.evaluated_get(deps))
     bm = bmesh.new()
     bm.from_mesh(mesh)
+    # A font's outline may set two points microns apart (Liberation Sans Bold's does), and the fill then leaves a sliver
+    # that wide lying over its neighbours: two faces in one place, which the clearance check finds. Points nearer than
+    # a 250th of the text's size are one point, and the faces that close up with them go.
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=abs(size) * 0.004)
     bmesh.ops.triangulate(bm, faces=bm.faces[:])
     if cuts:
         bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=cuts, use_grid_fill=True)
@@ -494,6 +498,26 @@ def ladder(
     return obj
 
 
+def _no_flat_faces(bm) -> None:
+    """Leave no face without area where edges were divided. A triangle beside a divided face is left a quad with the
+    new corner in the middle of a straight side, and the exporter cuts a quad corner to corner: into the old triangle
+    and one with no area lying in it, which the clearance check and the models' audit both find, rightly, as two faces
+    in one place. Such a quad is cut from its straight corner instead, and a triangle with no area that cutting up a
+    face of more corners left has its long edge turned, which makes it and its neighbour two proper triangles."""
+    for face in [f for f in bm.faces if len(f.verts) == 4]:
+        for loop in face.loops:
+            a, b = loop.link_loop_prev.vert.co - loop.vert.co, loop.link_loop_next.vert.co - loop.vert.co
+            if a.length > 1e-9 and b.length > 1e-9 and a.angle(b) > math.radians(179.5):
+                bmesh.utils.face_split(face, loop.vert, loop.link_loop_next.link_loop_next.vert)
+                break
+    for face in [f for f in bm.faces if len(f.verts) == 3]:
+        if not face.is_valid:
+            continue
+        long = max(face.edges, key=lambda e: e.calc_length())
+        if face.calc_area() < 1e-5 * long.calc_length() ** 2 and len(long.link_faces) == 2:
+            bmesh.utils.edge_rotate(long, True)
+
+
 def bore(names: Sequence[str], matrix: Matrix, radius: float, depth: float) -> None:
     """Cut a round hole through the named meshes: a window is an opening, not a dark disc.
     The hole's axis is the local Z of `matrix` (metres); it reaches `depth` either way along it.
@@ -526,6 +550,7 @@ def bore(names: Sequence[str], matrix: Matrix, radius: float, depth: float) -> N
                 break
             bmesh.ops.subdivide_edges(bm, edges=long, cuts=1, use_grid_fill=True)
         bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+        _no_flat_faces(bm)
         inside = [f for f in bm.faces if (lambda rz: rz[0] < radius * 1.03 and abs(rz[1]) < depth)(polar(f.calc_center_median()))]
         rim = {v for f in inside for v in f.verts}  # only what the hole touched: a panel's own edge stays put
         bmesh.ops.delete(bm, geom=inside, context="FACES")
