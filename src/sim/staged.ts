@@ -463,14 +463,14 @@ export function sequenceOf(plan: FlightPlan) {
       };
     });
   const drop = (id: string): number => timeOf(doing((a) => 'separate' in a && a.separate === id)) ?? Infinity;
-  // what leaves that is no stage and no spacecraft (a fairing): a body that carries no engine and has no air of its own,
-  // let go by a joint of its own
-  const drops = c.bodies
+  // what leaves that is no stage and no spacecraft (a fairing): a body with no engine and no air, let go by a joint of its own;
+  // and a joint (not made in flight) that lets go no body of the plan's, as Gemini's fairings do: no mass leaves by it
+  const drops: { body: BodyDef | null; joint: string; at: number }[] = c.bodies
     .filter((b) => !b.aero && !c.engines.some((e) => e.body === b.id && (e.tanks.length || e.flown)))
-    .flatMap((body) => {
-      const joint = c.joints.find((j) => j.gone.length === 1 && j.gone[0] === body.id);
-      return joint ? [{ body, joint: joint.id, at: drop(joint.id) }] : [];
-    });
+    .flatMap((body) =>
+      c.joints.filter((j) => j.gone.length === 1 && j.gone[0] === body.id).map((j) => ({ body, joint: j.id, at: drop(j.id) })),
+    );
+  for (const j of c.joints) if (!j.gone.length && !j.formed) drops.push({ body: null, joint: j.id, at: drop(j.id) });
   const instants = [
     ...plan.events.flatMap((e) => (e.record && e.at ? [{ id: e.record.id, at: e.at.value }] : [])),
     ...(plan.record?.marks ?? []).map((m) => ({ id: m.id, at: m.at.value })),
@@ -784,7 +784,7 @@ export function ascend(
     const at = seq.stages.find((k) => k.joint === j.id)?.sep ?? seq.drop(j.id);
     return j.ahead && Number.isFinite(at) ? [{ at, dv: j.ahead.value }] : [];
   });
-  const drops = seq.drops.map((d) => ({ at: d.at, mass: d.body.count * d.body.mass.value }));
+  const drops = seq.drops.flatMap((d) => (d.body ? [{ at: d.at, mass: d.body.count * d.body.mass.value }] : []));
   // what has left by an instant: a stage drops its fuelled mass less what it burned; another drop its own
   const droppedBy = (t: number) => {
     let m = 0;

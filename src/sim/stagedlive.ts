@@ -519,7 +519,7 @@ export function stagedVehicle(
           m -= st.body.count * (st.body.mass.value - drawnFrom(stages, st.body.id, (j) => burnedBy(s, j, at)));
       }
     });
-    for (const d of seq.drops) if (Number.isFinite(s.drops[d.joint] ?? Infinity)) m -= d.body.count * d.body.mass.value;
+    for (const d of seq.drops) if (d.body && Number.isFinite(s.drops[d.joint] ?? Infinity)) m -= d.body.count * d.body.mass.value;
     return m;
   };
   const shape = (s: StagedState): number => {
@@ -710,7 +710,7 @@ export function stagedVehicle(
           if (most && q > most.value)
             said.push({
               t: s.t,
-              title: `The ${d.body.label} let go in the air`,
+              title: d.body ? `The ${d.body.label} let go in the air` : `${def.joints.find((j) => j.id === d.joint)!.label} in the air`,
               text: `At ${(q / 1000).toFixed(1)} kPa of dynamic pressure, where it was made to part in ${(most.value / 1000).toFixed(1)} (${most.confidence}). Not modelled: where its pieces went in that air and what they struck`,
             });
         }

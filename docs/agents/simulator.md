@@ -247,7 +247,8 @@ An orbital replan carries the history up to separation and rebuilds later releas
 Nearby bodies use shorter steps. The broad phase also sweeps distant bodies, so a later return can
 produce another impact. `tests/contact.test.mjs` checks momentum, absorbed energy, a fast crossing,
 a near miss, and leaving and returning. `tests/separation.test.mjs` checks clearance on the historical
-runs. `pnpm test:separation` checks detached nodes in the running viewer.
+runs. `pnpm test:separation` checks every drop of every flight in the running viewer: on the vehicle before it leaves,
+off it at every level of detail after, and moving away.
 
 ## Several craft in one run
 
@@ -617,7 +618,10 @@ The rules every simulator, predictor and deck keeps. Each names the one place it
     - The mass is the record's at a parting that gives one (`after`); otherwise it is less what leaves.
   - The orbital batch reads what happens when from the plan's events: staged.ts `sequenceOf` and orbital.ts `coastOf`.
     - `sequenceOf`: each stage lit, cut (at an instant, on a speed, on its apparent velocity) and let go by the joint that
-      first lets its body go; the drops; the record's instants by id.
+      first lets its body go; the drops (each body no engine flies let go by a joint of its own, and each joint that lets
+      go only what the plan gives no body for, Gemini's fairings: a step of the live vehicle all the same, which takes no
+      mass off); the record's instants by id. What leaves the scene when, on every flight the deck flies, is deck/drops.ts:
+      the live ascent's own steps, then the coast's clock, never before the spacecraft has parted (tests/drops.test.mjs).
     - `coastOf`: the burn the coast flies, the parting of the body it is on (each at its `clockAt`, chained or not), and
       the height what comes down is let loose at.
     - Its stack and coast are flown from the plan: staged.ts `stagesOf` (each stage an engine that draws on a tank, its body and tank, one unit's figures) and `guidanceOf` (the attitude held by a stated law); orbital.ts `shipOf` (the published orbit, the coast's burn, the body that comes down); descent.ts `downOf` (the bodies with their own air, what sets each loose, their parachutes and the events that put them out, the event that sets the pilot loose). The batch (`ascend`, `steer`, `flyWhole`, `flyOn`, `flyOrbit`, `decay`, `recordSamples`, `held`) takes the plan; its drops are the bodies with no engine and no air of their own, each let go by a joint of its own (`sequenceOf(plan).drops`). The live staged vehicle (`stagedVehicle(plan, …)`) and its fliers (`guided`, `stack`, `apparentBy`) take it too: each stage's engine, body and joint by the ids the plan gives them, its hot staging from the joint below's `hot`, the structure's limits from `Craft.limits`, the steering from the thruster set with an `authority`; a stage with no cut of its own is shut down as it is let go. The ballistic side takes the plan too: `fly`, `flownOnce`, `axisOf`, `dragArea`, `thrustIn`, the live vehicle (`vehicle(plan, …)`), its autopilot and `verdict`, the `ballistic` flier and `predict`, and what is shed (`Sheds`, `shedder`, `recordRelease`: the stack's drag area, the winds and `Craft.sheds`). Each finds its hardware by what it is, once per plan (fly.ts `ballisticOf`): the booster is the first body and its engine the lever's; the separation the joint that lets the booster go; the abort the event a hand's command sets off and the escape rocket the motor it lights; the retrorockets every other solid with a burn, begun by the event that lights the first and chained by their `after` triggers; the tower and pack the bodies of those motors and the joints that let them go; the main parachute the one with `instead`, each parachute's height its deploying event's; masses at the partings their joints' `after`. A live sample's `burning` names each engine by its plan id. Only vostok-plan.ts and the consumers outside src/sim read an orbital record.

@@ -109,10 +109,11 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: node --test --test-shard=${{ matrix.shard }}/3 $(ls tests/*.test.mjs | grep -vE '^tests/(staged|models|sites)\.test\.mjs$')
+      - run: node --test --test-shard=${{ matrix.shard }}/3 $(ls tests/*.test.mjs | grep -vE '^tests/(staged|drops|models|sites)\.test\.mjs$')
 
   # and that one, tests/staged.test.mjs, which flies every flight into orbit through its ascent, its days round and its
-  # descent: two fifths of the whole run in one file, so its flights are dealt to six runners (SR_PART, tests/part.mjs)
+  # descent: two fifths of the whole run in one file, so its flights are dealt to six runners (SR_PART, tests/part.mjs);
+  # with it tests/drops.test.mjs, which flies each one's ascent again to see what it lets go
   flights:
     needs: changes
     if: needs.changes.outputs.code == 'true'
@@ -131,7 +132,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: node --test tests/staged.test.mjs
+      - run: node --test tests/staged.test.mjs tests/drops.test.mjs
         env:
           SR_PART: ${{ matrix.part }}/6
 

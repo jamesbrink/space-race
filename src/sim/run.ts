@@ -668,7 +668,11 @@ export function orbitalRecord(flight: SitedFlight): Run {
   };
   const dropped = flight.flies!.drops.map((d) => {
     const joint = d.on?.split('/')[0] ?? '';
-    return d.on && ejecting.has(d.on) && Number.isFinite(ejected) ? ejected : (own.get(joint) ?? moved(joint) ?? d.at);
+    if (d.on && ejecting.has(d.on) && Number.isFinite(ejected)) return ejected;
+    // (what comes down on a body of the descent leaves as that body's track begins, where the run's descent let it go: the
+    // event that lets it go may wait on a height, which no clock has; deck/drops.ts `coastDrops` has the same)
+    if (d.rides?.length) return whole.down?.tracks[d.rides[0]!.body]?.[0]?.t ?? Infinity;
+    return own.get(joint) ?? moved(joint) ?? d.at;
   });
   const sheds = new Sheds(flown, site, flight.site.seaLevel.value, { frame: frameOf(flight) });
   for (const def of flown.craft[0]!.sheds ?? []) {
