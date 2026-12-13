@@ -58,6 +58,7 @@ export class CabinView {
   /** Another flight is on the stage: no seat of the last is sat in, leant from or found. */
   reset(): void {
     this.seatAt = 0;
+    this.travel = 0;
     this.leanAt = null;
     this.exhibitCraft = null;
     this.shownKey = '';
@@ -422,8 +423,19 @@ export class CabinView {
       e.seat = (e.seat ?? new THREE.Matrix4())
         .copy(node.matrixWorld)
         .multiply(new THREE.Matrix4().makeTranslation(...(seat.eye ?? ([0, 0, 0] as const))));
+      if (seat.passage) e.seat.multiply(new THREE.Matrix4().makeTranslation(0, 0, this.travel));
     } else e.seat = null;
     return e;
+  }
+
+  private travel = 0;
+  /** Translate the exhibit eyes only. Looking round never changes the direction of travel. */
+  advance(distance: number): void {
+    if (!this.h.exhibit() || this.seat === null) return;
+    const route = this.h.defs()[this.seatHolder]?.seats?.[this.seatAt]?.passage;
+    if (!route) return;
+    this.travel = Math.max(0, Math.min(distance, route.length));
+    this.h.redraw();
   }
 
   private exhibitCraft: Craft | null = null;

@@ -1,3 +1,4 @@
+import { Passage } from './passage.ts';
 import './gallery.css';
 import type { Vector3 } from 'three';
 import {
@@ -25,17 +26,11 @@ import { prefs } from '../app/prefs.ts';
 import type { Flight, ModelDef, Part, Spec } from '../types.ts';
 import { esc } from '../util/dom.ts';
 import { Callout } from './callout.ts';
-import { dock, fitName, handle, hintOnce, narrow, sayIn, viewHeight } from './fold.ts';
+import { dock, fitName, fitWays, handle, hintOnce, narrow, sayIn, viewHeight } from './fold.ts';
 import { emblem, flag, icon } from './icons.ts';
 import { RoverDrive } from './rover.ts';
 import { type Sheet, sheet } from './sheet.ts';
 import './slider.ts';
-import { dot, legend, lookoutsBar, si } from './ui.ts';
-import { lookoutsOf } from '../viewer/lookouts.ts';
-import { type Anchor, cleared, covers, type Frame, Labels, layOut } from '../viewer/labels.ts';
-import { Stage } from '../viewer/stage.ts';
-import { asStudio, type Studio } from '../viewer/studio.ts';
-import { chooseTier, tier } from '../viewer/tier.ts';
 import { scripted, unattended } from '../util/env.ts';
 import {
   CAMERA_HELD,
@@ -54,6 +49,12 @@ import {
   which,
 } from '../util/keys.ts';
 import { Scope } from '../util/scope.ts';
+import { type Anchor, cleared, covers, type Frame, Labels, layOut } from '../viewer/labels.ts';
+import { lookoutsOf } from '../viewer/lookouts.ts';
+import { Stage } from '../viewer/stage.ts';
+import { asStudio, type Studio } from '../viewer/studio.ts';
+import { chooseTier, tier } from '../viewer/tier.ts';
+import { dot, legend, lookoutsBar, si } from './ui.ts';
 
 /**
  * The gallery: a flight's vehicle and nothing else, on a plain floor under designed light
@@ -142,50 +143,6 @@ export function nextStep(
   nav.at(here);
   fitWays(nav, scope);
   return nav;
-}
-
-/**
- * On a phone's top line the ways stand beside the flight's name. Where they do not fit whole, the programme's line under
- * the name and the ways' icons go first (`tight`), then the way back keeps only its chevron (`tighter`): the way on keeps
- * its words, and the name its letters as long as it can (fold.css). On a wide page, where the ways are in the title card, neither is set.
- */
-function fitWays(nav: HTMLElement, scope: Scope): void {
-  const fit = (): void => {
-    const title = nav.parentElement;
-    nav.classList.remove('tight', 'tighter');
-    if (!title || !narrow() || getComputedStyle(title).flexDirection !== 'row') return;
-    const size = (sel: string): number => {
-      const el = title.querySelector<HTMLElement>(sel);
-      return el && getComputedStyle(el).display !== 'none' ? el.scrollWidth : 0;
-    };
-    const need = (): number => {
-      const gap = parseFloat(getComputedStyle(title).columnGap) || 0;
-      const kids = [...title.children].filter((c) => getComputedStyle(c).display !== 'none').length;
-      return (
-        size(':scope > h1') +
-        size(':scope > .sub') +
-        nav.offsetWidth +
-        gap * Math.max(0, kids - 1) +
-        parseFloat(getComputedStyle(title).paddingLeft)
-      );
-    };
-    if (need() <= title.clientWidth) return;
-    nav.classList.add('tight');
-    if (need() > title.clientWidth) nav.classList.add('tighter');
-  };
-  // (its own size changes with the words in it, and the title's with the page)
-  let pending = false;
-  const watch = scope.observer(() => {
-    if (nav.parentElement) watch.observe(nav.parentElement);
-    if (pending) return;
-    pending = true;
-    // (measuring can resize what is watched: done outside the observer's delivery)
-    scope.frame(() => {
-      pending = false;
-      fit();
-    });
-  });
-  watch.observe(nav);
 }
 
 /** The flight kept by hand (deck.ts `leave`), as the ways between the places say it: its mission time, what it was doing, and the way to end it. Null: none is kept. */
@@ -317,6 +274,7 @@ export class Gallery {
    * `kept`: the canvas and the stage of the gallery before this one (another flight's), which this one takes on: a
    * stage is made once and shows flight after flight (app/session.ts), and its renderer with it.
    */
+  private readonly passage: Passage;
   constructor(parent: HTMLElement, flight: Flight, host: GalleryHost, kept?: GalleryKept, vehicle = exhibit(flight)!) {
     this.flight = flight;
     this.host = host;
@@ -333,6 +291,7 @@ export class Gallery {
     this.root.hidden = true;
     parent.append(this.canvas, this.root);
     this.build();
+    this.passage = new Passage(this.scope, this.q('.lookouts'), (distance) => this.made?.stage.seats.advance(distance));
     this.labels = new Labels(this.root, {
       choose: (node) => this.select(this.selected === node ? null : node),
       hover: (node) => this.hover(node, false),
@@ -593,7 +552,7 @@ export class Gallery {
         <div class="buttons">
           <span class="set views sideways" role="group" aria-label="View"></span>
           <span class="set shows" role="group" aria-label="Show">
-            ${m.seats?.length ? `<button data-sit class="switch" aria-pressed="false" title="Sit in ${esc(m.seats[0]!.label)}: look round from it, out of its windows, and work its lights (C)">${esc(m.boardingLabel ?? 'Sit in the cabin')}</button>` : ''}
+            ${m.seats?.length ? `<button data-sit class="switch" aria-pressed="false" title="${m.seats[0]!.passage ? 'Enter the transfer tunnel (C)' : `Sit in ${esc(m.seats[0]!.label)}: look round from it, out of its windows, and work its lights (C)`}">${esc(m.boardingLabel ?? 'Sit in the cabin')}</button>` : ''}
             ${m.cutaway ? '<button data-cut class="switch" aria-pressed="false" title="Slice the skin open to what is inside (Y)">Cutaway</button>' : ''}
             <button data-names class="switch" aria-pressed="false" title="Name each part as it comes clear of the rest">Labels</button>
             <button data-measure class="switch" aria-pressed="false" title="A person and a range pole beside it, for scale (G)">Scale</button>
@@ -622,6 +581,7 @@ export class Gallery {
             <div><dt>click a window</dt><dd>look inside</dd></div>
             <div><dt>${kbd('gallery.next')}</dt><dd>${doesOf('gallery.next')}</dd></div>
             ${m.seats?.length ? `<div><dt>${kbd('gallery.sit')}</dt><dd>${doesOf('gallery.sit')}${m.seats.length > 1 ? `: each of its ${m.seats.length} seats in turn, then out` : ', and out again'}</dd></div>` : ''}
+            ${m.seats?.some((s) => s.passage) ? `<div><dt>${kbd('gallery.transfer')}</dt><dd>${doesOf('gallery.transfer')}</dd></div>` : ''}
             ${seen.length ? `<div><dt>${kbdOf(capsOf('seat.lean').slice(0, seen.length))}</dt><dd>from the seat, ${doesOf('seat.lean')}: ${esc(seen.map((l) => l.name.toLowerCase()).join(' · '))}</dd></div>` : ''}
             ${m.seats?.length ? `<div><dt>${kbd('cam.home')}</dt><dd>from the seat, look ahead</dd></div><div><dt>${kbd('gallery.back')}</dt><dd>from the seat, sit back · get up</dd></div>` : ''}
             ${m.cutaway ? `<div><dt>${kbd('gallery.cut')}</dt><dd>${doesOf('gallery.cut')}</dd></div>` : ''}
@@ -921,6 +881,7 @@ export class Gallery {
         }
         const typing = isTyping(e);
         if (modified(e) || typing) return;
+        if (this.ready && !this.host.covered() && this.passage.press(e)) return;
         if (CAMERA_KEYS.has(keyOf(e))) return;
         e.stopImmediatePropagation();
         if (this.host.covered() || e.repeat || !this.ready) return;
@@ -1436,6 +1397,7 @@ export class Gallery {
     }
     // (nor while someone is sitting in it: the view is theirs, however long they sit still)
     if (!this.touring && this.seat !== null) this.demo.touch();
+    this.passage.tick(dt);
     this.demo.tick(dt);
     this.name();
     this.figures();
@@ -1718,6 +1680,7 @@ export class Gallery {
       at === null ? [] : (stage.cabin?.switched ?? []),
       at === null ? null : { labels: stage.seats.seatLabels, at },
     );
+    this.passage.show(at === null ? undefined : this.model.seats?.[at]?.passage);
     if (at === null) this.tip(null);
     // (a choice within the gallery: the entry it is on is rewritten, and an address already saying so is left alone)
     if (!this.touring && this.open) this.host.address(this.at);

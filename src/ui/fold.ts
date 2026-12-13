@@ -1,9 +1,9 @@
 import './fold.css';
 import { prefs } from '../app/prefs.ts';
 import { setExpanded } from '../util/dom.ts';
-import type { Sheet } from './sheet.ts';
 import { scripted } from '../util/env.ts';
 import type { Scope } from '../util/scope.ts';
+import type { Sheet } from './sheet.ts';
 
 /**
  * How a place folds on a phone (under 960 px wide or 520 px tall). The gallery is the first place built this way; the
@@ -181,4 +181,48 @@ export function sayIn(stack: HTMLElement, title: string, line: string, long = fa
   el.classList.toggle('long', long);
   void el.offsetWidth; // (so the fade starts again from the top)
   el.classList.add('going');
+}
+
+/**
+ * On a phone's top line the ways stand beside the flight's name. Where they do not fit whole, the programme's line under
+ * the name and the ways' icons go first (`tight`), then the way back keeps only its chevron (`tighter`): the way on keeps
+ * its words, and the name its letters as long as it can (fold.css). On a wide page, where the ways are in the title card, neither is set.
+ */
+export function fitWays(nav: HTMLElement, scope: Scope): void {
+  const fit = (): void => {
+    const title = nav.parentElement;
+    nav.classList.remove('tight', 'tighter');
+    if (!title || !narrow() || getComputedStyle(title).flexDirection !== 'row') return;
+    const size = (sel: string): number => {
+      const el = title.querySelector<HTMLElement>(sel);
+      return el && getComputedStyle(el).display !== 'none' ? el.scrollWidth : 0;
+    };
+    const need = (): number => {
+      const gap = parseFloat(getComputedStyle(title).columnGap) || 0;
+      const kids = [...title.children].filter((c) => getComputedStyle(c).display !== 'none').length;
+      return (
+        size(':scope > h1') +
+        size(':scope > .sub') +
+        nav.offsetWidth +
+        gap * Math.max(0, kids - 1) +
+        parseFloat(getComputedStyle(title).paddingLeft)
+      );
+    };
+    if (need() <= title.clientWidth) return;
+    nav.classList.add('tight');
+    if (need() > title.clientWidth) nav.classList.add('tighter');
+  };
+  // (its own size changes with the words in it, and the title's with the page)
+  let pending = false;
+  const watch = scope.observer(() => {
+    if (nav.parentElement) watch.observe(nav.parentElement);
+    if (pending) return;
+    pending = true;
+    // (measuring can resize what is watched: done outside the observer's delivery)
+    scope.frame(() => {
+      pending = false;
+      fit();
+    });
+  });
+  watch.observe(nav);
 }

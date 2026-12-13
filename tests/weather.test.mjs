@@ -621,6 +621,7 @@ const DAYS = [
   ['ussr/soyuz/flights/soyuz-3/flight.ts', { cumulus: null, deck: [0.625, 800], high: null, wind: [320, 7.2], visibility: 20000 }],
   ['ussr/soyuz/flights/soyuz-4/flight.ts', { cumulus: null, deck: 0, high: [0.125, 9000], wind: [90, 4.1], visibility: 50000 }],
   ['ussr/soyuz/flights/soyuz-10/flight.ts', { cumulus: null, deck: 0, high: null, wind: [230, 3.1], visibility: 50000 }],
+  ['ussr/soyuz/flights/soyuz-11/flight.ts', { cumulus: null, deck: 0, high: [0.625, 9000], wind: [50, 8.2], visibility: 50000 }],
   ['ussr/soyuz/flights/soyuz-12/flight.ts', { cumulus: null, deck: [1, 450, true], high: null, wind: [200, 6], visibility: 50000 }],
   ['ussr/soyuz/flights/soyuz-16/flight.ts', { cumulus: null, deck: 0, high: null, wind: [70, 13], visibility: 50000 }],
   ['ussr/soyuz/flights/soyuz-t-2/flight.ts', { cumulus: null, deck: 0, high: null, wind: [90, 3], visibility: 50000 }],

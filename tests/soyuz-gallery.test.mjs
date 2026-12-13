@@ -14,6 +14,7 @@ import { flight as soyuz7 } from '../missions/ussr/soyuz/flights/soyuz-7/flight.
 import { flight as soyuz8 } from '../missions/ussr/soyuz/flights/soyuz-8/flight.ts';
 import { flight as soyuz9 } from '../missions/ussr/soyuz/flights/soyuz-9/flight.ts';
 import { flight as soyuz10 } from '../missions/ussr/soyuz/flights/soyuz-10/flight.ts';
+import { flight as soyuz11 } from '../missions/ussr/soyuz/flights/soyuz-11/flight.ts';
 import { flight as soyuz12 } from '../missions/ussr/soyuz/flights/soyuz-12/flight.ts';
 import { flight as soyuz16 } from '../missions/ussr/soyuz/flights/soyuz-16/flight.ts';
 import { flight as soyuz19 } from '../missions/ussr/soyuz/flights/soyuz-19/flight.ts';
@@ -60,6 +61,7 @@ for (const [flight, leftOpens] of [
   [soyuz3, true],
   [soyuz4, true],
   [soyuz10, true],
+  [soyuz11, true],
 ]) {
   const model = flight.models[0];
   const passive = [soyuz2, soyuz5, soyuz7].includes(flight);
@@ -107,7 +109,7 @@ for (const [flight, leftOpens] of [
       } else pairs.push(['Igla', 'OrbitalModule'], [joint, 'OrbitalModule']);
       if (flight !== soyuz1) pairs.push(['InfraredVertical', 'ServiceModule']);
       if (flight === soyuz3 || flight === soyuz4 || flight === soyuz8 || passive) pairs.push(['RendezvousLights', 'OrbitalModule']);
-      if (flight === soyuz10) pairs.push(['DockingCollar', 'OrbitalModule']);
+      if ([soyuz10, soyuz11].includes(flight)) pairs.push(['DockingCollar', 'OrbitalModule']);
       if (flight === soyuz4 || flight === soyuz5) pairs.push(['EvaHandrails', 'OrbitalModule']);
       const rest = pairs.map(([a, b]) => relative(a, b));
       const box = framesOf(file);
@@ -116,7 +118,7 @@ for (const [flight, leftOpens] of [
         const diameter = flight === soyuz9 ? 1.202 : 0.212;
         assert.ok(Math.abs(cap.hi[0] - cap.lo[0] - diameter) < 0.005, 'the blunt neck and rounded dome have different closures');
       }
-      const length = independent ? 6.98 : passive ? 7.19 : flight === soyuz10 ? 7.5 : 7.6;
+      const length = independent ? 6.98 : passive ? 7.19 : [soyuz10, soyuz11].includes(flight) ? 7.5 : 7.6;
       assert.ok(Math.abs(box.box(joint).hi[1] - box.box('ServiceModule').lo[1] - length) < 0.002);
       const centre = (name) => {
         const { lo, hi } = box.box(name);
@@ -163,7 +165,7 @@ for (const [flight, leftOpens] of [
       const leftPacked = outerHinge('Left');
       const wingReady = () => {
         const reach = outerHinge('Right').x;
-        if (flight === soyuz10) {
+        if ([soyuz10, soyuz11].includes(flight)) {
           const span = bounds(root.getObjectByName('SolarRight')).max.x - bounds(root.getObjectByName('SolarLeft')).min.x;
           assert.ok(Math.abs(span - 8.37) < 0.01, `the station transport's deployed wings span 8.37 m (got ${span})`);
         } else assert.ok(Math.abs(reach - 2.25) < 0.002, 'the working right wing extends to starboard');
@@ -473,4 +475,26 @@ for (const suffix of ['', '.lod1', '.lod2']) {
       assert.ok(model.views.find((view) => view.id === 'console')?.nodes.includes('NeptunConsole'));
     }
   });
+}
+
+for (const flight of [soyuz10, soyuz11]) {
+  const open = flight === soyuz11;
+  const station = flight.models.find((model) => model.id === 'station');
+  for (const suffix of ['', '.lod1', '.lod2']) {
+    test(`${flight.designation}${suffix} preserves the joint, sleeve and access on this visit`, () => {
+      const frames = (model) => framesOf(new URL(`../public/${model.url.replace('.glb', suffix + '.glb')}`, import.meta.url));
+      const ship = frames(flight.models[0]);
+      assert.equal(Boolean(ship.point('SSVP_ReinforcedGuide')), open);
+      const s = frames(station);
+      const rim = s.box('FerryEnd').hi[1];
+      assert.ok(Math.abs(rim - 16.75) < 0.001);
+      const gap = s.box('ActiveRim').lo[1] - s.box('ReceivingPort').hi[1];
+      assert.ok(Math.abs(gap - (open ? 0 : 0.09)) < 0.001, `gap ${gap}`);
+      assert.equal(Boolean(s.point('TransferEyes')), open);
+      assert.equal(Boolean(station.seats.length), open);
+      if (!open) return;
+      const end = s.point('TransferEyes', [0, 0, station.seats[0].passage.length]);
+      assert.ok(Math.hypot(end[0], end[1] - 4.05, end[2]) < 0.001);
+    });
+  }
 }
