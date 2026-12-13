@@ -23,6 +23,8 @@ export function readFrom(dir) {
 /** The layer laid.ts draws a material as (0: none): two different layers are kept apart by the GPU, whatever their gap. */
 const layerOf = (name) => LAYERS.find(([re]) => re.test(name ?? ''))?.[1] ?? 0;
 
+/** A face less high than this (metres: twice its area over its longest side) draws no pixel and its normal is noise (srlib.SLIVER). */
+const SLIVER = 20e-6;
 /** Parallel faces closer than this (metres) fight for the same depth (srlib.MIN_GAP: the viewer resolves a third of it). */
 export const MIN_GAP = 0.001;
 /** Faces this near to parallel (the cosine between their normals) are taken as parallel: srlib.check_clearance's figure. */
@@ -183,7 +185,9 @@ function faceNormals(pos, tris) {
     const z = ux * vy - uy * vx;
     const l = Math.hypot(x, y, z);
     area[t] = l / 2;
-    if (l > 1e-12) normal.set([x / l, y / l, z / l], t * 3);
+    const longest = Math.max(Math.hypot(ux, uy, uz), Math.hypot(vx, vy, vz), Math.hypot(vx - ux, vy - uy, vz - uz));
+    // (a sliver has no normal: fights neither asks it nor meets it)
+    if (l > 1e-12 && l / longest > SLIVER) normal.set([x / l, y / l, z / l], t * 3);
   }
   return { normal, area };
 }
