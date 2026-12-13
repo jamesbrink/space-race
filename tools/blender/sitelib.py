@@ -147,6 +147,12 @@ def fine() -> bool:
     return srlib.DETAIL >= 0.5
 
 
+def far() -> bool:
+    """Whether this is the level seen only from far off (under detail 0.5): a handrail is its top rail on every other
+    post, a stair one sloping plate, a lattice one diagonal a bay, a thin member three-sided."""
+    return srlib.DETAIL < 0.5
+
+
 # ------------------------------------------------------------------------ the pieces
 
 
@@ -232,9 +238,87 @@ def box(mb: MeshBuilder, lo, hi) -> None:
     mb.box(tuple(abs(v) * UNIT for v in hi - lo), Matrix.Translation((lo + hi) / 2 * UNIT))
 
 
-def beam(mb: MeshBuilder, a, b, width: float) -> None:
-    """A square steel member between two points, site units."""
-    mb.tube(P(*a), P(*b), width / math.sqrt(2) * UNIT, 4, caps=True)
+# What a coarser level of detail leaves out of a straight member (metres across): under detail 1 the ends of anything
+# slimmer than SLIM are left open (they are in a joint, or a centimetre or two of sky seen from across a pad), under
+# 0.5 the ends of anything slimmer than STOUT, and a member slimmer than WIRY (a rail, a post, a light brace) has
+# three sides. Its length, its place and the width of its silhouette to within a fifth are every level's.
+SLIM, STOUT, WIRY = 0.2, 0.5, 0.085
+
+
+def _prism(mb: MeshBuilder, p0: Vector, p1: Vector, radius: float, sides: int, caps: tuple[bool, bool]) -> None:
+    """A prism of `sides` sides between two points in metres, its corners `radius` from its axis (the first along the
+    frame's own X: srlib.frame), each end one face or left open. An end is one polygon, not a fan of slivers about its
+    middle (MeshBuilder.tube's: sixteen triangles on the two ends of a square member that has eight on its sides).
+
+    Two members of one mesh that end at the same point, nearly in line (a chord and the diagonal that runs into its
+    end), would each close that end with a face in all but the same plane, and the two would flicker. So the stouter
+    one's face closes both: the slimmer is cut off in that face's plane and left open, whichever was built first."""
+    length = (p1 - p0).length
+    if length < 1e-9:
+        return
+    m = srlib.frame(p0, p1 - p0)
+    axis = (p1 - p0) / length
+    ring = [(radius * math.cos(TAU_ * i / sides), radius * math.sin(TAU_ * i / sides)) for i in range(sides)]
+    verts = [m @ Vector((x, y, z)) for z in (0.0, length) for x, y in ring]
+    uvs = [(radius * TAU_ * i / sides, z) for z in (0.0, length) for i in range(sides)]
+    faces = [(i, (i + 1) % sides, sides + (i + 1) % sides, sides + i) for i in range(sides)]
+    base = len(mb.verts)
+    ends = mb.__dict__.setdefault("_ends", {})
+    closed = []
+    for end, (at, out) in enumerate(((p0, -axis), (p1, axis))):
+        if not caps[end]:
+            continue
+        mine = list(range(end * sides, (end + 1) * sides))
+        key = tuple(round(v, 4) for v in at)
+        other = next((e for e in ends.get(key, []) if e["out"].dot(out) > 0.97), None)
+        if other is not None and radius <= other["radius"]:  # cut off in the stouter one's face, and left open
+            for i in mine:
+                verts[i] = verts[i] + out * ((at - verts[i]).dot(other["out"]) / out.dot(other["out"]))
+            continue
+        if other is not None:  # the slimmer one was built first: it is cut off in this face, and its own face goes
+            mb.faces.remove(other["face"])
+            for i in other["ring"]:
+                v = Vector(mb.verts[i])
+                mb.verts[i] = tuple(v + other["out"] * ((at - v).dot(out) / other["out"].dot(out)))
+            ends[key].remove(other)
+        face = tuple(reversed(mine)) if end == 0 else tuple(mine)
+        faces.append(face)
+        closed.append((key, {"out": out, "radius": radius, "ring": [base + i for i in mine], "face": tuple(base + i for i in face)}))
+    mb.add([tuple(v) for v in verts], faces, uvs)
+    for key, entry in closed:
+        ends.setdefault(key, []).append(entry)
+
+
+def beam(mb: MeshBuilder, a, b, width: float, caps: bool | tuple[bool, bool] = True) -> None:
+    """A square steel member between two points, site units. `caps` says which ends are closed (the foot, the head):
+    a member that runs on into the next (a leg drawn bay by bay) is open there, so that no hidden end lies in a floor
+    it passes through. One already built in this mesh, end for end and of the same width, is not built again: two
+    rails that meet at a corner post each ask for that post. Coarser levels leave out what SLIM, STOUT and WIRY say."""
+    p0, p1 = P(*a), P(*b)
+    w = width * UNIT
+    ends = sorted((tuple(round(v, 5) for v in p0), tuple(round(v, 5) for v in p1)))
+    built = mb.__dict__.setdefault("_beams", set())
+    key = (*ends, round(w, 5))
+    if key in built:
+        return
+    built.add(key)
+    c0, c1 = caps if isinstance(caps, tuple) else (caps, caps)
+    if (srlib.DETAIL < 1.0 and w < SLIM) or (far() and w < STOUT):
+        c0 = c1 = False
+    _prism(mb, p0, p1, w / math.sqrt(2), 3 if far() and w < WIRY else 4, (c0, c1))
+
+
+def pipe(mb: MeshBuilder, a, b, radius: float, sides: int = 8, caps: bool | tuple[bool, bool] = True) -> None:
+    """A round post or pipe between two points, site units: a prism of `sides` sides, each end one face. Coarser
+    levels thin it as they do a beam: its ends open, and under detail 0.5 a slim one four-sided, a wiry one three."""
+    p0, p1 = P(*a), P(*b)
+    w = 2 * radius * UNIT
+    c0, c1 = caps if isinstance(caps, tuple) else (caps, caps)
+    if (srlib.DETAIL < 1.0 and w < SLIM) or (far() and w < STOUT):
+        c0 = c1 = False
+    if far() and w < SLIM:
+        sides = 3 if w < WIRY else min(sides, 4)
+    _prism(mb, p0, p1, radius * UNIT, sides, (c0, c1))
 
 
 def axes(origin, x_axis, z_axis) -> Matrix:
@@ -308,22 +392,27 @@ def arch(x: float, w: float, zb: float, zt: float, r: float, n: int = 4) -> list
 
 def lattice(mb: MeshBuilder, corner, levels, col: float, brace: float, faces=(0, 1, 2, 3)) -> None:
     """A four-legged truss tower. corner(i, z) gives leg i's position at height z."""
-    for z0, z1 in zip(levels, levels[1:]):
-        for i in range(4):  # a leg is drawn bay by bay, so it follows a tower that changes slope
-            beam(mb, corner(i, z0), corner(i, z1), col)
+    last = len(levels) - 2
+    for n, (z0, z1) in enumerate(zip(levels, levels[1:])):
+        for i in range(4):  # a leg is drawn bay by bay, so it follows a tower that changes slope; only its two ends are closed
+            beam(mb, corner(i, z0), corner(i, z1), col, caps=(n == 0, n == last))
         for i in faces:
             j = (i + 1) % 4
             beam(mb, corner(i, z1), corner(j, z1), brace)
-            beam(mb, corner(i, z0), corner(j, z1), brace * 0.8)
-            beam(mb, corner(j, z0), corner(i, z1), brace * 0.8)
+            # (from far off one diagonal a bay, turn about: the tower is as open, its legs and girts every level's)
+            if not far() or (n + i) % 2 == 0:
+                beam(mb, corner(i, z0), corner(j, z1), brace * 0.8)
+            if not far() or (n + i) % 2 == 1:
+                beam(mb, corner(j, z0), corner(i, z1), brace * 0.8)
 
 
 def truss(mb: MeshBuilder, corner, stations, chord: float, brace: float) -> None:
     """A four-chord box truss with a frame at each station and one diagonal a bay on each face,
     alternating: the zigzag of the mobile tower's mast and jib. corner(i, s) places chord i."""
-    for s0, s1 in zip(stations, stations[1:]):
+    last = len(stations) - 2
+    for n, (s0, s1) in enumerate(zip(stations, stations[1:])):
         for i in range(4):
-            beam(mb, corner(i, s0), corner(i, s1), chord)
+            beam(mb, corner(i, s0), corner(i, s1), chord, caps=(n == 0, n == last))
     for s in stations:
         for i in range(4):
             beam(mb, corner(i, s), corner((i + 1) % 4, s), brace)
@@ -334,16 +423,19 @@ def truss(mb: MeshBuilder, corner, stations, chord: float, brace: float) -> None
 
 
 def handrail(mb: MeshBuilder, pts, height: float | None = None, post: float | None = None, rail: float | None = None) -> None:
-    """Posts and two rails along a polyline of deck-level points: 3 ft 6 in high unless told."""
+    """Posts and two rails along a polyline of deck-level points: 3 ft 6 in high unless told. From far off (under
+    detail 0.5) it is its top rail on every other post: its line and its height, which is what is seen of it."""
     f = foot()
     height, post, rail = (3.5 * f if height is None else height), (0.16 * f if post is None else post), (0.13 * f if rail is None else rail)
     for seg, (a, b) in enumerate(zip(pts, pts[1:])):
         a, b = Vector(a), Vector(b)
         n = max(1, round((b - a).length / (5.0 * f)))
         for k in range(1 if seg else 0, n + 1):  # a corner post belongs to the run before it
+            if far() and k % 2 and k != n:
+                continue
             p = a + (b - a) * k / n
             beam(mb, p, p + Vector((0, 0, height)), post)
-        for h in (height, height * 0.5):
+        for h in (height,) if far() else (height, height * 0.5):
             beam(mb, a + Vector((0, 0, h)), b + Vector((0, 0, h)), rail)
 
 
@@ -521,7 +613,12 @@ def stairs(
     along = run.normalized()
     side = Vector((-along.y, along.x, 0.0))
     n = max(2, math.ceil((b.z - a.z) / rise - 1e-6))
-    for k in range(1, n):  # the nth riser lands on the upper floor
+    if far():  # from far off the treads are one plate down the flight, between the same stringers
+        half = (b.z - a.z) / (2 * n)  # (through the middles of the first tread and the last, and half a tread beyond each)
+        lo, hi = a + Vector((0, 0, half - tread_t / 2)), a + run + Vector((0, 0, b.z - a.z - half - tread_t / 2))
+        d = (hi - lo).normalized()
+        obox(mb, tuple((lo + hi) / 2), tuple(d), tuple(d.cross(side)), ((hi - lo).length, width, tread_t))
+    for k in range(1, n) if not far() else ():  # the nth riser lands on the upper floor
         c = a + run * ((k - 0.5) / (n - 1)) + Vector((0, 0, (b.z - a.z) * k / n - tread_t / 2))
         obox(
             mb, tuple(c), tuple(along), (0, 0, 1), (run.length / (n - 1) + 0.2 * f, width, tread_t)
@@ -535,7 +632,8 @@ def stairs(
 
 
 def stair_rails(mb: MeshBuilder, foot_at, top_at, width: float, height: float | None = None) -> None:
-    """Handrails either side of a flight built by stairs()."""
+    """Handrails either side of a flight built by stairs(). From far off (under detail 0.5) each is its top rail on
+    every other post, as handrail()'s is."""
     f = foot()
     height = 3.0 * f if height is None else height
     a, b = Vector(foot_at), Vector(top_at)
@@ -544,9 +642,11 @@ def stair_rails(mb: MeshBuilder, foot_at, top_at, width: float, height: float | 
         off = side * (s * (width / 2 + 0.06 * f))
         n = max(1, round((b - a).length / (4.5 * f)))
         for k in range(n + 1):
+            if far() and k % 2 and k != n:
+                continue
             q = a + (b - a) * k / n + off
             beam(mb, tuple(q), tuple(q + Vector((0, 0, height))), 0.13 * f)
-        for h in (height, height * 0.5):
+        for h in (height,) if far() else (height, height * 0.5):
             beam(mb, tuple(a + off + Vector((0, 0, h))), tuple(b + off + Vector((0, 0, h))), 0.11 * f)
 
 
@@ -1043,7 +1143,7 @@ def fence(parts: Parts, node: str, pts, *, ground: float, height: float | None =
         n = max(1, round(math.hypot(bx - ax, by - ay) / (6.7 * f)))
         for k in range(n if closed else n + 1):
             x, y = ax + (bx - ax) * k / n, ay + (by - ay) * k / n
-            galv.tube(P(x, y, ground - 1.0 * f), P(x, y, ground + height + 0.2 * f), 0.09 * f * UNIT, 6)
+            pipe(galv, (x, y, ground - 1.0 * f), (x, y, ground + height + 0.2 * f), 0.09 * f, 6, caps=(False, True))
         beam(galv, (ax, ay, ground + height), (bx, by, ground + height), 0.1 * f)
         mesh.add(
             [
