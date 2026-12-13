@@ -1199,7 +1199,9 @@ def telelight(c: Cabin, F: Matrix, faces: Sheet, name: str, legend: str, u: floa
     su, sv = size
     # a housing standing proud of the plate, its rim round a lens set down inside it, and a gap to the next
     c.box("CrewCabin_Bezels", F, u, v, su + 0.24, sv + 0.24, w, w + 0.3)
-    c.rim("CrewCabin_Bezels", F, u, v, su + 0.02, sv + 0.02, 0.11, w + 0.25, w + 0.62)
+    c.rim(
+        "CrewCabin_Bezels", F, u, v, su + 0.02, sv + 0.02, 0.11, w + 0.3, w + 0.62
+    )  # (from the block's top: begun inside it, their sides lay together)
     rg = faces.take(su, sv, 110, -su / 2, -sv / 2)
     # a smoked lens in a black housing, its legend engraved dark, as the flown capsule's are (NASM2021-00147)
     rg.rect(-su / 2, -sv / 2, su / 2, sv / 2, (0.34, 0.35, 0.34))
@@ -1308,7 +1310,13 @@ def main_panel(c: Cabin, P: Matrix, sheet: Sheet, faces: Sheet) -> None:
             rg.text(a, u, v + 0.36, 0.14, INK)
             rg.text(b, u, v - 0.42, 0.14, INK)
     for name, legend, at in OTHER_LIGHTS:
-        telelight(c, P, faces, name, legend, *fig(*at), size=(1.75, 0.95) if "\n" not in legend else (1.75, 1.05))
+        tall = 0.95 if "\n" not in legend else 1.05
+        # (a twentieth of an inch clear of the light above or below it: as tall as first drawn, two whose places in the figure
+        # are nearer than their housings are tall lay in each other's rims)
+        beside = [abs(o[1] - at[1]) * S for _, _, o in OTHER_LIGHTS if o != at and abs(o[0] - at[0]) * S < 1.9]
+        if beside:
+            tall = min(tall, min(beside) - 0.29)
+        telelight(c, P, faces, name, legend, *fig(*at), size=(1.75, tall))
 
     # the O2 emergency flow light, alone on its plate (the two water lights of the figure were not flown: Figure 10.1-1 lists only this one)
     u, v = fig(1858, 740)
@@ -1338,7 +1346,7 @@ def main_panel(c: Cabin, P: Matrix, sheet: Sheet, faces: Sheet) -> None:
 
     # D.C. volts selector: a black rotary knob
     u, v = fig(1635, 1088)
-    c.turned("CrewCabin_Knobs", P, u, v, [(0.8, 0.0), (0.8, 0.12), (0.5, 0.2), (0.45, 0.62), (0.0, 0.62)], 12)
+    c.turned("CrewCabin_Knobs", P, u, v, [(0.8, 0.0), (0.8, 0.12), (0.5, 0.2), (0.45, 0.67), (0.0, 0.67)], 12)
     label("D.C. VOLTS", 1650, 1048)
     for i, mark in enumerate(("1", "2", "3", "4", "M", "S")):
         x, y = clock_xy(-100 + 40 * i, 1.0)
@@ -1491,7 +1499,7 @@ def clock(c: Cabin, P: Matrix, faces: Sheet, box=None) -> None:
         sub.text(str(hour), *clock_xy(scale_at(scale, hour), wr * 0.64), 0.12, (0.85, 0.7, 0.3))
     c.turned("CrewCabin_Bezels", P, cu + wu, cv + wv, [(wr + 0.14, 0.14), (wr + 0.14, 0.5), (wr, 0.5), (wr * 0.98, 0.2)], 32)
     c.disc("CrewCabin_InstrumentGlass", P, cu + wu, cv + wv, wr * 0.98, 0.45, None, 20)
-    c.turned("CrewCabin_Knobs", P, cu + wu - 1.25, cv + wv - 0.75, [(0.22, 0.14), (0.22, 0.5), (0.0, 0.5)], 12)  # wind
+    c.turned("CrewCabin_Knobs", P, cu + wu - 1.25, cv + wv - 0.75, [(0.22, 0.14), (0.22, 0.56), (0.0, 0.56)], 12)  # wind
     rg.text("WIND", -0.9, 0.35, 0.09, WHITE)
     for name, length, width, period in (("Hour", 0.6, 0.1, 43200.0), ("Minute", 0.92, 0.07, 3600.0), ("Second", 0.98, 0.03, 60.0)):
         c.node(
@@ -1545,7 +1553,28 @@ def periscope(c: Cabin, P: Matrix, sheet: Sheet, out: dict, box=None, station: f
     d = SCOPE_RECESS
     rect = [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
     c.flat("CrewCabin_Consoles", P, rect, rg, -d)
-    c.skirt("CrewCabin_Periscope", P, rect[::-1], 0.0, -d)  # the opening's own walls, facing in
+    # the opening's own walls, facing in. Where the panel's structure already walls a side of it (the panel is built
+    # first, and stands round three sides), this wall begins where that one ends: two in one place flicker
+    inv, structure = P.inverted(), c.into("CrewCabin_PanelStructure")
+
+    def walled(p, q) -> float:
+        """How far back the panel's structure walls the side from p to q (inches, negative), or nought."""
+        length = math.hypot(q[0] - p[0], q[1] - p[1])
+        tu, tv = (q[0] - p[0]) / length, (q[1] - p[1]) / length
+        for face in structure.faces:
+            at = [inv @ Vector(structure.verts[i]) for i in face]
+            if any(abs((x.x - p[0]) * tv - (x.y - p[1]) * tu) > 1e-3 for x in at):
+                continue  # not in this side's plane
+            along = [(x.x - p[0]) * tu + (x.y - p[1]) * tv for x in at]
+            if min(along) < length / 2 < max(along) and max(x.z for x in at) > -1e-3:
+                return min(x.z for x in at)
+        return 0.0
+
+    walls, round_ = c.into("CrewCabin_Periscope"), rect[::-1]
+    for i in range(4):
+        (ua, va), (ub, vb) = round_[i], round_[(i + 1) % 4]
+        w0 = walled(round_[i], round_[(i + 1) % 4])
+        walls.add([tuple(P @ Vector(q)) for q in ((ua, va, w0), (ub, vb, w0), (ub, vb, -d), (ua, va, -d))], [(0, 3, 2, 1)])
     # the black scale ring, graduated in degrees for the Sun and Moon index
     rg.ring(0, 0, SCREEN_R + 0.05, SCREEN_R + 1.35, BLACK)
     for a in range(0, 360, 2):

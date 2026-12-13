@@ -291,8 +291,9 @@ def build(
     door.grid(at, angles, (d1, d0))
     door.grid(lambda a, k: at(a, d0, k), angles, (1.0, 0.0))  # its upper edge
     door.grid(lambda a, k: at(a, d1, k), angles, (0.0, 1.0))  # its lower edge
-    door.grid(lambda s, k: at(a0, s, k), (d1, d0), (0.0, 1.0))
-    door.grid(lambda s, k: at(a1, s, k), (d1, d0), (1.0, 0.0))
+    # (its two ends, each facing away from the door: wound the other way they faced into it and were not drawn)
+    door.grid(lambda s, k: at(a0, s, k), (d1, d0), (1.0, 0.0))
+    door.grid(lambda s, k: at(a1, s, k), (d1, d0), (0.0, 1.0))
     door.build("Adapter_Door", M["adapter"], g, sharp_angle=40)
 
     # ------------------------------------------------------------------ tank
@@ -686,7 +687,8 @@ def build(
             for i in range(INJECTOR_VANES):
                 a = pods_at + TAU * (i + 0.5) / INJECTOR_VANES
                 mid = b + radial(a) * 6.82 + Vector((0, 0, zf + 0.15 - tall / 2))
-                vanes.box((6.86 * IN, 0.3 * IN, (tall + 0.3) * IN), Matrix.Translation(mid * IN) @ Matrix.Rotation(a, 4, "Z"))
+                # (a tenth of an inch shorter than the ring it runs into, a twentieth at each end: as tall, its ends lay in the ring's)
+                vanes.box((6.86 * IN, 0.3 * IN, (tall + 0.2) * IN), Matrix.Translation(mid * IN) @ Matrix.Rotation(a, 4, "Z"))
         says = (
             "Baffled injector",
             "Where kerosene and liquid oxygen are sprayed into a booster engine. A big chamber can sing: the burning couples "

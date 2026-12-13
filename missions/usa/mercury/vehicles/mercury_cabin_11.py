@@ -327,8 +327,12 @@ def main_panel(c: Cabin, P: Matrix, sheet: Sheet, faces: Sheet, earth: bool = Tr
             rg.text(below, u, v - 0.45, 0.12, INK)
     # the warning lights, each with its tone switch
     rg.text("AUDIO\nOFF      TONE", *fig(1715, 532), 0.11, INK)
+    # (each housing a twentieth of an inch clear of the next: 0.8 in tall, as they were first drawn, a housing is a
+    # twentieth taller than the figure's pitch and each rim lay in its neighbour's)
+    rows = sorted(py for _, _, py in WARNINGS)
+    tall = min(0.8, min(b - a for a, b in zip(rows, rows[1:], strict=False)) * S - 0.24 - 0.05)
     for name, legend, py in WARNINGS:
-        telelight(c, P, faces, name, legend, *fig(1608, py), size=(1.6, 0.8))
+        telelight(c, P, faces, name, legend, *fig(1608, py), size=(1.6, tall))
         toggle(c, P, *fig(1705, py), "h")
     for name, legend, at in (("StandbyDC", "STBY\nDC AUTO", (1462, 787)), ("StandbyAC", "STBY\nAC AUTO", (1462, 1100))):
         telelight(c, P, faces, name, legend, *fig(*at), size=(1.6, 0.85))
@@ -341,7 +345,7 @@ def main_panel(c: Cabin, P: Matrix, sheet: Sheet, faces: Sheet, earth: bool = Tr
 
     # D.C. volts selector: a black rotary knob
     u, v = fig(1155, 965)
-    c.turned("CrewCabin_Knobs", P, u, v, [(0.72, 0.0), (0.72, 0.12), (0.5, 0.2), (0.45, 0.62), (0.0, 0.62)], 12)
+    c.turned("CrewCabin_Knobs", P, u, v, [(0.72, 0.0), (0.72, 0.12), (0.5, 0.2), (0.45, 0.67), (0.0, 0.67)], 12)
 
     # communications: the audio box, three thumbwheels and a key
     (u0, v1), (u1, v0) = fig(1075, 1245), fig(1415, 1355)
@@ -351,7 +355,7 @@ def main_panel(c: Cabin, P: Matrix, sheet: Sheet, faces: Sheet, earth: bool = Tr
         uu = fig(px, 0)[0]
         c.box("CrewCabin_Knobs", P, uu, (v0 + v1) / 2 + 0.08, 0.55, 0.9, 0.0, 0.16)
         rg.text(name, uu, v1 - 0.13, 0.1, INK)
-    c.turned("CrewCabin_Knobs", P, fig(1105, 0)[0], (v0 + v1) / 2 + 0.08, [(0.26, 0.0), (0.26, 0.2), (0.0, 0.2)], 12)
+    c.turned("CrewCabin_Knobs", P, fig(1105, 0)[0], (v0 + v1) / 2 + 0.08, [(0.26, 0.0), (0.26, 0.25), (0.0, 0.25)], 12)
     rg.text("KEY", fig(1105, 0)[0], v1 - 0.13, 0.1, INK)
     toggle(c, P, fig(1360, 0)[0], (v0 + v1) / 2 + 0.08, "h")
     rg.text("UHF DF", fig(1360, 0)[0], v1 - 0.13, 0.1, INK)

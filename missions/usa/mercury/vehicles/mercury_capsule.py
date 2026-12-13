@@ -980,9 +980,10 @@ def periscope_mouth(names, works: ScopeWorks) -> None:
     srlib.bore(names, frame(middle * IN, up), SCOPE_MOUTH * IN, 0.3 * IN)
 
 
-def chamfered(mb: MeshBuilder, size, matrix: Matrix, bevel: float = 0.08) -> None:
+def chamfered(mb: MeshBuilder, size, matrix: Matrix, bevel: float = 0.08, omit=()) -> None:
     """A block with every edge chamfered (inches, like its size; `matrix` in metres): a case, a fitting, a dog. A plain
-    box has no edge to catch the light and is a flat shape close to; this has one along every side."""
+    box has no edge to catch the light and is a flat shape close to; this has one along every side. `omit` is the
+    faces left off, each (axis, +1 or -1): one that stands on a sheet has no face of its own lying in the sheet."""
     h = [s_ / 2 for s_ in size]
     b = min(bevel, *(0.45 * e for e in h))
     verts: list = []
@@ -1000,6 +1001,8 @@ def chamfered(mb: MeshBuilder, size, matrix: Matrix, bevel: float = 0.08) -> Non
     for axis in range(3):
         u, w = (axis + 1) % 3, (axis + 2) % 3
         for s_ in (1, -1):  # a face, inset by the chamfer
+            if (axis, s_) in omit:
+                continue
             face([point(axis, s_ * h[axis], u, su * (h[u] - b), w, sw * (h[w] - b)) for su, sw in ((-1, -1), (1, -1), (1, 1), (-1, 1))], s_ > 0)
         for su in (1, -1):  # an edge along this axis: the chamfer between the two faces that meet at it
             for sw in (1, -1):
@@ -1514,7 +1517,8 @@ def build_escape_tower(M) -> None:
         # explosive-bolt housing where each leg meets the clamp ring
         steel.box(
             (3.2 * IN, 2.4 * IN, 3.0 * IN),
-            frame(node(i, Z_CAN + 1.2), (math.cos(legs[i]), math.sin(legs[i]), 0)) @ Matrix.Rotation(math.pi / 2, 4, "Y"),
+            # (a twentieth of an inch clear of the canister's top, which it leaves with the tower: on it, its foot lay in that top)
+            frame(node(i, Z_CAN + 1.25), (math.cos(legs[i]), math.sin(legs[i]), 0)) @ Matrix.Rotation(math.pi / 2, 4, "Y"),
         )
     truss.lathe(
         prof(
