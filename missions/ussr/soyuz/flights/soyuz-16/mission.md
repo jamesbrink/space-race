@@ -78,14 +78,16 @@ point McDowell gives to a tenth of a degree). Nothing was adjusted to bring a ch
 
 ### Flown live
 
-With guidance and the sequencer on, the live vehicle breaks up at T+57 in the day's winter jet: five degrees off the air at
-40 kPa, its bending load 101 per cent of the R-7's estimated limit (vostok-8k72k.ts `limits.qAlpha`, 3,340 Pa rad); in still
-air 9 per cent. Soyuz 4 (98), Soyuz 12 (84) and Soyuz T-2 (74) come near it the same way. Looked for and not found: any load
+With guidance and the sequencer on, the live vehicle flies the day's winter jet (ERA5, the hour nearest liftoff, 10:00 UTC
+over Site 1) as the record's run does: 4.8 degrees off the air at 41 kPa about T+59, 3,387 Pa rad, the most any flown R-7
+meets in its day's air. It flew, so the R-7's bending limit, which nothing read documents (docs/sources.md, "Soyuz 16 and
+T-2 flown"; issue #195), is taken a quarter over that, 4,234 Pa rad (estimated: vostok-8k72k.ts `limits.qAlpha`); the
+stack reaches 80 per cent of it and goes on to its parting. Until December 2026 the limit was 3,340 Pa rad, Soyuz-2's
+tolerance with a half again, and the live vehicle broke up here at T+57; the record's run showed it 0.1 degrees off the
+air then, because its samples left the wind out of the angle (they no longer do). Looked for and not found: any load
 relief in the R-7's or the 11A511U's control system (its normal and lateral stabilisation held the centre of mass to the
 planned trajectory: Startsev, «Ракетно-космическое приборостроение и информационные системы», 2016, vol. 3 no. 1,
-pp. 92–97) and any documented bending limit of the type. The ERA5 profile is the hour nearest liftoff (10:00 UTC) over Site 1,
-and the angle is taken against the velocity through the air. Recorded as a miss (`aloft`, src/sim/misses.ts), the limit
-unchanged. Open: whether the estimate is low or the run's angle through the jet too large.
+pp. 92–97).
 
 ## What is simplified
 
