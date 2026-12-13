@@ -1331,7 +1331,7 @@ The rest of the complex:
   pad, a door frame's head 0.05 ft under its opening's, the gantry's arms end inside its decks, and paving, ballast and
   footings have no undersides: each so that no two faces lie in one plane. None of it is a figure from a source.
 - **Seen from far off** (the coarser levels of detail) a stair is one plate between its stringers, a handrail its top
-  rail on every third post, a lattice one diagonal a bay, wires under 3 cm are left out and no member's hidden end is
+  rail without its posts, a lattice one diagonal a bay, wires under 3 cm are left out and no member's hidden end is
   drawn (rendering.md, "Levels of detail").
 
 ## Open: the capsule's clocking on the booster
