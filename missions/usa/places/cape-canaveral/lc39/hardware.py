@@ -4,10 +4,10 @@ from math import cos, pi, sin
 
 from mathutils import Matrix
 
+import srlib  # noqa: E402
 from lc39.night_launch import skylab_floods, vent_disconnect, xenon_banks  # noqa: E402
 from lc39.saturn_ib_launcher import launch_pedestal, pedestal_accessories, service_lines  # noqa: E402
 from sitelib import P, Parts, beam, box, fine, handrail, hull, lattice, obox, plate, stair_rails, stairs, truss, use  # noqa: E402
-import srlib  # noqa: E402
 from srlib import FT, material  # noqa: E402
 
 DECK = 22 + 25
