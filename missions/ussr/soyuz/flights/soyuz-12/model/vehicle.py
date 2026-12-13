@@ -85,7 +85,7 @@ def suit_supply(paints):
     face = frame(metres((548, -404, 2893)), (0, -1, 0))
     for x in (-58, 58):
         clamps.disc(face @ metres((x, 0, 0)), (0, -1, 0), 0.028, 0.014, 24)
-        hoses.disc(face @ metres((x, 0, 10)), (0, -1, 0), 0.021, 0.004, 24)
+        hoses.disc(face @ metres((x, 0, 12)), (0, -1, 0), 0.021, 0.004, 24)  # (the dial's face 2 mm proud of its connector's)
     rack.build("SuitSupply_RackAndControls", paints["alloy"], node)
     bottle.build("SuitSupply_Bottles", paints["white"], node)
     clamps.build("SuitSupply_ClampsAndConnectors", paints["foil"], node)

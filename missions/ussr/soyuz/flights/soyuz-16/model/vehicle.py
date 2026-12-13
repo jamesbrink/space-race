@@ -138,7 +138,7 @@ def array(side, sign, paints):
         skin, rim, cells, ribs, pins = (MeshBuilder() for _ in range(5))
         depth, height = 12, WING_CHORD
         # Each edge ends at the neighbouring hinge; the outer tip is the span datum.
-        box(skin, (0, direction * (width + 9) / 2, height / 2), (depth, width - 16, height - 28))
+        box(skin, (0, direction * width / 2, height / 2), (depth, width - 24, height - 28))  # (its edges inside the side rails)
         for z in (15, height - 15):
             box(rim, (0, direction * width / 2, z), (22, width - 7, 23))
         for y in (12, width - 11):
