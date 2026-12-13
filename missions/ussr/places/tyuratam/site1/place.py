@@ -20,6 +20,7 @@ import math
 from mathutils import Matrix, Vector
 
 import sitelib
+import srlib
 from sitelib import P, beam, obox, profile
 from srlib import MeshBuilder, material
 
@@ -219,7 +220,7 @@ def lamp_pole(parts: Parts, node: str, x: float, y: float, aim, *, height: float
     # the stub: a concrete post 0.2 m square, 1.4 m out of the ground, the pole strapped to its side
     obox(stub, (x - a.x * 0.19, y - a.y * 0.19, ground + 0.35), tuple(a), (0, 0, 1), (0.2, 0.2, 2.1))
     wood.lathe(profile([(0.0, 0.25), (0.11, 0.25), (0.08, height), (0.0, height)]), 10, matrix=Matrix.Translation(P(x, y, ground)))
-    for z in (0.55, 1.2):  # two wire lashings
+    for z in (0.55, 1.2) if srlib.DETAIL >= 1.0 else ():  # two wire lashings (close to only: a band of wire 5 cm deep)
         metal.lathe(
             profile([(0.0, 0.0), (0.24, 0.0), (0.24, 0.05), (0.0, 0.05)]), 8, matrix=Matrix.Translation(P(x - a.x * 0.1, y - a.y * 0.1, ground + z))
         )
@@ -227,12 +228,14 @@ def lamp_pole(parts: Parts, node: str, x: float, y: float, aim, *, height: float
     top = Vector((x, y, ground + height - 0.25))
     out = top + a * 0.9 + Vector((0, 0, 0.35))
     beam(metal, tuple(top + a * 0.06), tuple(out), 0.04)
-    beam(metal, tuple(top + a * 0.06 - Vector((0, 0, 0.5))), tuple(top + a * 0.5 + Vector((0, 0, 0.19))), 0.03)
+    if srlib.DETAIL >= 1.0:  # its stay, a rod 3 cm through
+        beam(metal, tuple(top + a * 0.06 - Vector((0, 0, 0.5))), tuple(top + a * 0.5 + Vector((0, 0, 0.19))), 0.03)
     head = out - Vector((0, 0, 0.06))
     m = Matrix.Translation(head)
     # (each profile runs out along the underside and back over the top: a lathe's faces look outward that way round)
     shade.lathe(profile([(0.0, -0.075), (0.07, -0.075), (0.245, -0.135), (0.24, -0.12), (0.08, -0.06), (0.05, 0.0), (0.0, 0.0)]), 12, matrix=m)
-    metal.lathe(profile([(0.0, -0.15), (0.045, -0.15), (0.045, -0.07), (0.0, -0.07)]), 8, matrix=m)  # the lamp's holder
+    if not sitelib.far():
+        metal.lathe(profile([(0.0, -0.15), (0.045, -0.15), (0.045, -0.07), (0.0, -0.07)]), 8, matrix=m)  # the lamp's holder
     # the lamp: the lower half of a globe, so that what the viewer takes for its beam points down
     glow.lathe(profile([(0.0, -0.215), (0.045, -0.2), (0.062, -0.145)]), 8, matrix=m)
 

@@ -219,7 +219,7 @@ def cascade_house(parts: Parts, g: str, rect) -> None:
             ((x0 - out, y0 + 0.02), (x0 + 0.02, y1 - 0.02)),
             ((x1 - 0.02, y0 + 0.02), (x1 + out, y1 - 0.02)),
         ):
-            box(wall, (a[0], a[1], z0), (b[0], b[1], z1))
+            box(wall, (a[0], a[1], z0), (b[0], b[1], z1), bottom=z0 > -FOOTING)  # (the plinth's underside is in the ground with the walls')
     # the floodlights: a frame of two posts and three rails at the north-west corner, six lamps turned to the apron and
     # the tracks (a colour photograph of the day: "at least six", on a white frame; where they pointed is estimated)
     steel, lamps = parts(g, "sign/frame"), parts(g, "lamp/floods", True)

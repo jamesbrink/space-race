@@ -97,11 +97,17 @@ def fence(parts: Parts, name: str, inset: float, north: float = NORTH) -> None:
             gate = not ok[k - 1] or not ok[min(n, k + 1)]  # the post beside a way through: taller and stouter
             t, h = (0.26, POST + 0.7) if gate else (0.18, POST)
             post = parts(g, f"post/{c}")
-            box(post, (x - t / 2, y - t / 2, zs[k] - FOOTING), (x + t / 2, y + t / 2, zs[k] + h - t * 0.6))
-            # its pointed top
-            zt = zs[k] + h - t * 0.6
-            base = [tuple(P(x + sx * t / 2, y + sy * t / 2, zt)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-            post.add([*base, tuple(P(x, y, zs[k] + h))], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)])
+            # (no underside: it is in the ground. Its top is pointed where it is seen close to, and square, at the
+            # point's height, from further off: a hand's breadth of point is nothing at fifty metres)
+            if srlib.DETAIL < 1.0:
+                box(post, (x - t / 2, y - t / 2, zs[k] - FOOTING), (x + t / 2, y + t / 2, zs[k] + h), bottom=False)
+            else:
+                zt = zs[k] + h - t * 0.6
+                sides = [(x - t / 2, y - t / 2, zs[k] - FOOTING), (x + t / 2, y + t / 2, zt)]
+                base = [tuple(P(x + sx * t / 2, y + sy * t / 2, zt)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+                foot = [tuple(P(x + sx * t / 2, y + sy * t / 2, sides[0][2])) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+                post.add([*foot, *base], [(i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i) for i in range(4)])
+                post.add([*base, tuple(P(x, y, zs[k] + h))], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)])
             if gate or k == 0:  # a strut either way along the fence, taking the wire's pull
                 for s in (-1, 1):
                     obox_strut(post, (x, y, zs[k]), (ux * s, uy * s), h)

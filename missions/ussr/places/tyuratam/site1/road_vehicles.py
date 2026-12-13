@@ -309,7 +309,11 @@ def bus(parts: Parts) -> None:
             j = (i + 1) % n
             cream.add([at(i, last[0], last[1]), at(j, last[0], last[1]), at(j, nxt[0], nxt[1]), at(i, nxt[0], nxt[1])], [(0, 1, 2, 3)])
         last = nxt
-    cream.add([at(i, last[0], last[1]) for i in range(n)], [tuple(range(n))])
+    # (the crown as a fan about its middle: left as one face of every point, the pillars' close pairs along its straight
+    # sides were cut into slivers that lay over one another)
+    crown_ring = [at(i, last[0], last[1]) for i in range(n)]
+    middle = tuple(sum(p[k] for p in crown_ring) / n for k in range(3))
+    cream.add([middle, *crown_ring], [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)])
     # the underside, and the wells the wheels stand in
     parts(node, "well").add([(p[0], p[1], z["foot"] + 0.02) for p in plan], [tuple(reversed(range(n)))])
     for ax, track in ((0.0, BUS_TRACK[1] * MM), (wb, BUS_TRACK[0] * MM)):
@@ -577,7 +581,7 @@ def truck(parts: Parts) -> None:
             10,
             matrix=Matrix.Translation((wb + 0.72, s * 0.72, 1.22)) @ Matrix.Rotation(math.radians(90), 4, "Y"),
         )
-        ya, yb = sorted((s * 0.9, s * 1.08))
+        ya, yb = sorted((s * 0.9, s * 1.06))  # (the step's edge inside the wing's)
         box(dark, (xa + 0.1, ya, 0.62), (xb - 0.1, yb, 0.66))
     # the box body: a floor, plain sides, a low arched roof; two doors in its tail with the number on them, a small
     # window in each side, two vents on the roof
