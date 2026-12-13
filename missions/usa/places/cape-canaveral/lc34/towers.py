@@ -26,7 +26,7 @@ def cage(parts, parent, name, xa, xb, ya, yb, stops, opening):
         stops=[(h - z) * FT for h in stops],
         stop_names=["Apron" if h == 0 else f"{h}-foot level" for h in stops],
     )
-    deck(parts(name, "deck"), xa, xb, ya, yb, z)
+    deck(parts(name, "deck"), xa, xb, ya, yb, z + 0.06)  # (its floor a sill's height over the level it stops at, not in it)
     deck(parts(name, "steel"), xa - 0.08, xb + 0.08, ya - 0.07, yb + 0.07, z + 7.6)
     rails(parts(name, "galv"), xa + 0.1, xb - 0.1, ya + 0.1, yb - 0.1, z, open_side=opening)
     for x in (xa + 0.25, xb - 0.25):

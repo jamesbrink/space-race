@@ -49,8 +49,8 @@ def build(parts: Parts) -> None:
         frame = parts(node, "grey")
         for sx in (-1, 1):
             for sy in (-1, 1):
-                box(frame, (tx + sx * 10.0 - 0.35, ty + sy * 10.0 - 0.35, 0.0), (tx + sx * 10.0 + 0.35, ty + sy * 10.0 + 0.35, 50.2))
-        for z in (9.0, 19.0, 29.0, 39.0, 49.6):
+                box(frame, (tx + sx * 10.0 - 0.35, ty + sy * 10.0 - 0.35, 0.0), (tx + sx * 10.0 + 0.35, ty + sy * 10.0 + 0.35, 50.1))
+        for z in (8.8, 19.0, 29.0, 39.0, 49.6):  # (the lowest round the cladding's foot, not under it)
             box(frame, (tx - 10.25, ty - 10.25, z), (tx + 10.25, ty + 10.25, z + 0.6))
         box(parts(node, "blast"), (tx + 9.8, ty - 2.0, 0.0), (tx + 10.3, ty + 2.0, 7.2))
     # 25B: the simulator's pit head, a concrete kerb 33 ft square (documented) under a steel frame (estimated, from a photograph of about 1959)

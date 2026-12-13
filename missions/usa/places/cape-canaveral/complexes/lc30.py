@@ -49,7 +49,9 @@ def tower(parts: Parts, centre) -> None:
         box(skin, (cx - h + 1.2, cy - h + 1.2, z0 + 0.6), (cx + h - 1.2, cy + h - 1.2, z1 - 0.6))
         if k != 1:  # a band of windows round the closed tiers
             box(void, (cx - h + 1.0, cy - h + 3.0, z0 + 5.0), (cx + h - 1.0, cy + h - 3.0, z0 + 8.0))
-            box(void, (cx - h + 3.0, cy - h + 1.0, z0 + 5.0), (cx + h - 3.0, cy + h - 1.0, z0 + 8.0))
+            box(
+                void, (cx - h + 3.0, cy - h + 1.0, z0 + 5.02), (cx + h - 3.0, cy + h - 1.0, z0 + 7.98)
+            )  # (the two cross inside the tier: not in one plane)
     box(dark, (cx - h + 2.0, cy - h + 2.0, tiers[3] + 0.6), (cx + h - 2.0, cy + h - 2.0, tall - 0.4))  # the hoist house
     beam(frame, (cx, cy, tall - 2.0), (cx, cy + h + 9.0, tall - 2.0), 1.2)  # its beam, over the pad
 
