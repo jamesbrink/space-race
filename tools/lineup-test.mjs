@@ -24,8 +24,8 @@
 // `--shots <dir>` also writes a picture of each width and look, and of the phone.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { framesOf } from '../tests/glb.mjs';
 import { STATURE } from '../src/viewer/studio.ts';
+import { framesOf } from '../tests/glb.mjs';
 import { checks, launch, open, opt, url as urlOf } from './browser.mjs';
 
 const args = process.argv.slice(2);
@@ -298,11 +298,17 @@ await scenario('detail', async () => {
   await settle(page);
   // The row grows with each flight. At the whole height of a taller booster its measured
   // threshold may still call for medium detail. Zoom in as a visitor would for the close inspection.
-  const centre = await middleOf(page, mid.id);
-  await page.mouse.move(centre.x, centre.y);
-  await page.mouse.wheel(0, -320);
-  await settle(page);
-  const framed = await report(page);
+  let framed = await report(page);
+  // A fixed wheel distance put an earlier exhibit at full detail but left Soyuz
+  // at its intermediate threshold when the middle of the row changed. Keep the
+  // inspection bounded and stop as soon as the camera requests the finest level.
+  for (let i = 0; i < 3 && framed.find((s) => s.id === mid.id).wanted !== 0; i++) {
+    const centre = await middleOf(page, mid.id);
+    await page.mouse.move(centre.x, centre.y);
+    await page.mouse.wheel(0, -320);
+    await settle(page);
+    framed = await report(page);
+  }
   const at = framed.find((s) => s.id === mid.id);
   check(at.shown === 0 && at.wanted === 0, `${mid.id} framed: drawn at the finest level (level ${at.shown})`);
   const ends = [framed[0], framed.at(-1)];
