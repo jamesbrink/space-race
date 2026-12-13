@@ -148,8 +148,8 @@ def fine() -> bool:
 
 
 def far() -> bool:
-    """Whether this is the level seen only from far off (under detail 0.5): a handrail is its top rail on every third
-    post, a stair one sloping plate, a lattice one diagonal a bay, a wire left out."""
+    """Whether this is the level seen only from far off (under detail 0.5): handrails and wires are left out, a stair
+    is one sloping plate, a lattice one diagonal a bay."""
     return srlib.DETAIL < 0.5
 
 
@@ -265,10 +265,12 @@ def box(mb: MeshBuilder, lo, hi, bottom: bool = True) -> None:
 
 # What a coarser level of detail leaves out of a straight member (metres across): under detail 1 the ends of anything
 # slimmer than SLIM are left open (they are in a joint, or a centimetre or two of sky seen from across a pad) and a
-# round one slimmer than WIRY has four sides, one slimmer than SLIM five; under 0.5 the ends of anything slimmer than
-# STOUT are open, a round one slimmer than SLIM has four sides, and one slimmer than TWIG (a wire, a rod: a twentieth
-# of a pixel where that level is drawn) is left out. A square member keeps its four sides at every level: three-sided,
-# every member lying in one plane (a truss's diagonals) had a face in one plane too, and those flickered where two met.
+# round one slimmer than WIRY has three sides, one slimmer than SLIM four; under 0.5 the ends of anything slimmer than
+# STOUT are open, a round one slimmer than STOUT has five sides and one slimmer than SLIM three, and one slimmer than TWIG (a wire, a rod: a twentieth
+# of a pixel where that level is drawn) is left out. A square member whose ends are open at a level has three sides
+# there, turned so that one lies as a side of the square did (_prism): turned otherwise, every member lying in one
+# plane (a truss's diagonals) had a face in that plane too, and those flickered where two met. A mesh marked `square`
+# keeps four (Complex 14's towers, whose rails run past their diagonals all but face to face).
 SLIM, STOUT, WIRY, TWIG = 0.2, 0.5, 0.085, 0.03
 
 
