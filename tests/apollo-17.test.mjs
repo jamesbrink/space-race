@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { flight } from '../missions/usa/apollo/flights/apollo-17/flight.ts';
 import { challengerStackParts } from '../missions/usa/apollo/flights/apollo-17/challenger.ts';
+import { flight } from '../missions/usa/apollo/flights/apollo-17/flight.ts';
+import { lacks, openingFor } from '../src/app/address.ts';
 import { Exploder } from '../src/viewer/explode.ts';
+import { ROVER_SITES } from '../src/world/lunar-terrain.ts';
 import { sliderAt } from '../src/world/sequence.ts';
 import { readGlb } from '../tools/glb-geometry.mjs';
-import { lacks, openingFor } from '../src/app/address.ts';
-import { ROVER_SITES } from '../src/world/lunar-terrain.ts';
 import { assertAdapterClearance, assertEnclosureClearance } from './apollo-adapter-clearance.mjs';
 import { framesOf, hierarchy, materialsUnder } from './glb.mjs';
 

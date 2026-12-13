@@ -5,13 +5,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { flight } from '../missions/ussr/vostok/flights/vostok-1/flight.ts';
-import { coastOf, decay } from '../src/sim/orbital.ts';
 import { downOf } from '../src/sim/descent.ts';
+import { coastOf, decay } from '../src/sim/orbital.ts';
+import { orbitalFlown } from '../src/sim/run.ts';
 import { byHand, flyOn, partingAt } from '../src/sim/staged.ts';
 import { downVerdict } from '../src/sim/verdict.ts';
-import { orbitalFlown } from '../src/sim/run.ts';
-import { siteFrame } from '../src/world/frames.ts';
 import { frameOf } from '../src/world/earthframe.ts';
+import { siteFrame } from '../src/world/frames.ts';
 
 const record = flight.plan;
 const down = downOf(record);

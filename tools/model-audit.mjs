@@ -7,6 +7,9 @@
 //   node tools/model-audit.mjs --json <file>   the whole finding, kept
 //   node tools/model-audit.mjs --dir <dir>     the models a build wrote elsewhere (build-model.mjs --out-dir), same layout
 //   node tools/model-audit.mjs --shard i/n     every n-th model from the i-th, to run n at once
+// tools/model-audit-baseline.json holds, for each model not yet put right, how many findings it is allowed: the test
+// fails a model with more (a model not in it is allowed none). It only goes down, and is to be empty: `--baseline <json>...`
+// writes it from one or more --json results (a whole run), keeping no entry larger than it was.
 // tests/models.test.mjs runs the same audit over every model in pnpm check.
 import { existsSync, globSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -15,6 +18,8 @@ import { LAYERS } from '../src/viewer/laid.ts';
 import { readGlb } from './glb-geometry.mjs';
 
 const root = join(import.meta.dirname, '..');
+/** What is still allowed while the models are being put right (see the header). */
+export const BASELINE = join(root, 'tools/model-audit-baseline.json');
 /** Where the models are read from: public/models, or (`--dir`) a tree of the same shape a build wrote elsewhere. */
 let modelsDir = join(root, 'public/models');
 export function readFrom(dir) {
@@ -503,6 +508,19 @@ if (isMainThread && import.meta.url === 'file://' + process.argv[1]) {
   const args = process.argv.slice(2);
   const jsonAt = args.indexOf('--json');
   const json = jsonAt >= 0 ? args.splice(jsonAt, 2)[1] : null;
+  const baseAt = args.indexOf('--baseline');
+  if (baseAt >= 0) {
+    const was = existsSync(BASELINE) ? JSON.parse(readFileSync(BASELINE, 'utf8')) : null;
+    const now = {};
+    for (const f of args.slice(baseAt + 1))
+      for (const r of JSON.parse(readFileSync(f, 'utf8'))) if (r.findings.length) now[r.file] = r.findings.length;
+    for (const [k, v] of Object.entries(now))
+      if (was && !(v <= (was[k] ?? 0)))
+        throw new Error(`${k}: ${v} findings, the baseline allows ${was[k] ?? 0}: fix it, the baseline only goes down`);
+    writeFileSync(BASELINE, `${JSON.stringify(Object.fromEntries(Object.entries(now).sort()), null, 1)}\n`);
+    process.stdout.write(`baseline: ${Object.keys(now).length} models still to put right\n`);
+    process.exit(0);
+  }
   const dirAt = args.indexOf('--dir');
   if (dirAt >= 0) readFrom(args.splice(dirAt, 2)[1]);
   const shardAt = args.indexOf('--shard');

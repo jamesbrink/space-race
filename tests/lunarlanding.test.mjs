@@ -5,10 +5,11 @@
 // on its pads; a hover held by a hand on the throttle; and a landed lunar module held where it stands, turning with the Moon.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { eagle } from '../missions/usa/apollo/flights/apollo-11/lm.ts';
 import { flights } from '../missions/index.ts';
+import { eagle } from '../missions/usa/apollo/flights/apollo-11/lm.ts';
 import { DPS_THRUST, lmPlan } from '../missions/usa/apollo/vehicles/lm-plan.ts';
 import { attitudeOf, attitudeStart, errorOf } from '../src/sim/attitude.ts';
+import { fieldFor } from '../src/sim/core/gravity.ts';
 import { act, startCraft } from '../src/sim/craft.ts';
 import { craftEngines, craftVehicle, flowOf } from '../src/sim/craftlive.ts';
 import { handRange, Lever, onLever } from '../src/sim/lever.ts';
@@ -16,13 +17,13 @@ import { problems } from '../src/sim/plan.ts';
 import { aboutAxis, multiply, turn } from '../src/sim/rigid.ts';
 import { hotStage } from '../src/sim/staging.ts';
 import {
+  bodyGround,
   energyOf,
   gearOf,
   landerBody,
   landerStart,
   moonFixed,
   planeGround,
-  bodyGround,
   pointField,
   sphereGround,
   stepLander,
@@ -30,7 +31,6 @@ import {
 } from '../src/sim/surface.ts';
 import { TICK } from '../src/sim/vehicle.ts';
 import { horizontalAllowed, landingVerdict } from '../src/sim/verdict.ts';
-import { fieldFor } from '../src/sim/core/gravity.ts';
 import { G0, MOON } from '../src/world/bodies.ts';
 import { frameOf } from '../src/world/earthframe.ts';
 import { add, cross, DEG, dot, length, scale, sub, unit } from '../src/world/frames.ts';
@@ -344,7 +344,7 @@ test('a hover held by a hand on the throttle: the lever at the lunar module’s 
 test('landed, it is held where it stands on the Moon, turning with it: the state an ascent starts from', () => {
   const fixed = moonFixed(frame, lunar.moon);
   const ground = sphereGround(R, -1200);
-  let s = fly(ground, dropped(ground, 0.02, 0.5), 20);
+  const s = fly(ground, dropped(ground, 0.02, 0.5), 20);
   assert.ok(s.landed);
   // (where it stands taken round the Moon's level sphere to its equator, where its turn carries it fastest)
   const round = aboutAxis([0, 1, 0], Math.PI / 2);

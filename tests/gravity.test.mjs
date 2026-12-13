@@ -15,8 +15,8 @@ import { MOON, WGS84_A } from '../src/world/bodies.ts';
 import { earthFrame, frameOf } from '../src/world/earthframe.ts';
 import { moonPosition, stateOf, useEphemeris } from '../src/world/ephemeris.ts';
 import { add, cross, DEG, geodeticToEcef, length, scale, siteFrame, sub, unit } from '../src/world/frames.ts';
-import { julianDate } from '../src/world/time.ts';
 import { gravity } from '../src/world/orbit.ts';
+import { julianDate } from '../src/world/time.ts';
 
 const frame = frameOf(vostok1);
 const R = [WGS84_A + 250_000, 1_000_000, 2_000_000];

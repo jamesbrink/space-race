@@ -5,13 +5,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { flight } from '../missions/usa/mercury/flights/mr-3-freedom-7/flight.ts';
-import { BALLISTIC, edited } from './ballistic.mjs';
-import { ballisticOf } from '../src/sim/fly.ts';
 import { autopilot, flyLive } from '../src/sim/autopilot.ts';
+import { ballisticOf } from '../src/sim/fly.ts';
 import { unturn } from '../src/sim/rigid.ts';
 import { vehicle } from '../src/sim/vehicle.ts';
-import { siteFrame } from '../src/world/frames.ts';
 import { LIFTOFF } from '../src/world/earthframe.ts';
+import { siteFrame } from '../src/world/frames.ts';
+import { BALLISTIC, edited } from './ballistic.mjs';
 
 /** How far round the long axis the given side is from facing the Earth, degrees, at each sample. */
 function off(sample, degrees) {

@@ -4,16 +4,16 @@
 // lever's figure is the engine's throttle the tick after it is moved, through the same autopilot and `blend` the cockpit
 // flies by.
 import assert from 'node:assert/strict';
-import { natured } from './ballistic.mjs';
-import { ballisticOf } from '../src/sim/fly.ts';
 import { test } from 'node:test';
 import { flight } from '../missions/usa/mercury/flights/mr-3-freedom-7/flight.ts';
+import { skyOf } from '../src/sim/air.ts';
 import { autopilot, blend } from '../src/sim/autopilot.ts';
-import { G0 } from '../src/world/bodies.ts';
+import { ballisticOf } from '../src/sim/fly.ts';
 import { HAND_LEAST, handRange, Lever, NOTCH } from '../src/sim/lever.ts';
 import { TICK, vehicle } from '../src/sim/vehicle.ts';
+import { G0 } from '../src/world/bodies.ts';
 import { siteFrame } from '../src/world/frames.ts';
-import { skyOf } from '../src/sim/air.ts';
+import { natured } from './ballistic.mjs';
 
 const SITE = siteFrame(flight.site);
 const SEA = flight.site.seaLevel.value;

@@ -8,8 +8,11 @@ import { globSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { ascend, givenUp, madeBy, partingAt, sequenceOf, stagesOf, steer } from '../src/sim/staged.ts';
+import { impactTitle } from '../src/sim/contact.ts';
+import { craftVehicle } from '../src/sim/craftlive.ts';
 import { downOf } from '../src/sim/descent.ts';
+import { guided } from '../src/sim/fliers.ts';
+import { handRange } from '../src/sim/lever.ts';
 import {
   coastEngineState,
   coastOf,
@@ -22,16 +25,13 @@ import {
   movesOf,
 } from '../src/sim/orbital.ts';
 import { abortAt } from '../src/sim/plan.ts';
-import { ejectedVerdict } from '../src/sim/verdict.ts';
+import { aboutAxis, turn } from '../src/sim/rigid.ts';
 import { orbitalRelease } from '../src/sim/run.ts';
 import { apart, Sheds } from '../src/sim/shed.ts';
-import { impactTitle } from '../src/sim/contact.ts';
-import { aboutAxis, turn } from '../src/sim/rigid.ts';
-import { guided } from '../src/sim/fliers.ts';
-import { handRange } from '../src/sim/lever.ts';
+import { ascend, givenUp, madeBy, partingAt, sequenceOf, stagesOf, steer } from '../src/sim/staged.ts';
 import { stagedPilot, stagedVehicle } from '../src/sim/stagedlive.ts';
-import { craftVehicle } from '../src/sim/craftlive.ts';
 import { TICK } from '../src/sim/vehicle.ts';
+import { ejectedVerdict } from '../src/sim/verdict.ts';
 import { G0 } from '../src/world/bodies.ts';
 import { frameOf } from '../src/world/earthframe.ts';
 import { add, cross, DEG, dot, length, scale, siteFrame, sub, unit } from '../src/world/frames.ts';

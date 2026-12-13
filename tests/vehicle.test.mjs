@@ -9,19 +9,20 @@
 //     of a degree or so and takes only drag), so they may differ, by an amount stated here and
 //     held: 1 per cent in speed, 2 per cent in height and range, half a degree in climb.
 // Nothing in either simulator or in the gains was changed to bring a figure in.
-import { hasLeft } from '../src/sim/craft.ts';
+
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { flight } from '../missions/usa/mercury/flights/mr-3-freedom-7/flight.ts';
-import { BALLISTIC, calm, doing, edited, natured, R, unlimited } from './ballistic.mjs';
-import { autopilot, BOOSTER_GAINS, blend, flyLive, rateCommand, steer, Tally } from '../src/sim/autopilot.ts';
-import { ballisticOf, coast, fly, sampleAt } from '../src/sim/fly.ts';
 import { skyOf } from '../src/sim/air.ts';
-import { G0, P0 } from '../src/world/bodies.ts';
+import { autopilot, BOOSTER_GAINS, blend, flyLive, rateCommand, steer, Tally } from '../src/sim/autopilot.ts';
+import { hasLeft } from '../src/sim/craft.ts';
+import { ballisticOf, coast, fly, sampleAt } from '../src/sim/fly.ts';
 import { aboutAxis, fromAxes, massOf, multiply, turn, unturn } from '../src/sim/rigid.ts';
-import { HANDS_OFF, TICK, vehicle } from '../src/sim/vehicle.ts';
 import { shedder } from '../src/sim/shed.ts';
+import { HANDS_OFF, TICK, vehicle } from '../src/sim/vehicle.ts';
+import { G0, P0 } from '../src/world/bodies.ts';
 import { add, angleBetween, cross, DEG, dot, length, scale, siteFrame, sub, unit } from '../src/world/frames.ts';
+import { BALLISTIC, calm, doing, edited, natured, R, unlimited } from './ballistic.mjs';
 
 const near = (got, want, tolerance, what) =>
   assert.ok(Math.abs(got - want) <= tolerance, `${what}: got ${got}, want ${want} within ${tolerance}`);

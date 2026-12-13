@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import { FreeRig } from '../src/viewer/camera/free.ts';
+import { focusOf, MapRig, mapFit, mapFrame } from '../src/viewer/camera/map.ts';
 import {
   aimBelow,
   anchorOk,
@@ -23,7 +24,6 @@ import {
   Zoom,
   zoomBy,
 } from '../src/viewer/camera/maths.ts';
-import { focusOf, MapRig, mapFit, mapFrame } from '../src/viewer/camera/map.ts';
 import { OnboardRig } from '../src/viewer/camera/onboard.ts';
 import { ChaseRig, OrbitRig } from '../src/viewer/camera/orbit.ts';
 import { TrackRig } from '../src/viewer/camera/track.ts';

@@ -4,8 +4,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { flight } from '../missions/ussr/vostok/flights/vostok-2/flight.ts';
-import { apsides, comesDown, LEAD_IN, nextWarp, trackOf, warpStop, warpTargets } from '../src/sim/warp.ts';
 import { orbitalRecord } from '../src/sim/run.ts';
+import { apsides, comesDown, LEAD_IN, nextWarp, trackOf, warpStop, warpTargets } from '../src/sim/warp.ts';
 import { dot, length } from '../src/world/frames.ts';
 
 const run = orbitalRecord(flight);

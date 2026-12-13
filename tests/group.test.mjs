@@ -8,9 +8,9 @@ import { flight as vostok3 } from '../missions/ussr/vostok/flights/vostok-3/flig
 import { flight as vostok4 } from '../missions/ussr/vostok/flights/vostok-4/flight.ts';
 import { NEAREST_VOSTOK_3 } from '../missions/ussr/vostok/flights/vostok-4/orbital.ts';
 import { flyOrbit, KEPT } from '../src/sim/orbital.ts';
+import { EARTH } from '../src/world/bodies.ts';
 import { frameOf } from '../src/world/earthframe.ts';
 import { siteFrame } from '../src/world/frames.ts';
-import { EARTH } from '../src/world/bodies.ts';
 import { holdChecks, missesOf } from './misses.mjs';
 
 /**

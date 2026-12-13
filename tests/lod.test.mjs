@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
-import { Looks } from '../src/viewer/look.ts';
 import { Crossfade, chooseLevel, distanceTo, FADE, LOD_ABOVE, Scenery, Staged, thresholdsOf } from '../src/viewer/lod.ts';
+import { Looks } from '../src/viewer/look.ts';
 
 test('a level is chosen by size on screen, finest when large', () => {
   assert.equal(chooseLevel(1000, 2), 0);

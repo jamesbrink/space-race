@@ -17,8 +17,8 @@ import { hash, pack, readTape, replay, SAVE, stampOf, unpack } from '../src/deck
 import { advance, advanceTo, attitudeOf, attitudeStart, sameControls } from '../src/sim/attitude.ts';
 import { autopilot, blend } from '../src/sim/autopilot.ts';
 import { hasLeft } from '../src/sim/craft.ts';
-import { ballisticOf } from '../src/sim/fly.ts';
 import { craftVehicle } from '../src/sim/craftlive.ts';
+import { ballisticOf } from '../src/sim/fly.ts';
 import { coastOf, craftAt, injectionState } from '../src/sim/orbital.ts';
 import { aboutAxis, multiply, normalize, turn } from '../src/sim/rigid.ts';
 import { orbitalFlown } from '../src/sim/run.ts';

@@ -6,16 +6,15 @@
 // the record's instant at its closing speed, and the split and the merge each keep the mass and the momentum.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { flight as apollo7 } from '../missions/usa/apollo/flights/apollo-7/flight.ts';
+import { estimated } from '../src/measure.ts';
 import { commanderOf, componentsOf, followedOf, holderOf, together } from '../src/sim/components.ts';
 import { act, form, part, startCraft } from '../src/sim/craft.ts';
 import { problems } from '../src/sim/plan.ts';
 import { craftAt } from '../src/sim/proximity.ts';
-import { add, length, scale, sub } from '../src/world/frames.ts';
-import { flight as apollo7 } from '../missions/usa/apollo/flights/apollo-7/flight.ts';
-import { estimated } from '../src/measure.ts';
 import { flyWhole } from '../src/sim/staged.ts';
 import { frameOf } from '../src/world/earthframe.ts';
-import { siteFrame } from '../src/world/frames.ts';
+import { add, length, scale, siteFrame, sub } from '../src/world/frames.ts';
 import { flownOnce, plan, t0 } from './transposition.mjs';
 
 const ids = (s, t) =>

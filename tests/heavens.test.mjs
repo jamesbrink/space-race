@@ -19,8 +19,8 @@ import {
 } from '../src/viewer/daysky.ts';
 import { Heavens } from '../src/viewer/heavens.ts';
 import { skyFrom } from '../src/world/ephemeris.ts';
-import { blackBody, starColour, starTemperature } from '../src/world/stars.ts';
 import { DEG } from '../src/world/frames.ts';
+import { blackBody, starColour, starTemperature } from '../src/world/stars.ts';
 import { julianDate } from '../src/world/time.ts';
 
 const LC5 = { latitude: 28.439426, longitude: -80.573292, height: -27, bearingX: 295 };

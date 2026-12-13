@@ -1,20 +1,19 @@
-import { ShoulderRig } from '../src/viewer/camera/foot.ts';
 // src/sound/model.ts: what the flight sounds like, as numbers. The path is physics (inverse-square, the air's absorption,
 // the delay and Doppler of distance over the speed of sound, nothing airborne in vacuum) and is held to it here; the
 // levels' rules of thumb are only held to behave (finite, continuous, monotonic).
 import assert from 'node:assert/strict';
 import { globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { flights as allFlights } from '../missions/index.ts';
 import { flight } from '../missions/usa/mercury/flights/mr-3-freedom-7/flight.ts';
+import { HUNT_CLUB_1 } from '../missions/usa/mercury/flights/mr-4-liberty-bell-7/recovery.ts';
 import { TYURATAM } from '../missions/ussr/places/tyuratam/place.ts';
 import { atmosphere } from '../src/sim/atmosphere.ts';
 import { ballisticOf, flownOnce } from '../src/sim/fly.ts';
-import { G0 } from '../src/world/bodies.ts';
-import { liftoffEngine } from '../src/sim/staged.ts';
 import { orbitalRecord } from '../src/sim/run.ts';
+import { liftoffEngine } from '../src/sim/staged.ts';
 import {
   absorbed,
   absorption,
@@ -23,29 +22,30 @@ import {
   craft,
   cueShots,
   cutoffAfter,
+  dropCue,
   engineVoice,
-  gearOf,
   gate,
+  gearOf,
   heardAt,
   loudness,
   MACHINES,
   mix,
   NEAR,
+  OPENED,
+  rotorcraftTimbres,
   score,
-  dropCue,
   soundSpeed,
   spl,
   stateAt,
   stepShots,
   treadOf,
   tyreVoice,
-  WORK_VOICES,
-  OPENED,
-  rotorcraftTimbres,
   WALLED,
+  WORK_VOICES,
   Works,
 } from '../src/sound/model.ts';
-import { HUNT_CLUB_1 } from '../missions/usa/mercury/flights/mr-4-liberty-bell-7/recovery.ts';
+import { ShoulderRig } from '../src/viewer/camera/foot.ts';
+import { G0 } from '../src/world/bodies.ts';
 import { siteFrame } from '../src/world/frames.ts';
 import { BALLISTIC } from './ballistic.mjs';
 

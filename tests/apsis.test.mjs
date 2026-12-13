@@ -9,14 +9,14 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { flight as voskhod1 } from '../missions/ussr/voskhod/flights/voskhod-1/flight.ts';
+import { flight as voskhod2 } from '../missions/ussr/voskhod/flights/voskhod-2/flight.ts';
 import { flight as vostok1 } from '../missions/ussr/vostok/flights/vostok-1/flight.ts';
 import { flight as vostok2 } from '../missions/ussr/vostok/flights/vostok-2/flight.ts';
 import { flight as vostok3 } from '../missions/ussr/vostok/flights/vostok-3/flight.ts';
 import { flight as vostok4 } from '../missions/ussr/vostok/flights/vostok-4/flight.ts';
 import { flight as vostok5 } from '../missions/ussr/vostok/flights/vostok-5/flight.ts';
 import { flight as vostok6 } from '../missions/ussr/vostok/flights/vostok-6/flight.ts';
-import { flight as voskhod1 } from '../missions/ussr/voskhod/flights/voskhod-1/flight.ts';
-import { flight as voskhod2 } from '../missions/ussr/voskhod/flights/voskhod-2/flight.ts';
 import { heightsBall, perigeeAt } from '../src/sim/orbital.ts';
 import { DEG, geodeticToEcef, siteFrame } from '../src/world/frames.ts';
 import { ellipsoidRadius, meanOrbitOf } from '../src/world/meanelements.ts';
