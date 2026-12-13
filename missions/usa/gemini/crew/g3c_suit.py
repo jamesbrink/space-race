@@ -376,13 +376,18 @@ def build_helmet(M: dict) -> None:
 
     psis = [TAU * i / n - TAU / 4 for i in range(n)]
     lip = 0.25 + SHELL_R * (1 - math.cos(math.pi / n))
-    # the grey seal the visor closes on, round the opening's edge, and the liner turned in behind it
+    # the grey seal the visor closes on, round the opening's edge, and the liner turned in behind it. The seal goes in
+    # to the liner's edge, so that the liner's back is not seen past it from outside; it is wound by its face, the
+    # rest being walls
     skin(
         seal,
-        [[shell(*edge(psi, rho), off) for psi in psis] for rho, off in ((0.955, -0.6), (0.97, lip), (1.035, lip), (1.05, -0.12))],
+        [[shell(*edge(psi, rho), off) for psi in psis] for rho, off in ((0.955, -1.3), (0.955, -0.6), (0.97, lip), (1.035, lip), (1.05, -0.12))],
         centre,
         closed=True,
+        judge=lambda j, _i: j == 2,
     )
+    # and the shell's own back under the steps its opening is cut in, where they reach out past the seal
+    skin(white, [[shell(*edge(psi, rho), -0.45) for psi in psis] for rho in (0.97, 1.06, 1.15, 1.24)], centre, closed=True)
     skin(liner, [[shell(*edge(psi, rho), -1.3) for psi in psis] for rho in (0.955, 1.04, 1.1, 1.15)], centre, closed=True, inward=True)
     # the visor: a clear pane standing off the shell, down, on a pivot at each temple
     out = 1.3
@@ -390,14 +395,13 @@ def build_helmet(M: dict) -> None:
     skin(visor, pane, centre, closed=True)
     # the bright band along its upper edge, from pivot to pivot over the brow
     arc = [math.radians(8 + 164 * k / 44) for k in range(45)]
-    skin(
-        bright,
-        [
-            [shell(*edge(psi, rho), off) for psi in arc]
-            for rho, off in ((1.0, out - 0.25), (1.005, out + 0.3), (1.105, out + 0.3), (1.11, out - 0.25))
-        ],
-        centre,
-    )
+    band_rows = [
+        [shell(*edge(psi, rho), off) for psi in arc] for rho, off in ((1.0, out - 0.25), (1.005, out + 0.3), (1.105, out + 0.3), (1.11, out - 0.25))
+    ]
+    skin(bright, band_rows, centre)
+    for end, next_ in ((0, 1), (-1, -2)):  # (its two ends closed: it is looked into from in front)
+        a, b, c, e = (row[end] for row in band_rows)
+        skin(bright, [[a, b], [e, c]], sum((row[next_] for row in band_rows), Vector()) / 4)
     for sx in (1, -1):
         phi = sx * (half + math.radians(11))
         at, nm = shell(phi, mid + 1.2), (shell(phi, mid + 1.2, 1.0) - shell(phi, mid + 1.2)).normalized()
@@ -409,7 +413,7 @@ def build_helmet(M: dict) -> None:
         fit.box((thick, (b - a).length + 1.0, 1.5), mk.axes((a + b) / 2, nm, (b - a).normalized(), nm.cross((b - a).normalized())))
         # an earphone's pad inside the shell at each ear, and a microphone on its boom before the mouth
         ear = Vector((sx * (B.skull[0] + 1.3), B.head.y + 0.5, B.head.z - 0.5))
-        pad.lathe([(3.4, -1.2), (3.4, 0.6), (2.6, 1.1), (0.0, 1.1)], 20, matrix=frame(ear, (-sx, 0, 0)))
+        pad.lathe([(0.0, -1.2), (3.4, -1.2), (3.4, 0.6), (2.6, 1.1), (0.0, 1.1)], 20, matrix=frame(ear, (-sx, 0, 0)))  # (its back closed)
         tip = fl.head_point(sx * 2.6, -6.2) + Vector((0, -2.3, 0))
         boom = fl.polyline(
             [tuple(ear + Vector((sx * 1.0, -2.5, -4.5))), tuple(ear + Vector((sx * 0.5, -8.0, -6.2))), tuple(tip + Vector((sx * 1.6, 0.4, 0)))], 0.8
@@ -434,7 +438,8 @@ def build_helmet(M: dict) -> None:
     bowl = Matrix.Diagonal((B.skull[0] + 0.25 + _STAND, B.skull[1] + 0.3 + _STAND, B.skull[2] + 0.35 + _STAND, 1.0)) @ Matrix.Rotation(
         math.radians(-58), 4, "X"
     )
-    crop.lathe(arc_profile(0, 0, 1.0, 8, 90, 14), 40, matrix=Matrix.Translation(hc) @ bowl)
+    hem = (0.9 * math.cos(math.radians(8)), math.sin(math.radians(8)))  # the hair's edge turned in to the head
+    crop.lathe([hem, *arc_profile(0, 0, 1.0, 8, 90, 14)], 40, matrix=Matrix.Translation(hc) @ bowl)
 
     hood = WEARER.garment.hood
     emit(white, "Helmet_Shell", M["suit" if hood else "shell"], g)
@@ -569,7 +574,8 @@ def build_torso(M: dict) -> tuple[dict[int, Tube], Tube]:
     # the collar the ring is set in: the cloth gathered under it
     collar = Matrix.Translation((0, RING_Y, RING_Z)) @ Matrix.Diagonal((1.0, SHELL_DEEP, 1.0, 1.0))
     r = SHELL_R0
-    cloth.lathe([(r - 0.6, -2.3), (r + 0.5, -2.7), (r + 0.9, -3.8), (r + 1.5, -4.9), (r - 1.5, -5.7)], 48, matrix=collar)
+    # (settled on the suit: turned round the ring it lay along the cloth at the shoulders and under the harness there)
+    fl.collar(cloth, [(r - 1.5, -5.7), (r + 1.5, -4.9), (r + 0.9, -3.8), (r + 0.5, -2.7), (r - 0.6, -2.3)], 48, collar, cloth)
     cloth.share += [0.0] * (len(cloth.verts) - len(cloth.share))
     # the NASA insignia on his left chest and the name tag on his right
     under, round_ = WEARER.garment.insignia
@@ -683,7 +689,9 @@ def _tie_down(t: Tube, chrome: MeshBuilder, cable: MeshBuilder, tape: MeshBuilde
         phi = sx * math.radians(52)
         a = Vector(((SHELL_R0 + 1.2) * math.sin(phi), RING_Y - (SHELL_R0 + 1.2) * SHELL_DEEP * math.cos(phi), RING_Z - 2.5))
         mids = [_cloth.on(a.lerp(eye, f) + Vector((0, -3.0, 0)))[0] + Vector((0, -WEARER.cable_clearance, 0.1)) for f in (0.3, 0.62)]
-        pts = fl.polyline([tuple(a), *(tuple(q) for q in mids), tuple(eye)], 0.8)
+        # (over the collar's edge, not through it: the collar flares to 1.5 cm outside the ring 4.9 cm under its middle)
+        over = Vector(((SHELL_R0 + 2.3) * math.sin(phi), RING_Y - (SHELL_R0 + 2.3) * SHELL_DEEP * math.cos(phi), RING_Z - 5.0))
+        pts = fl.polyline([tuple(a), tuple(over), *(tuple(q) for q in mids), tuple(eye)], 0.8)
         Tube(pts, [(0.11, 0.11)] * len(pts), resample=1).add(cable, 5)
     tie = t.trace(d(zb - 1.2), d(B.waist_z + 12.5), az(0), az(0), 40)
     band(tape, tie, 2.6, 0.32, sink=0.2)
