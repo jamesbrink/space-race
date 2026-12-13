@@ -224,8 +224,10 @@ def dress_harness(who, index, chest):
         trees.append(BVHTree.FromPolygons([v.co for v in mesh.vertices], [p.vertices[:] for p in mesh.polygons]))
 
     def lift(point):
-        hits = [tree.ray_cast(point + chest, -chest, 1.05)[0] for tree in trees]
-        return max([0.0, *((p - point).dot(chest) + 0.004 for p in hits if p is not None)])
+        # 4 mm clear of the cloth, measured square to it: where the cloth stands steeply to the way the webbing is
+        # lifted (the inside of a thigh), 4 mm of lift left the webbing's side under a millimetre from it
+        hits = [tree.ray_cast(point + chest, -chest, 1.05)[:2] for tree in trees]
+        return max([0.0, *((p - point).dot(chest) + 0.004 / max(0.25, abs(n.dot(chest))) for p, n in hits if p is not None)])
 
     for item in ("Shoulder", "Lap", "Crotch"):
         for side in (-1, 1):

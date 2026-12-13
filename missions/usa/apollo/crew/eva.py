@@ -56,7 +56,8 @@ def pack(plss):
         for a, b in zip(run, run[1:], strict=False):
             lines.tube(a, b, 1.08, 12)
     top = foot + height + GAP + tall
-    antenna.tube((across / 2 - 3, PACK_FACE + deep / 2, top), (across / 2 - 3, PACK_FACE + deep / 2, top + 14), 0.32, 10)
+    # (its foot is a centimetre inside the purge unit, not lying in its top)
+    antenna.tube((across / 2 - 3, PACK_FACE + deep / 2, top - 1), (across / 2 - 3, PACK_FACE + deep / 2, top + 14), 0.32, 10)
     fl.emit(case, "Torso_PortableLifeSupport", white, trunk)
     fl.emit(ops, "Torso_OxygenPurgeSystem", white, trunk)
     fl.emit(trim, "Torso_PackStraps", black, trunk)
