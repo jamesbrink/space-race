@@ -285,7 +285,9 @@ def _prism(mb: MeshBuilder, p0: Vector, p1: Vector, radius: float, sides: int, c
         return
     m = srlib.frame(p0, p1 - p0)
     axis = (p1 - p0) / length
-    ring = [(radius * math.cos(TAU_ * i / sides), radius * math.sin(TAU_ * i / sides)) for i in range(sides)]
+    # (a three-sided one is turned so that one side lies as a side of the square member it stands for did, inside it)
+    turn = math.radians(105.0) if sides == 3 else 0.0
+    ring = [(radius * math.cos(turn + TAU_ * i / sides), radius * math.sin(turn + TAU_ * i / sides)) for i in range(sides)]
     verts = [m @ Vector((x, y, z)) for z in (0.0, length) for x, y in ring]
     uvs = [(radius * TAU_ * i / sides, z) for z in (0.0, length) for i in range(sides)]
     faces = [(i, (i + 1) % sides, sides + (i + 1) % sides, sides + i) for i in range(sides)]
@@ -340,8 +342,12 @@ def beam(mb: MeshBuilder, a, b, width: float, caps: bool | tuple[bool, bool] = T
         return
     if long and ((srlib.DETAIL < 1.0 and w < SLIM) or (far() and w < STOUT)):
         # ends open, and three sides for four: where its level is drawn such a member is a pixel or two across, and
-        # what is seen of it is its line (a triangle as wide as the square was)
-        _prism(mb, p0, p1, w / math.sqrt(3), 3, (False, False))
+        # what is seen of it is its line (a triangle as wide as the square was). A mesh marked `square` keeps four:
+        # one whose members cross another mesh's so nearly face to face that a triangle's sloping side lies in one
+        if getattr(mb, "square", False):
+            _prism(mb, p0, p1, w / math.sqrt(2), 4, (False, False))
+        else:
+            _prism(mb, p0, p1, w / math.sqrt(3), 3, (False, False))
         return
     _prism(mb, p0, p1, w / math.sqrt(2), 4, (c0, c1))
 
