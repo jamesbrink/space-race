@@ -46,6 +46,7 @@ import math
 
 from mathutils import Vector
 
+import srlib
 from sitelib import axes, stair_rails, stairs, wheel_sides
 
 from . import deck_fittings
@@ -239,6 +240,9 @@ def wheelset(parts: Parts, k: int, x: float) -> None:
         (0.0, -0.045), (0.12, -0.045), (0.14, -0.03), (0.44, -0.03), (WHEEL_R + 0.03, -0.028), (WHEEL_R + 0.03, -0.004),
         (WHEEL_R + 0.003, 0.0), (WHEEL_R - 0.003, 0.13), (0.42, 0.13), (0.4, 0.06), (0.13, 0.06), (0.11, 0.16), (0.0, 0.16),
     ]  # fmt: skip
+    if srlib.DETAIL < 1.0:  # a coarser level turns a plainer section: the flange and the tread as they are, the web flat
+        keep = (0, 1, 3, 4, 5, 6, 7, 8, 10, 12) if fine() else (0, 4, 5, 6, 7, 12)
+        wheel = [wheel[i] for i in keep]
     for s in (-1, 1):
         steel.lathe(profile(wheel), wheel_sides(32), matrix=axes((x, s * (GAUGE / 2 - 0.005), AXLE_Z), (1, 0, 0), (0, s, 0)))
     steel.tube(Vector((x, -GAUGE / 2 + 0.03, AXLE_Z)), Vector((x, GAUGE / 2 - 0.03, AXLE_Z)), 0.09, 12)

@@ -642,6 +642,9 @@ def work_lights(parts: Parts) -> None:
 def build(parts: Parts, gemini: bool = False) -> None:
     parts.node(NAME, None, (0.0, 0.0, 0.0))
     parts.node(G, NAME, (0.0, 0.0, 0.0))
+    # (the towers' steel and their floors' rails keep four sides at every level: their members run past one another
+    # all but face to face, and a three-sided one's sloping side lies in the other's: sitelib.beam)
+    parts(G, "orange").square = parts(G, "white/rails").square = True
     base(parts)
     legs(parts)
     trusses(parts)

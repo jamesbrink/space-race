@@ -290,7 +290,7 @@ def build(parts: Parts, tracks=()) -> None:
     grid = {id(mb): Welded(mb) for mb in (lining, scorch, earth, road)}
     # (three levels of it: the grid half as fine again at the second, twice as coarse at the third. Its rim, slot, sump
     # and walls are lines of the grid at every level)
-    cell = CELL if srlib.DETAIL >= 1.0 else 1.5 * CELL if fine() else 2 * CELL
+    cell = CELL if srlib.DETAIL >= 1.0 else 1.5 * CELL if fine() else 3 * CELL
     xs = _lines(-40.0, 248.0, [-HALF - 0.3, -HALF, HALF, SLOT_END, SUMP_END, WALL_END], cell)
     ys = _lines(-104.0, 126.0, [s * v for s in (-1, 1) for v in (SLOT + WALL, SLOT, TRENCH_OUT, PIT_BASE / 2, ROAD_HALF)], cell)
     z = [[pit_z(x, y) for y in ys] for x in xs]

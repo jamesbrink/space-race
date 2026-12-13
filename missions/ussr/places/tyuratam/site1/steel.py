@@ -10,6 +10,7 @@ import math
 
 from mathutils import Vector
 
+import srlib
 from srlib import material
 
 from .site import TURN, P, Parts, beam, fine, handrail, obox
@@ -85,7 +86,7 @@ def girder(mb, a, b, up, depth: float, flange: float, *, web: float = 0.03, hole
         ]
         mb.add([tuple(P(*q)) for q in quad], [(0, 1, 2, 3)])
     cell = length / holes
-    n = 16
+    n = 16 if srlib.DETAIL >= 1.0 else 8  # (under detail 1 a hole has eight sides and no wall: the web is 3 cm thick)
     for k in range(holes):
         c = a + u * (cell * (k + 0.5))
         hx = cell / 2
@@ -103,7 +104,7 @@ def girder(mb, a, b, up, depth: float, flange: float, *, web: float = 0.03, hole
                 j = (i + 1) % m
                 quad = [inner[i] + off, outer[i] + off, outer[j] + off, inner[j] + off]
                 mb.add([tuple(P(*q)) for q in (quad if face > 0 else quad[::-1])], [(0, 1, 2, 3)])
-        for i in range(m):  # the hole's wall, seen from inside the hole
+        for i in range(m) if srlib.DETAIL >= 1.0 else ():  # the hole's wall, seen from inside the hole
             j = (i + 1) % m
             quad = [inner[i] + w * (web / 2), inner[j] + w * (web / 2), inner[j] - w * (web / 2), inner[i] - w * (web / 2)]
             mb.add([tuple(P(*q)) for q in quad], [(0, 1, 2, 3)])
