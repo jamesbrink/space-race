@@ -311,10 +311,13 @@ await scenario('detail', async () => {
     coarsest > at.shown && ends.every((s) => s.shown === coarsest && s.wanted === coarsest),
     `the two ends of the row, out of the picture, at the coarsest (levels ${framed.map((s) => s.shown).join('')})`,
   );
-  // a still row is not drawn again
-  await page.evaluate(() => window.sr.stage.stats());
+  // Measure the full interval even if the diagnostics take their own reading just before ours.
+  const since = await page.evaluate(() => window.sr.stage.sample());
   await page.waitForTimeout(1500);
-  const still = await page.evaluate(() => window.sr.stage.stats());
+  const still = await page.evaluate((start) => {
+    window.sr.stage.stats();
+    return window.sr.stage.stats(start);
+  }, since);
   check(
     still.drawn < 0.5 && still.fps > 5,
     `left alone, nothing is drawn (${still.drawn.toFixed(1)} frames a second of ${still.fps.toFixed(0)})`,

@@ -189,7 +189,7 @@ export class LineupScene {
   private frames = 0;
   private drawnFrames = 0;
   private work = 0;
-  private statsAt = performance.now();
+  private previous = this.sample();
   private readonly observer: ResizeObserver;
 
   constructor(canvas: HTMLCanvasElement, entries: readonly Entry[], host: LineupHost) {
@@ -1020,22 +1020,34 @@ export class LineupScene {
     return sum / Math.max(1, n);
   }
 
-  /** For the diagnostics readout, and tests: how fast the loop turns over, what a drawn frame costs, each vehicle's level. */
-  stats(): { fps: number; drawn: number; ms: number; triangles: number; calls: number; levels: number[]; heldMiB: number } {
-    const now = performance.now();
-    const seconds = Math.max(1e-3, (now - this.statsAt) / 1000);
-    const out = {
-      fps: this.frames / seconds,
-      drawn: this.drawnFrames / seconds,
-      ms: this.frames ? this.work / this.frames : 0,
+  /** Cumulative counts so the once-a-second readout cannot reset another observer's interval. */
+  sample() {
+    return { at: performance.now(), frames: this.frames, drawn: this.drawnFrames, work: this.work };
+  }
+
+  /** Rate and cost since the last readout, or over an independent interval starting at a given sample. */
+  stats(since = this.previous): {
+    fps: number;
+    drawn: number;
+    ms: number;
+    triangles: number;
+    calls: number;
+    levels: number[];
+    heldMiB: number;
+  } {
+    const now = this.sample();
+    if (since === this.previous) this.previous = now;
+    const seconds = Math.max(1e-3, (now.at - since.at) / 1000);
+    const frames = now.frames - since.frames;
+    return {
+      fps: frames / seconds,
+      drawn: (now.drawn - since.drawn) / seconds,
+      ms: frames ? (now.work - since.work) / frames : 0,
       triangles: this.renderer.info.render.triangles,
       calls: this.renderer.info.render.calls,
       levels: this.stands.map((s) => s.shown),
       heldMiB: this.held() / MIB,
     };
-    this.statsAt = now;
-    this.frames = this.drawnFrames = this.work = 0;
-    return out;
   }
 
   /**
