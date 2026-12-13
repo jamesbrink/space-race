@@ -148,8 +148,8 @@ def fine() -> bool:
 
 
 def far() -> bool:
-    """Whether this is the level seen only from far off (under detail 0.5): handrails and wires are left out, a stair
-    is one sloping plate, a lattice one diagonal a bay."""
+    """Whether this is the level seen only from far off (under detail 0.5): a handrail is its top rail alone, wires are
+    left out, a stair is one sloping plate, a lattice one diagonal a bay."""
     return srlib.DETAIL < 0.5
 
 
@@ -516,19 +516,16 @@ def truss(mb: MeshBuilder, corner, stations, chord: float, brace: float) -> None
 
 
 def handrail(mb: MeshBuilder, pts, height: float | None = None, post: float | None = None, rail: float | None = None) -> None:
-    """Posts and two rails along a polyline of deck-level points: 3 ft 6 in high unless told. Under detail 1 it is its
-    top rail on every third post: its line and its height, which is what is seen of it from across a pad. From far off
-    (under detail 0.5) it is left out: a rail an inch and a half through is a tenth of a pixel where that level is drawn."""
-    if far():
-        return
+    """Posts and two rails along a polyline of deck-level points: 3 ft 6 in high unless told. From far off (under
+    detail 0.5) it is its top rail alone, without posts: its line against the sky, which is what is seen of it."""
     f = foot()
     height, post, rail = (3.5 * f if height is None else height), (0.16 * f if post is None else post), (0.13 * f if rail is None else rail)
     for seg, (a, b) in enumerate(zip(pts, pts[1:])):
         a, b = Vector(a), Vector(b)
         n = max(1, round((b - a).length / (5.0 * f)))
         for k in range(1 if seg else 0, n + 1):  # a corner post belongs to the run before it
-            if not fine() and k % 3 and k != n:
-                continue
+            if far():
+                break
             p = a + (b - a) * k / n
             beam(mb, p, p + Vector((0, 0, height)), post)
         for h in (height, height * 0.5) if fine() else (height,):
@@ -739,10 +736,8 @@ def stairs(
 
 
 def stair_rails(mb: MeshBuilder, foot_at, top_at, width: float, height: float | None = None) -> None:
-    """Handrails either side of a flight built by stairs(). Under detail 1 each is its top rail on every third post,
-    and from far off (under detail 0.5) they are left out, as handrail()'s are."""
-    if far():
-        return
+    """Handrails either side of a flight built by stairs(). From far off (under detail 0.5) each is its top rail alone,
+    as handrail()'s is."""
     f = foot()
     height = 3.0 * f if height is None else height
     a, b = Vector(foot_at), Vector(top_at)
@@ -751,8 +746,8 @@ def stair_rails(mb: MeshBuilder, foot_at, top_at, width: float, height: float | 
         off = side * (s * (width / 2 + 0.06 * f))
         n = max(1, round((b - a).length / (4.5 * f)))
         for k in range(n + 1):
-            if not fine() and k % 3 and k != n:
-                continue
+            if far():
+                break
             q = a + (b - a) * k / n + off
             beam(mb, tuple(q), tuple(q + Vector((0, 0, height))), 0.13 * f)
         for h in (height, height * 0.5) if fine() else (height,):
