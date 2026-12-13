@@ -329,7 +329,7 @@ def wing(side, sign, paints):
         direction = 1 if index % 2 == 0 else -1
         hinge.location = metres((sign * 1185, -375, 420) if index == 0 else (sign * 45, -direction * width, 0))
         frame_mesh, cells, backing, ribs = (MeshBuilder() for _ in range(4))
-        box(backing, (0, direction * width / 2, height / 2), (16, width - 12, height - 16))
+        box(backing, (0, direction * width / 2, height / 2), (16, width - 16, height - 16))  # (its edges inside the side rails)
         for z in (25, height - 25):
             box(frame_mesh, (0, direction * width / 2, z), (25, width - 4, 26))
         for y in (15, width - 15):
