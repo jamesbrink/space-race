@@ -14,6 +14,7 @@ import { stagedPilot, stagedVehicle } from '../src/sim/stagedlive.ts';
 import { frameOf } from '../src/world/earthframe.ts';
 import { useEphemeris } from '../src/world/ephemeris.ts';
 import { siteFrame } from '../src/world/frames.ts';
+import { missesOf } from './misses.mjs';
 import { part } from './part.mjs';
 
 const DE440 = new Uint8Array(readFileSync(new URL('../public/ephemeris/de440.bin', import.meta.url))).slice().buffer;
@@ -76,7 +77,7 @@ for (const flight of part(flown)) {
     });
   });
 
-  test(`${flight.id}: flown by its sequence, the live ascent lets go all the record's launch vehicle does when the record's run does; by a hand on time, all of it`, () => {
+  test(`${flight.id}: flown by its sequence, the live ascent reaches its parting whole and lets go all the record's launch vehicle does when the record's run does; by a hand on time, all of it`, () => {
     useEphemeris(plan.gravity?.sphere ? DE440 : null);
     const run = orbitalRecord(flight);
     const x = steering();
@@ -104,6 +105,16 @@ for (const flight of part(flown)) {
         }
         s = v.tick(s, pilot);
       }
+      // (as flown, G and B on: the record's law and sequence take it whole to its parting, or on into the orbit it keeps it in;
+      // where the record's flight went otherwise, an engine failed or control lost (`FlightPlan.planned`), as it did; a breakup
+      // in the day's air the record's vehicle did not meet is a miss recorded with its reason, src/sim/misses.ts `aloft`)
+      const broke = missesOf(flight.id, 'aloft').breakup;
+      if (sequence && !plan.planned && !broke)
+        assert.ok(
+          !s.broke && !s.landed && (s.parted || parting > 3000),
+          `by its sequence: ${s.broke?.text ?? (s.landed ? `down at T+${s.landed.t}` : `not parted by T+${s.t}`)}`,
+        );
+      if (sequence && broke) assert.ok(s.broke && Math.abs(s.broke.t - broke.by) <= broke.slack, `its recorded breakup at T+${broke.by}`);
       flight.flies.drops.forEach((d, i) => {
         if (!d.on || !joints.has(jointOf(d)) || !(run.dropped[i] <= Math.min(s.t, s.parted?.t ?? Number.POSITIVE_INFINITY))) return;
         const at = leftOnAscent(plan, s, d.on);

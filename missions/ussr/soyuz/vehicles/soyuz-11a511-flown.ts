@@ -288,6 +288,11 @@ export function ascent11A511(day: Ascent11A511): AscentRecord {
               `NOT FOUND: the escape motor had blocks of its own to part the head block from the stack and carry it off (${MPK}, p. 82: «два многосопловых блока РДТТ (для разделения и увода ОГБ)»); what fired to carry the tower alone off at its jettison, and how hard, is not in anything read. Four tonnes-force, chosen to take a tonne clear ahead of a stack pulling 1.2 g`,
             ),
             burn: estimated(1.5, 'NOT FOUND: chosen, as above'),
+            // (to the body's -Z, as the Apollo tower's is taken: which side is not known either)
+            cant: estimated(
+              -3.784,
+              'NOT FOUND: the tower’s own motor is said to carry it off «в сторону», aside, and a tower ahead of a stack still under thrust has to be, or the stack overtakes it; how far off its axis it pushed is in nothing read. The Apollo tower jettison motor’s measured 3.784° (NASA TN D-6295, p. 19) taken as the kind’s, by judgement',
+            ),
           },
         ],
         ahead: estimated(0.4, 'its nose, at 0.5'),

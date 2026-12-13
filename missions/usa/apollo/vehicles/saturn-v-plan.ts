@@ -32,6 +32,18 @@ import { G0, P0 } from '../../../../src/world/bodies.ts';
 import { cmAero } from './command-module-aero.ts';
 import type { F1Figures, J2Figures, MixtureShift, SaturnVRecord, SiiMatch } from './saturn-v-record.ts';
 
+/**
+ * The tower jettison motor's thrust off its own axis, degrees: one of its two nozzles has the larger throat, so that the
+ * tower it carries off is thrown out of the command module's path rather than straight ahead of a stack still under
+ * thrust, which overtakes it about ten seconds on. Which side it throws to is not in anything read: here to the body's -Z
+ * (sim/shed.ts `ShedMotor.cant`, negative), by judgement: thrown to +Z, Apollo 11's stack, turning as its iterative
+ * guidance takes over, overtakes the tower half a metre off its axis; thrown to -Z every flight's passes it 13 m off or more.
+ */
+export const TOWER_JETTISON_CANT: Measure = doc(
+  -3.784,
+  'NASA TN D-6295 (B. J. Lee, Qualification evaluation of the tower jettison motor for the Apollo spacecraft program launch escape system, April 1971), pp. 2 and 19: a nominal thrust-vector angle of about 4° from the motor axis, "required for the removal of the jettisoned LES from the CM path", one nozzle throat about 16 % larger than the other; the twenty qualification motors averaged 3.784° over their web burn (3.57 to 4.19°)',
+);
+
 const IN = 0.0254;
 
 /**
@@ -384,7 +396,7 @@ export function saturnVPlan(o: SaturnVRecord): FlightPlan {
     shed('sii-skirt', 'S-II aft interstage', s2.skirt.mass, STATIONS.firstTop, STATIONS.collarTop, LOWER),
     {
       ...shed('les-jettison', 'Escape tower and boost cover', o.les.mass, STATIONS.slaTop + 162, STATIONS.tip, 78 * IN, true),
-      motors: [{ name: 'Tower jettison motor', thrust: o.les.motor.thrust, burn: o.les.motor.burn }],
+      motors: [{ name: 'Tower jettison motor', thrust: o.les.motor.thrust, burn: o.les.motor.burn, cant: TOWER_JETTISON_CANT }],
     },
     shed(
       'sii-separation',

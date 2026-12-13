@@ -15,6 +15,8 @@ const sited = flights.filter((f) => f.plan && f.site && f.flies);
 const flown = sited.filter((f, i) => (!only || f.id === only) && (!from || i >= sited.findIndex((g) => g.id === from)));
 if (!flown.length) throw new Error(`no flown flight ${only ?? ''}`);
 const { check, failures } = checks();
+/** How far off the vehicle's axis something it overtakes must be, m: more than the widest stack's radius and a tower's. */
+const CLEAR = 10;
 const browser = await launch();
 try {
   for (const flight of flown) {
@@ -48,7 +50,7 @@ try {
           console.log(`  --   ${drop.on}: does not leave on the record's run (${drop.at})`);
           continue;
         }
-        const after = (drop.under ? [0.1, 1, 3] : [0.1, 2, 10]).filter((dt) => drop.at + dt < drop.end);
+        const after = (drop.under ? [0.1, 1, 3] : [0.1, 2, 10, 30]).filter((dt) => drop.at + dt < drop.end);
         const times = [...(drop.at > 0.2 ? [drop.at - 0.1] : []), ...after.map((dt) => drop.at + dt)];
         const gaps = [];
         for (const t of times) {
@@ -83,6 +85,15 @@ try {
                 left: drop.nodes.filter((name) => onVehicle(name).some(Boolean)),
                 missing: drop.nodes.filter((_, k) => !shown[k]),
                 gap: shown[0] ? point(shown[0]).distanceTo(main.position) : null,
+                down: t >= ascent.duration,
+                // (the same, along the vehicle's long axis, its +Y, and off it)
+                ...(shown[0] &&
+                  (() => {
+                    const d = point(shown[0]).sub(main.position);
+                    const axis = main.up.clone().set(0, 1, 0).applyQuaternion(main.getWorldQuaternion(main.quaternion.clone()));
+                    const along = d.dot(axis);
+                    return { along, across: d.sub(axis.multiplyScalar(along)).length() };
+                  })()),
                 early,
               };
             },
@@ -98,14 +109,23 @@ try {
               !seen.left.length && !seen.missing.length && !seen.early.length,
               `${drop.on} at T+${t.toFixed(1)}: off the vehicle${seen.left.length ? ` (still on it: ${seen.left})` : ''}, drawn${seen.missing.length ? ` (not drawn: ${seen.missing})` : ''}${seen.early.length ? `; gone too soon: ${seen.early}` : ''}`,
             );
-            if (seen.gap !== null) gaps.push(seen.gap);
+            if (seen.gap !== null) gaps.push({ gap: seen.gap, along: seen.along, across: seen.across, down: seen.down });
           }
         }
-        // (it leaves: further off at the second look than at the first. After that it may come back: a stack still under
-        // thrust overtakes a tower let go ahead of it, as Soyuz's and the Saturn IB's do some ten seconds on, past it)
+        // It is farther from where it was on the vehicle at every look than at the one before. Or, where the vehicle is
+        // overtaking it (a tower let go ahead of a stack still under thrust: it was ahead of its place at the look before and has
+        // fallen back since), it is farther off the vehicle's axis than at the look before, and clear of the vehicle, `CLEAR`
+        // off its axis. What is let go once the vehicle is down (a hatch blown afloat) lies where it fell: no nearer than it was
+        const away = gaps.every((g, k) => {
+          if (k === 0) return g.gap >= 0;
+          const was = gaps[k - 1];
+          if (g.gap > was.gap + 0.1) return true;
+          if (g.down && was.down) return g.gap >= was.gap - 0.05;
+          return was.along > 0 && g.along < was.along && g.across > was.across + 0.1 && g.across >= CLEAR;
+        });
         check(
-          gaps.length === after.length && gaps[0] >= 0 && (gaps.length < 2 || gaps[1] > gaps[0] + 0.1),
-          `${drop.on} moves away from the vehicle: ${gaps.map((g) => g.toFixed(2)).join(' → ')} m`,
+          gaps.length === after.length && away,
+          `${drop.on} moves away from the vehicle: ${gaps.map((g) => `${g.gap.toFixed(2)} (${g.along.toFixed(1)} along, ${g.across.toFixed(1)} off)`).join(' → ')} m`,
         );
       }
       check(!errors.length, `${flight.id}: no errors on the page${errors.length ? `: ${errors.slice(0, 3).join(' | ')}` : ''}`);

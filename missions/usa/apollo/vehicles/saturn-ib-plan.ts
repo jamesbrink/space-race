@@ -40,7 +40,7 @@ import {
   spsTank,
 } from './csm-plan.ts';
 import type { H1Figures, SaturnIBRecord } from './saturn-ib-record.ts';
-import { event, j2 } from './saturn-v-plan.ts';
+import { event, j2, TOWER_JETTISON_CANT } from './saturn-v-plan.ts';
 
 const FT = 0.3048;
 const IN = 0.0254;
@@ -131,7 +131,7 @@ export function saturnIBPlan(o: SaturnIBRecord): FlightPlan {
         [12, 12, 20],
       ),
       forward: true,
-      motors: [{ name: 'Tower jettison motor', thrust: les.motor.thrust, burn: les.motor.burn }],
+      motors: [{ name: 'Tower jettison motor', thrust: les.motor.thrust, burn: les.motor.burn, cant: TOWER_JETTISON_CANT }],
     },
     // (the stage the spacecraft leaves, as a body of its own: unless the record flies it on as the target its burns are made on)
     ...(o.target && 'joint' in o.target && o.target.joint === 'spacecraft-separation'
