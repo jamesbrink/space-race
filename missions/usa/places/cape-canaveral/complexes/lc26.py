@@ -206,7 +206,7 @@ def gantry(parts: Parts) -> None:
                 ynext = b0 + (b1 - b0) * (k + 1) / n
                 beam(red, (x, y if k % 2 == 0 else ynext, HEAD), (x, ynext if k % 2 == 0 else y, top - 0.4), 0.4)
         beam(red, (sx * LEGS[1], MAST_Y, HEAD), (x, MAST_Y, HEAD), 0.8)
-    box(galv, (-4.2, b0, top - 0.25), (4.2, b1, top))
+    box(galv, (-4.2, b0 - 0.15, top - 0.25), (4.2, b1 + 0.15, top))  # (oversailing the chords' ends)
     handrail(red, [(-4.0, b0 + 0.2, top), (-4.0, b1 - 0.2, top), (4.0, b1 - 0.2, top), (4.0, b0 + 0.2, top), (-4.0, b0 + 0.2, top)])
     box(grey, (-3.0, b0 + 2.0, top), (3.0, b0 + 10.0, top + 5.5))  # the hoist's house, on the short arm
 

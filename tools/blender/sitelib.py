@@ -297,8 +297,13 @@ def _prism(mb: MeshBuilder, p0: Vector, p1: Vector, radius: float, sides: int, c
         key = tuple(round(v, 4) for v in at)
         other = next((e for e in ends.get(key, []) if e["out"].dot(out) > 0.97), None)
         if other is not None and radius <= other["radius"]:  # cut off in the stouter one's face, and left open
+            # (each one after the first 5 mm shorter, more than the grid the exported corners are rounded to: two alike
+            # cut in one plane, a K's two diagonals, would have one rim, and an edge with two faces on it going the same
+            # way reads as a face turned over. The rims are inside the stouter member either way.)
+            back = 0.005 * other.setdefault("cut", 0)
+            other["cut"] += 1
             for i in mine:
-                verts[i] = verts[i] + out * ((at - verts[i]).dot(other["out"]) / out.dot(other["out"]))
+                verts[i] = verts[i] + out * ((at - verts[i]).dot(other["out"]) / out.dot(other["out"]) - back)
             continue
         if other is not None:  # the slimmer one was built first: it is cut off in this face, and its own face goes
             mb.faces.remove(other["face"])
@@ -510,8 +515,9 @@ def handrail(mb: MeshBuilder, pts, height: float | None = None, post: float | No
 
 
 def prism(mb: MeshBuilder, outline, z0: float, z1: float, bottom: bool = True) -> None:
-    """A vertical prism over a convex outline (site units, anticlockwise from above); without `bottom`, open underneath
+    """A vertical prism over a convex outline (site units, either way round); without `bottom`, open underneath
     (it stands on something)."""
+    outline = _ccw(outline)  # (given clockwise it was inside out: a blockhouse laid out from its point is, turned half round)
     k = len(outline)
     top = [tuple(P(x, y, z1)) for x, y in outline]
     bot = [tuple(P(x, y, z0)) for x, y in outline]
@@ -946,9 +952,15 @@ def _end_triangles(loop) -> list[tuple[int, int, int]]:
     if len(keep) < 3:
         return []
     try:
-        return [(keep[a], keep[b], keep[c]) for a, b, c in ear_clip([flat[i] for i in keep])]
+        cut = [(keep[a], keep[b], keep[c]) for a, b, c in ear_clip([flat[i] for i in keep])]
     except ValueError:
         return [tuple(range(k))]
+
+    def turn(a: int, b: int, c: int) -> float:
+        return (flat[b][0] - flat[a][0]) * (flat[c][1] - flat[a][1]) - (flat[b][1] - flat[a][1]) * (flat[c][0] - flat[a][0])
+
+    way = sum(flat[a][0] * flat[b][1] - flat[b][0] * flat[a][1] for a, b in zip(keep, [*keep[1:], keep[0]]))
+    return [t if turn(*t) * way >= 0 else (t[0], t[2], t[1]) for t in cut]  # (wound as the loop is, whichever way the cutting went)
 
 
 def solid(mb: MeshBuilder, loops) -> None:

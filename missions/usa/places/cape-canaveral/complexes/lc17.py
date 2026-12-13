@@ -59,7 +59,8 @@ def pad(parts: Parts, centre) -> None:
         along = (EAST[0] * (e1 - e0) / run, EAST[1] * (e1 - e0) / run, (z1 - z0) / run)
         obox(black, a, along, (-along[2] * EAST[0], -along[2] * EAST[1], math.hypot(along[0], along[1])), (run, 33.0, 0.8))
     # the flume, 230 ft of concrete trough running east (its walls 4 ft high: estimated)
-    obox(parts(NODE, "concrete"), w(115.0, 0.0, (GROUND - FOOTING) / 2), (*EAST, 0), (0, 0, 1), (230.0, 40.0, -GROUND + FOOTING))
+    # (its floor an inch under the apron it runs out from under)
+    obox(parts(NODE, "concrete"), w(115.0, 0.0, (GROUND - FOOTING - 0.1) / 2), (*EAST, 0), (0, 0, 1), (230.0, 40.0, -GROUND + FOOTING - 0.1))
     for n in (-19.0, 19.0):
         obox(concrete, w(115.0, n, 2.0), (*EAST, 0), (0, 0, 1), (230.0, 2.0, 4.0))
     # the umbilical mast at the deck's south-east corner: a slender lattice (estimated: 78 ft above the deck)

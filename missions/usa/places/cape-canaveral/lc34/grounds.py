@@ -33,14 +33,14 @@ ROAD = [
 ]
 
 
-def road_strip(mb, pixels, width, height):
+def road_strip(mb, pixels, width, height, foot=GROUND - 0.3):
     points = [image_at(xy) for xy in pixels]
     loops = []
     for i, (x, y) in enumerate(points):
         a, b = points[max(i - 1, 0)], points[min(len(points) - 1, i + 1)]
         d = hypot(b[0] - a[0], b[1] - a[1])
         dx, dy = (b[1] - a[1]) / d * width / 2, -(b[0] - a[0]) / d * width / 2
-        loops.append([(x - dx, y - dy, GROUND - 0.3), (x - dx, y - dy, height), (x + dx, y + dy, height), (x + dx, y + dy, GROUND - 0.3)])
+        loops.append([(x - dx, y - dy, foot), (x - dx, y - dy, height), (x + dx, y + dy, height), (x + dx, y + dy, foot)])
     hull(mb, loops)
 
 
@@ -57,7 +57,8 @@ def roads(parts):
             [(693, 875), (701, 830), (681, 773), (638, 659), (606, 577), (600, 568)],
         ]
     ):
-        road_strip(parts(node, "asphalt"), pixels, 17.0 if i == 0 else 13.0, -0.17 + i * 0.015)
+        # (each a quarter inch over the one before and deeper by more: where two cross, neither's top nor underside is the other's)
+        road_strip(parts(node, "asphalt"), pixels, 17.0 if i == 0 else 13.0, -0.17 + i * 0.02, GROUND - 0.3 - i * 0.03)
     # The rails run through this concrete rectangle to the MSS parked position.
     deck(parts(node, "concrete"), -655, -496, -78, 78, -0.05, thick=0.82)
     # Sleepers under the four rail heads, only on the grade beyond the circular concrete mat.
