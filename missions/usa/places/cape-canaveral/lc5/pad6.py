@@ -150,7 +150,7 @@ def gantry(parts: Parts) -> None:
         box(deck, (-hw - 0.5, gy - hd - 0.5, za - 0.12), (hw + 0.5, gy + hd + 0.5, za + 0.5))  # its floor, standing out as a band
         for sx in (-1, 1):  # the arms it hangs from
             for y in (gy - LEG, gy + LEG):
-                beam(red, (sx * hw, y, za + 0.2), (sx * (LEG_X - LEG), y, za + 0.2), 0.5)
+                beam(red, (sx * (hw - 0.3), y, za + 0.2), (sx * (LEG_X - LEG), y, za + 0.2), 0.5)
     box(deck, (-hw - 0.5, gy - hd - 0.5, zt - 0.12), (hw + 0.5, gy + hd + 0.5, zt + 0.3))
     if fine():  # the panels' frame: uprights and a rail at mid height on each face, proud of the skin
         for n in range(3):
@@ -193,7 +193,7 @@ def gantry(parts: Parts) -> None:
             beam(white, (x + dx, LOWER[1], z), (x + dx, gy + LEG, z), 0.1)
     for sx in (-1, 1):
         for y in (gy - LEG, gy + LEG):
-            beam(red, (sx * (hw + 2.0), y, low - 0.2), (sx * (LEG_X - LEG), y, low - 0.2), 0.5)
+            beam(red, (sx * (hw + 1.7), y, low - 0.2), (sx * (LEG_X - LEG), y, low - 0.2), 0.5)  # (its end in the deck, not in its edge)
     # the umbilical hanging in a loop under the deck (F19_008)
     cable = parts(g, "cable", True)
     path = [

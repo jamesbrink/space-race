@@ -226,7 +226,7 @@ def build(parts: Parts) -> None:
     wall_door(
         parts, f"{g}_SideDoor", g, side6, *SIDE_DOOR, FLOOR, FLOOR + 7.0, depth=0.2, thick=0.25, frame=False, fittings="lever"
     )  # the plate door on the pad 6 side
-    side6.box(parts(g, "blast/doorframe"), SIDE_DOOR[0] - 0.25, SIDE_DOOR[1] + 0.25, -0.15, 0.15, FLOOR + 7.0, FLOOR + 7.35)
+    side6.box(parts(g, "blast/doorframe"), SIDE_DOOR[0] - 0.25, SIDE_DOOR[1] + 0.25, -0.15, 0.15, FLOOR + 6.95, FLOOR + 7.35)
     side6.box(parts(g, "concrete/step"), SIDE_DOOR[0] - 0.5, SIDE_DOOR[1] + 0.5, -3.0, 0.0, APRON - 0.5, FLOOR - 0.42)
     for s, zb, size in ((12.0, 3.4, (1.2, 1.8)), (15.5, 3.0, (1.6, 2.4)), (20.5, 3.6, (1.0, 1.2))):  # switch and junction boxes
         side6.box(grey, s, s + size[0], -0.45, 0.1, zb, zb + size[1])

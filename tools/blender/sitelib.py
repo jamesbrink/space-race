@@ -243,10 +243,22 @@ class Parts:
 # --------------------------------------------------------------------------- helpers
 
 
-def box(mb: MeshBuilder, lo, hi) -> None:
-    """Axis-aligned box from corner to corner, site units."""
+def box(mb: MeshBuilder, lo, hi, bottom: bool = True) -> None:
+    """Axis-aligned box from corner to corner, site units. Without `bottom` it has no underside: paving, ballast, a
+    footing, whose underside is in the ground with every other's."""
     lo, hi = Vector(lo), Vector(hi)
-    mb.box(tuple(abs(v) * UNIT for v in hi - lo), Matrix.Translation((lo + hi) / 2 * UNIT))
+    if bottom:
+        mb.box(tuple(abs(v) * UNIT for v in hi - lo), Matrix.Translation((lo + hi) / 2 * UNIT))
+        return
+    (x0, x1), (y0, y1), (z0, z1) = (sorted((lo[i] * UNIT, hi[i] * UNIT)) for i in range(3))
+    for quad in (
+        [(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)],
+        [(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)],
+        [(x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1)],
+        [(x1, y1, z0), (x0, y1, z0), (x0, y1, z1), (x1, y1, z1)],
+        [(x0, y1, z0), (x0, y0, z0), (x0, y0, z1), (x0, y1, z1)],
+    ):
+        mb.add(quad, [(0, 1, 2, 3)])
 
 
 # What a coarser level of detail leaves out of a straight member (metres across): under detail 1 the ends of anything
@@ -339,6 +351,34 @@ def _thinned(across: float, length: float, c0: bool, c1: bool, sides: int) -> tu
     elif srlib.DETAIL < 1.0 and across < SLIM:
         sides = min(sides, 4 if across < WIRY else 5)
     return c0, c1, sides
+
+
+def hose(mb: MeshBuilder, points, radius: float, sides: int = 6) -> None:
+    """A round hose or cable through `points` (site units), bent at each: one ring at every point, square to the way the
+    hose runs there, each ring carried on from the last without turning about the hose (so no ring is turned over
+    against its neighbour, as one laid out from a fixed direction is where the hose runs along that direction). The
+    points are the caller's to space: a bend's inner side is clean while they are further apart than the hose is thick."""
+    pts = [P(*p) for p in points]
+    sides = max(3, min(sides, srlib._segs(sides)))
+    r = radius * UNIT
+    t = (pts[1] - pts[0]).normalized()
+    u = srlib.basis(t)[0]
+    start = len(mb.verts)
+    for k, p in enumerate(pts):
+        nxt = (pts[min(len(pts) - 1, k + 1)] - pts[max(0, k - 1)]).normalized()
+        u = t.rotation_difference(nxt) @ u
+        t = nxt
+        v = t.cross(u)
+        for j in range(sides):
+            a = math.tau * j / sides
+            mb.verts.append(tuple(p + (u * math.cos(a) + v * math.sin(a)) * r))
+            mb.uvs.append((j / sides, k))
+    for k in range(len(pts) - 1):
+        for j in range(sides):
+            a, b = start + k * sides + j, start + k * sides + (j + 1) % sides
+            mb.faces.append((a, b, b + sides, a + sides))
+    mb.faces.append(tuple(start + j for j in reversed(range(sides))))
+    mb.faces.append(tuple(start + (len(pts) - 1) * sides + j for j in range(sides)))
 
 
 def pipe(mb: MeshBuilder, a, b, radius: float, sides: int = 8, caps: bool | tuple[bool, bool] = True) -> None:
@@ -469,13 +509,15 @@ def handrail(mb: MeshBuilder, pts, height: float | None = None, post: float | No
             beam(mb, a + Vector((0, 0, h)), b + Vector((0, 0, h)), rail)
 
 
-def prism(mb: MeshBuilder, outline, z0: float, z1: float) -> None:
-    """A vertical prism over a convex outline (site units, anticlockwise from above)."""
+def prism(mb: MeshBuilder, outline, z0: float, z1: float, bottom: bool = True) -> None:
+    """A vertical prism over a convex outline (site units, anticlockwise from above); without `bottom`, open underneath
+    (it stands on something)."""
     k = len(outline)
     top = [tuple(P(x, y, z1)) for x, y in outline]
     bot = [tuple(P(x, y, z0)) for x, y in outline]
     mb.add(top, [tuple(range(k))])
-    mb.add(bot, [tuple(reversed(range(k)))])
+    if bottom:
+        mb.add(bot, [tuple(reversed(range(k)))])
     for i in range(k):
         j = (i + 1) % k
         mb.add([bot[i], bot[j], top[j], top[i]], [(0, 1, 2, 3)])
@@ -880,6 +922,35 @@ def wall_door(
             w.box(steel, s0 + lap, s1 - lap, d0, d1, head - lap, head + b)
 
 
+def _end_triangles(loop) -> list[tuple[int, int, int]]:
+    """Triangles over a flat loop of points (metres), as indices into it, wound as the loop is. Points that add
+    nothing to its outline (one on the line between its neighbours, or on top of the last) are left out of them."""
+    k = len(loop)
+    normal = Vector((0.0, 0.0, 0.0))
+    for a, b in zip(loop, [*loop[1:], loop[0]]):
+        normal += a.cross(b)
+    if normal.length < 1e-12:
+        return []
+    u, v, _ = srlib.basis(normal)
+    flat = [(p.dot(u), p.dot(v)) for p in loop]
+    keep = list(range(k))
+    changed = True
+    while changed and len(keep) > 3:
+        changed = False
+        for at in range(len(keep)):
+            (ax, ay), (bx, by), (cx, cy) = flat[keep[at - 1]], flat[keep[at]], flat[keep[(at + 1) % len(keep)]]
+            if abs((bx - ax) * (cy - by) - (by - ay) * (cx - bx)) < 1e-9 * max(1.0, math.hypot(cx - ax, cy - ay)):
+                keep.pop(at)
+                changed = True
+                break
+    if len(keep) < 3:
+        return []
+    try:
+        return [(keep[a], keep[b], keep[c]) for a, b, c in ear_clip([flat[i] for i in keep])]
+    except ValueError:
+        return [tuple(range(k))]
+
+
 def solid(mb: MeshBuilder, loops) -> None:
     """A closed skin over a row of loops (site units), facing outward whichever way the loops
     wind: a curved rail, a bank of ballast, anything swept along a path."""
@@ -890,8 +961,10 @@ def solid(mb: MeshBuilder, loops) -> None:
         for i in range(k):
             j = (i + 1) % k
             faces.append((s * k + i, s * k + j, (s + 1) * k + j, (s + 1) * k + i))
-    faces.append(tuple(reversed(range(k))))
-    faces.append(tuple(range(len(verts) - k, len(verts))))
+    # each end as triangles of its own, and none on a run of points in one line (a planed switch rail's flank): left
+    # to Blender, an end with such a run is cut into slivers of no area lying in one another
+    faces += [tuple(reversed(t)) for t in _end_triangles(verts[:k])]
+    faces += [tuple(len(verts) - k + i for i in t) for t in _end_triangles(verts[-k:])]
     vol = 0.0
     for f_ in faces:
         for a in range(1, len(f_) - 1):
@@ -1456,7 +1529,7 @@ def frog(body: MeshBuilder, tops: MeshBuilder, o, da, ga: int, db, gb: int, top:
         cell = [p for k, p in enumerate(cell) if (Vector(p) - Vector(cell[k - 1])).length > 1e-6]
         edge = max((Vector(p) - Vector(cell[k - 1])).length for k, p in enumerate(cell))
         if len(cell) >= 3 and 2 * abs(_area(cell)) / edge > 0.01 * foot() and running(cell):  # no slivers: their sides would fight
-            prism(tops, _ccw(cell), zb - 0.5 * i, top)
+            prism(tops, _ccw(cell), zb, top, bottom=False)  # standing on the casting: a side let into it lay in the casting's own
     prism(body, outline, top - (RAIL_HEIGHT + PLATE[2] + 0.3) * i, zb)  # down into the sleepers
 
 
