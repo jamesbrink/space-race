@@ -148,7 +148,7 @@ def fine() -> bool:
 
 
 def far() -> bool:
-    """Whether this is the level seen only from far off (under detail 0.5): a handrail is its top rail on every other
+    """Whether this is the level seen only from far off (under detail 0.5): a handrail is its top rail on every third
     post, a stair one sloping plate, a lattice one diagonal a bay, a wire left out."""
     return srlib.DETAIL < 0.5
 
@@ -471,14 +471,18 @@ def lattice(mb: MeshBuilder, corner, levels, col: float, brace: float, faces=(0,
     for n, (z0, z1) in enumerate(zip(levels, levels[1:])):
         for i in range(4):  # a leg is drawn bay by bay, so it follows a tower that changes slope; only its two ends are closed
             beam(mb, corner(i, z0), corner(i, z1), col, caps=(n == 0, n == last))
+        # A girt's or a diagonal's end is on a leg's axis, inside the leg, which is the stouter: it is closed only at the
+        # tower's foot and head, where the leg ends too. (Closed everywhere, two that met at one corner, a K's diagonals,
+        # each had an end in the other's.)
+        slim = brace < col
         for i in faces:
             j = (i + 1) % 4
-            beam(mb, corner(i, z1), corner(j, z1), brace)
+            beam(mb, corner(i, z1), corner(j, z1), brace, caps=not slim or n == last)
             # (from far off one diagonal a bay, turn about: the tower is as open, its legs and girts every level's)
             if not far() or (n + i) % 2 == 0:
-                beam(mb, corner(i, z0), corner(j, z1), brace * 0.8)
+                beam(mb, corner(i, z0), corner(j, z1), brace * 0.8, caps=(not slim or n == 0, not slim or n == last))
             if not far() or (n + i) % 2 == 1:
-                beam(mb, corner(j, z0), corner(i, z1), brace * 0.8)
+                beam(mb, corner(j, z0), corner(i, z1), brace * 0.8, caps=(not slim or n == 0, not slim or n == last))
 
 
 def truss(mb: MeshBuilder, corner, stations, chord: float, brace: float) -> None:
@@ -488,25 +492,26 @@ def truss(mb: MeshBuilder, corner, stations, chord: float, brace: float) -> None
     for n, (s0, s1) in enumerate(zip(stations, stations[1:])):
         for i in range(4):
             beam(mb, corner(i, s0), corner(i, s1), chord, caps=(n == 0, n == last))
-    for s in stations:
+    slim = brace < chord  # (as lattice: a brace's end is inside the chord it runs to, but at the truss's two ends)
+    for k, s in enumerate(stations):
         for i in range(4):
-            beam(mb, corner(i, s), corner((i + 1) % 4, s), brace)
+            beam(mb, corner(i, s), corner((i + 1) % 4, s), brace, caps=not slim or k in (0, len(stations) - 1))
     for n, (s0, s1) in enumerate(zip(stations, stations[1:])):
         for i in range(4):
             a, b = (i, (i + 1) % 4) if n % 2 == 0 else ((i + 1) % 4, i)
-            beam(mb, corner(a, s0), corner(b, s1), brace * 0.85)
+            beam(mb, corner(a, s0), corner(b, s1), brace * 0.85, caps=(not slim or n == 0, not slim or n == last))
 
 
 def handrail(mb: MeshBuilder, pts, height: float | None = None, post: float | None = None, rail: float | None = None) -> None:
     """Posts and two rails along a polyline of deck-level points: 3 ft 6 in high unless told. From far off (under
-    detail 0.5) it is its top rail on every other post: its line and its height, which is what is seen of it."""
+    detail 0.5) it is its top rail on every third post: its line and its height, which is what is seen of it."""
     f = foot()
     height, post, rail = (3.5 * f if height is None else height), (0.16 * f if post is None else post), (0.13 * f if rail is None else rail)
     for seg, (a, b) in enumerate(zip(pts, pts[1:])):
         a, b = Vector(a), Vector(b)
         n = max(1, round((b - a).length / (5.0 * f)))
         for k in range(1 if seg else 0, n + 1):  # a corner post belongs to the run before it
-            if far() and k % 2 and k != n:
+            if far() and k % 3 and k != n:
                 continue
             p = a + (b - a) * k / n
             beam(mb, p, p + Vector((0, 0, height)), post)
@@ -698,9 +703,15 @@ def stairs(
         obox(mb, tuple((lo + hi) / 2), tuple(d), tuple(d.cross(side)), ((hi - lo).length, width, tread_t))
     for k in range(1, n) if not far() else ():  # the nth riser lands on the upper floor
         c = a + run * ((k - 0.5) / (n - 1)) + Vector((0, 0, (b.z - a.z) * k / n - tread_t / 2))
-        obox(
-            mb, tuple(c), tuple(along), (0, 0, 1), (run.length / (n - 1) + 0.2 * f, width, tread_t)
-        )  # each tread laps the one below: no gap to fall through
+        size = (run.length / (n - 1) + 0.2 * f, width, tread_t)  # each tread laps the one below: no gap to fall through
+        if srlib.DETAIL >= 1.0:
+            obox(mb, tuple(c), tuple(along), (0, 0, 1), size)
+            continue
+        # under detail 1 a tread has no ends: each is a hair off its stringer's inner face, and is not seen past it
+        hx, hy, hz = along * (size[0] / 2 * UNIT), side * (width / 2 * UNIT), Vector((0, 0, tread_t / 2 * UNIT))
+        o = P(*c)
+        ring = [o - hx - hz, o + hx - hz, o + hx + hz, o - hx + hz]  # round the tread's section: under, front, top, back
+        mb.add([tuple(p + hy * e) for e in (-1, 1) for p in ring], [(i, 4 + i, 4 + (i + 1) % 4, (i + 1) % 4) for i in range(4)])
     for s in (-1, 1):
         lo = a + side * (s * (width / 2 + 0.06 * f)) + Vector((0, 0, 0.1 * f))
         hi = b + side * (s * (width / 2 + 0.06 * f)) + Vector((0, 0, -0.25 * f))
@@ -711,7 +722,7 @@ def stairs(
 
 def stair_rails(mb: MeshBuilder, foot_at, top_at, width: float, height: float | None = None) -> None:
     """Handrails either side of a flight built by stairs(). From far off (under detail 0.5) each is its top rail on
-    every other post, as handrail()'s is."""
+    every third post, as handrail()'s is."""
     f = foot()
     height = 3.0 * f if height is None else height
     a, b = Vector(foot_at), Vector(top_at)
@@ -720,7 +731,7 @@ def stair_rails(mb: MeshBuilder, foot_at, top_at, width: float, height: float | 
         off = side * (s * (width / 2 + 0.06 * f))
         n = max(1, round((b - a).length / (4.5 * f)))
         for k in range(n + 1):
-            if far() and k % 2 and k != n:
+            if far() and k % 3 and k != n:
                 continue
             q = a + (b - a) * k / n + off
             beam(mb, tuple(q), tuple(q + Vector((0, 0, height))), 0.13 * f)
