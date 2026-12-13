@@ -446,6 +446,8 @@ tools/
   lod-thresholds.mjs                  each model's and piece's own level-of-detail thresholds, kept in model/<name>.lod.json, put into the GLB's extras
   lod-measure.mjs                     the measuring behind lod-thresholds.mjs, in a browser: each model and piece, at each level, against distance
   site-audit.mjs                      every sited flight's models put together as the page stands them at its opening instant (the vehicle on its pad, the pad in its place, the neighbours), and the faces of two models that fight for depth (tests/sites.test.mjs)
+  model-audit-baseline.json           the audit's findings each model is still allowed while the catalogue is rebuilt: only goes down, to be empty
+  site-audit-baseline.json            the same for each sited flight's models put together
   model-audit.mjs                     every committed model at every level read back and held to what a model must be: no faces fighting for depth, none turned over or inside out, nothing see-through but glass, each level there, lighter and the same size (`pnpm models:audit`; tests/models.test.mjs; build-model.mjs runs it on what it built)
   model-sheet.mjs                     the models' contact sheet (`pnpm models:sheet [regex]`): every model's three levels from five sides, as drawn and with back faces coloured (red where single-sided), the audit's findings painted with `--audit`; a PNG a model and an index.html (node_modules/.sheet/)
   sheet/index.html, sheet/sheet.js    the page model-sheet.mjs draws in: the GLBs loaded as the viewer loads them, a plain studio light, one model at a time
