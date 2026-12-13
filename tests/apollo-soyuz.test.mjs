@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { flight } from '../missions/usa/apollo/flights/apollo-soyuz/flight.ts';
+import { flight as soyuz } from '../missions/ussr/soyuz/flights/soyuz-19/flight.ts';
 import { lacks, plinths } from '../src/app/address.ts';
 import { craftNodes, headingsOf, keyFigures } from '../src/app/lineup/row.ts';
 import { assertAdapterClearance, assertEnclosureClearance } from './apollo-adapter-clearance.mjs';
@@ -64,3 +65,13 @@ for (const level of ['', '.lod1', '.lod2']) {
     }
   });
 }
+
+test('both records place the two captures and releases at the same instants on different launch clocks', () => {
+  const instants = (f) => new Set(f.timeline.map(({ t }) => new Date(Date.parse(f.launch) + t * 1000).toISOString()));
+  for (const record of [flight, soyuz]) {
+    const events = instants(record);
+    for (const time of ['1975-07-17T16:09:09.000Z', '1975-07-19T12:03:20.000Z', '1975-07-19T12:33:39.000Z', '1975-07-19T15:26:12.000Z'])
+      assert.ok(events.has(time), record.id + ' ' + time);
+  }
+  assert.equal(Date.parse(flight.launch) - Date.parse(soyuz.launch), 7.5 * 3600000);
+});

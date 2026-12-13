@@ -145,7 +145,11 @@ test('the completed Apollo and Soyuz launch sites retain their historical pad an
   const groups = [
     ['usa/apollo', ['apollo-8', 'apollo-9'], 'Kennedy Space Center, Launch Complex 39A'],
     ['usa/apollo', ['apollo-10'], 'Kennedy Space Center, Launch Complex 39B'],
-    ['ussr/soyuz', ['soyuz-1', 'soyuz-10', 'soyuz-12', 'soyuz-16', 'soyuz-t-2'], 'Tyuratam (Baikonur), Site 1'],
+    [
+      'ussr/soyuz',
+      ['soyuz-1', 'soyuz-2', 'soyuz-5', 'soyuz-10', 'soyuz-12', 'soyuz-16', 'soyuz-19', 'soyuz-t-2'],
+      'Tyuratam (Baikonur), Site 1',
+    ],
     ['ussr/soyuz', ['soyuz-3', 'soyuz-4'], 'Tyuratam (Baikonur), Site 31'],
   ];
   for (const [program, names, pad] of groups) {

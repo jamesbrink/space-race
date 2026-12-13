@@ -1270,6 +1270,14 @@ export const STORIES: Readonly<Record<string, FlightStory>> = {
       confidence: 'documented',
     },
   },
+  'ussr/soyuz/soyuz-2': {
+    flight: 'ussr/soyuz/soyuz-2',
+    headline: 'A target in the dark',
+    story:
+      'The first Soyuz 2 had been due to take three cosmonauts up to Komarov in 1967. That launch was cancelled. The ship that flew under the name a year later carried no crew. Beregovoy reached it on his first orbit in Soyuz 3, but could not line up the two ships in the dark. The empty capsule came home two days before he did.',
+    firsts: [],
+    source: 'NASA, 50 Years Ago, Soviets Return Cosmonauts to Space. Portree, Mir Hardware Heritage, §1.3.3.',
+  },
   'ussr/soyuz/soyuz-3': {
     flight: 'ussr/soyuz/soyuz-3',
     headline: 'Soyuz flies again, and misses its docking',
@@ -1438,6 +1446,19 @@ export const STORIES: Readonly<Record<string, FlightStory>> = {
     named: {
       why: 'Буран (Buran), “blizzard”, was the crew’s radio call sign. Filipchenko had also used it on Soyuz 7.',
       source: 'NASA, Mir Hardware Heritage, §1.9.3; Astronaut.ru, Soviet and Russian spacecraft crew call signs, Soyuz 7 and Soyuz 16',
+      confidence: 'documented',
+    },
+  },
+  'ussr/soyuz/soyuz-19': {
+    flight: 'ussr/soyuz/soyuz-19',
+    headline: 'Two dockings and an eclipse',
+    story:
+      'Leonov and Kubasov launched seven and a half hours before Apollo. On the first approach the astronauts extended their capture ring. Two days later they backed away and put Apollo between Soyuz and the Sun so the cosmonauts could photograph the corona. When they came together again, it was Soyuz that extended its ring.',
+    firsts: [],
+    source: 'Apollo Soyuz Mission Evaluation Report, JSC-10607, §§3–4 and 6.1.9.',
+    named: {
+      why: 'The crew used the name of their spacecraft over the radio.',
+      source: 'Portree, Mir Hardware Heritage, §1.9, Soyuz 19 entry.',
       confidence: 'documented',
     },
   },
@@ -2200,7 +2221,7 @@ export const PEOPLE: readonly Person[] = [
     born: '1934-05-30',
     died: '2019-10-11',
     nation: 'USSR',
-    flights: ['ussr/voskhod/voskhod-2'],
+    flights: ['ussr/voskhod/voskhod-2', 'ussr/soyuz/soyuz-19'],
     bio:
       'An Air Force pilot from the Kemerovo region of Siberia, the first person to go outside a spacecraft. His crew was to have flown Soyuz 11 and ' +
       'was stood down two days before it; in 1975 he commanded Soyuz 19, the Soviet half of the Apollo–Soyuz flight.',
@@ -2298,7 +2319,7 @@ export const PEOPLE: readonly Person[] = [
     born: '1935-01-07',
     died: '2014-02-19',
     nation: 'USSR',
-    flights: ['ussr/soyuz/soyuz-6'],
+    flights: ['ussr/soyuz/soyuz-6', 'ussr/soyuz/soyuz-19'],
     bio:
       'An engineer from Korolev’s bureau who ran the first welding in space on Soyuz 6. His grounding by the doctors days ' +
       'before Soyuz 11 stood down Leonov’s whole crew. He flew with Leonov in 1975 on Soyuz 19, and once more in 1980.',

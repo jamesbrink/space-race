@@ -77,7 +77,7 @@ def couches(parent, pilot, port, starboard, *, seated_figure, omitted_couch):
             shells.tube((x - 215, y, z), (x + 215, y, z), 21, 16)
             for side in (-1, 1):
                 shells.tube((x + side * 165, y, z), (x + side * 165, y, 2540), 17, 14)
-        if x and not wearer:
+        if not wearer:
             for side in (-1, 1):
                 straps.ribbon([(x + side * 122, -460 * scale, 2660), (x + side * 92, -270 * scale, 2600), (x + side * 36, -30, 2585)], (1, 0, 0), 36)
     hung(shells, "Kazbek_Frames", mats["frame"], parent)
@@ -212,7 +212,7 @@ def build(
     crewed_outboard = port is not None or starboard is not None
     lamp_position = LAMP_WITH_OUTBOARD_CREW if crewed_outboard else LAMP
     fittings(cabin, lamp_position, crewed_outboard=crewed_outboard)
-    couches(seats, pilot or flight_suit.KOMAROV, port, starboard, seated_figure=seated_figure, omitted_couch=omitted_couch)
+    couches(seats, pilot, port, starboard, seated_figure=seated_figure, omitted_couch=omitted_couch)
     if hand_controls:
         rendezvous_controls(cabin, crewed_outboard=crewed_outboard)
     bpy.context.view_layer.update()

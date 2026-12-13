@@ -1,4 +1,4 @@
-"""Early 7K-OK(A) in launch configuration. Stations in mm from the aft end.
+"""Early 7K-OK in launch configuration. Stations in mm from the aft end.
 See the flight's spacecraft.md for the sources of the envelopes and the estimated fittings.
 """
 
@@ -130,7 +130,7 @@ def cine_camera(parent, paints):
     grip.build("BO_CineCameraRestraints", paints["back"], parent)
 
 
-def orbit(paints, *, broadcast_room=False):
+def orbit(paints, *, broadcast_room=False, passive=False):
     module = group("OrbitalModule")
     # Two hemispheres on a 300 mm belt. Their ideal poles lie at 4480 and 6980.
     lower = [(1100 * math.cos(math.radians(a)), 5580 + 1100 * math.sin(math.radians(a))) for a in range(-70, 1, 5)]
@@ -171,6 +171,14 @@ def orbit(paints, *, broadcast_room=False):
                 rod(desk, (522, y, 5240), (329, y, 5379), 13)
             desk.build("BO_Worktable", finish, module)
             cine_camera(module, paints)
+    if passive:
+        receiving_cone(paints)
+    else:
+        active_probe(paints)
+    igla_antenna(paints)
+
+
+def active_probe(paints):
     probe = group("DockingProbe")
     surface(probe, "SSVP_ClosedCompartment", paints["foil"], [(777, 6656), (773, 6690), (539, 6920), (548, 6952), (548, 6978), (0, 6978)])
     surface(probe, "SSVP_Face", paints["alloy"], [(537, 6968), (557, 6968), (557, 6980), (510, 6980), (510, 6970)])
@@ -184,7 +192,45 @@ def orbit(paints, *, broadcast_room=False):
     for i in range(6):
         rod(braces, polar(340, i * 60, 6982), polar(85, i * 60, 7070), 12)
     braces.build("SSVP_ProbeStays", paints["foil"], probe)
-    igla_antenna(paints)
+
+
+# Portree, Mir Hardware Heritage, fig. 1-8. Stations and fittings estimated from the section.
+PASSIVE_FACE = 7190
+
+
+def receiving_cone(paints):
+    """Longer closed frustum, annular contact face and a blind socket. No crew tunnel."""
+    cone = group("DockingCone")
+    face = PASSIVE_FACE
+    surface(cone, "Drogue_Frustum", paints["foil"], [(777, 6656), (773, 6690), (550, 7106), (545, face - 26), (492, face - 26)])
+    surface(
+        cone,
+        "Drogue_MatingRing",
+        paints["alloy"],
+        [
+            (540, face - 30),
+            (557, face - 30),
+            (557, face),
+            (545, face),
+            (545, face - 17),
+            (479, face - 17),
+            (479, face),
+            (468, face),
+            (468, face - 21),
+        ],
+    )
+    surface(cone, "Drogue_Guide", paints["back"], [(475, face - 4), (451, face - 22), (82, 6812), (71, 6790)])
+    surface(cone, "Drogue_Socket", paints["alloy"], [(84, 6805), (74, 6817), (51, 6817), (49, 6684), (0, 6684)], sides=48)
+    contacts, recesses, catches = MeshBuilder(), MeshBuilder(), MeshBuilder()
+    for i in range(8):
+        az = 45 * i
+        recesses.disc(metres(polar(512, az, face - 15)), (0, 0, 1), 0.027, 0.009, 16)
+        contacts.disc(metres(polar(512, az, face - 9)), (0, 0, 1), 0.016, 0.006, 16)
+    for az in (0, 120, 240):
+        rod(catches, polar(59, az, 6735), polar(34, az, 6757), 10)
+    recesses.build("Drogue_Insulators", paints["dark"], cone)
+    contacts.build("Drogue_Contacts", paints["foil"], cone)
+    catches.build("Drogue_Catches", paints["alloy"], cone)
 
 
 def igla_antenna(paints):
@@ -372,6 +418,7 @@ def wing(side, sign, paints):
 
 
 def build(pilot=None, *, october_1968=False):
+    import flight_suit
     import soyuz_cabin
 
     paints = palette()
@@ -383,5 +430,18 @@ def build(pilot=None, *, october_1968=False):
         infrared_vertical(paints)
     wing("Left", -1, paints)
     wing("Right", 1, paints)
-    soyuz_cabin.build(pilot, hand_controls=october_1968)
+    soyuz_cabin.build(pilot or flight_suit.KOMAROV, hand_controls=october_1968)
     return "7.600 m aft end to probe tip, 6.980 m body, 2.720 m aft skirt"
+
+
+def eva_handrails(paints):
+    """January 1969 transfer path. Tube sizes and attachment points reconstructed."""
+    rails = MeshBuilder()
+    # Run inward of the rendezvous lamps toward the existing grab bars beside the hatch.
+    for az in (-126, -54):
+        points = [polar(radius, az, z) for radius, z in ((1070, 5860), (1162, 5910), (1130, 6250), (998, 6520), (862, 6660))]
+        for a, b in zip(points, points[1:]):
+            rod(rails, a, b, 12)
+        for radius, z in ((1130, 6250), (998, 6520), (862, 6660)):
+            rod(rails, polar(radius, az, z), polar(radius - 115, az, z - 34), 10)
+    rails.build("BO_EvaRailTubes", paints["alloy"], group("EvaHandrails"))

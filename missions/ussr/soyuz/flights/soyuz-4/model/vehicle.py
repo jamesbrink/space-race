@@ -15,7 +15,7 @@ import soyuz_7kok  # noqa: E402
 import soyuz_11a511  # noqa: E402
 import soyuz_cabin  # noqa: E402
 from flight_suit import Wearer  # noqa: E402
-from srlib import MeshBuilder, group, run  # noqa: E402
+from srlib import run  # noqa: E402
 
 # Flight clothing and stature reconstructed from period photography.
 PILOT = Wearer("Shatalov", contrasting_headset=True)
@@ -30,15 +30,7 @@ def build() -> str:
     soyuz_7kok.infrared_vertical(paints)
     soyuz_7kok.wing("Left", -1, paints)
     soyuz_7kok.wing("Right", 1, paints)
-    rails = MeshBuilder()
-    # Run inward of the rendezvous lamps toward the existing grab bars beside the hatch.
-    for az in (-126, -54):
-        points = [soyuz_7kok.polar(radius, az, z) for radius, z in ((1070, 5860), (1162, 5910), (1130, 6250), (998, 6520), (862, 6660))]
-        for a, b in zip(points, points[1:]):
-            soyuz_7kok.rod(rails, a, b, 12)
-        for radius, z in ((1130, 6250), (998, 6520), (862, 6660)):
-            soyuz_7kok.rod(rails, soyuz_7kok.polar(radius, az, z), soyuz_7kok.polar(radius - 115, az, z - 34), 10)
-    rails.build("BO_EvaRailTubes", paints["alloy"], group("EvaHandrails"))
+    soyuz_7kok.eva_handrails(paints)
     soyuz_cabin.build(PILOT, hand_controls=True)
     return soyuz_11a511.build(soyuz_7kok.BOARDING_HATCH_AZIMUTH, soyuz_7kok.BOARDING_HATCH_STATION)
 

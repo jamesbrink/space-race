@@ -5,15 +5,29 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { Box3, Vector3 } from 'three';
 import { flight as soyuz1 } from '../missions/ussr/soyuz/flights/soyuz-1/flight.ts';
+import { flight as soyuz2 } from '../missions/ussr/soyuz/flights/soyuz-2/flight.ts';
 import { flight as soyuz3 } from '../missions/ussr/soyuz/flights/soyuz-3/flight.ts';
 import { flight as soyuz4 } from '../missions/ussr/soyuz/flights/soyuz-4/flight.ts';
+import { flight as soyuz5 } from '../missions/ussr/soyuz/flights/soyuz-5/flight.ts';
 import { flight as soyuz10 } from '../missions/ussr/soyuz/flights/soyuz-10/flight.ts';
 import { flight as soyuz12 } from '../missions/ussr/soyuz/flights/soyuz-12/flight.ts';
 import { flight as soyuz16 } from '../missions/ussr/soyuz/flights/soyuz-16/flight.ts';
+import { flight as soyuz19 } from '../missions/ussr/soyuz/flights/soyuz-19/flight.ts';
 import { flight as soyuzT2 } from '../missions/ussr/soyuz/flights/soyuz-t-2/flight.ts';
 import { plinths } from '../src/app/address.ts';
 import { Exploder } from '../src/viewer/explode.ts';
 import { framesOf, hierarchy } from './glb.mjs';
+
+test('the Soyuz pairs show the same encounter on both mission clocks', () => {
+  const utc = (flight) => new Set(flight.timeline.map(({ t }) => Date.parse(flight.launch) + t * 1000));
+  assert.ok(utc(soyuz2).has(Date.parse(soyuz3.launch)));
+  for (const flight of [soyuz2, soyuz3]) assert.ok(utc(flight).has(Date.UTC(1968, 9, 26, 9, 15)));
+  for (const flight of [soyuz4, soyuz5]) {
+    const events = utc(flight);
+    assert.ok(events.has(Date.UTC(1969, 0, 16, 8, 20)));
+    assert.ok(events.has(Date.UTC(1969, 0, 16, 12, 55)));
+  }
+});
 
 function boundsOf(gltf) {
   const meshBounds = gltf.meshes.map((mesh) =>
@@ -33,11 +47,15 @@ function boundsOf(gltf) {
 
 for (const [flight, leftOpens] of [
   [soyuz1, false],
+  [soyuz2, true],
+  [soyuz5, true],
   [soyuz3, true],
   [soyuz4, true],
   [soyuz10, true],
 ]) {
   const model = flight.models[0];
+  const passive = flight === soyuz2 || flight === soyuz5;
+  const joint = passive ? 'DockingCone' : 'DockingProbe';
   for (const suffix of ['', '.lod1', '.lod2']) {
     test(`${flight.designation}${suffix}: the flown wings unfold and fittings follow their modules`, () => {
       const file = new URL(`../public/${model.url.replace('.glb', `${suffix}.glb`)}`, import.meta.url);
@@ -48,22 +66,36 @@ for (const [flight, leftOpens] of [
       const bounds = boundsOf(gltf);
       const relative = (part, parent) =>
         root.getObjectByName(part).getWorldPosition(new Vector3()).sub(root.getObjectByName(parent).getWorldPosition(new Vector3()));
+      if (passive) {
+        assert.equal(root.getObjectByName('DockingProbe'), undefined);
+        assert.ok(root.getObjectByName('DockingCone').getObjectByName('Drogue_Guide'));
+        assert.equal(!!root.getObjectByName('EvaHandrails'), flight === soyuz5);
+        if (!suffix) {
+          const passengers = root
+            .getObjectByName('Couches')
+            .children.filter((c) => c.name.startsWith('Crew_'))
+            .map((c) => c.name)
+            .sort();
+          assert.deepEqual(passengers, flight === soyuz5 ? ['Crew_Khrunov', 'Crew_Volynov', 'Crew_Yeliseyev'] : []);
+          assert.equal(model.seats.length, flight.crew.length);
+        }
+      }
       const pairs = [
         ['Igla', 'OrbitalModule'],
-        ['DockingProbe', 'OrbitalModule'],
+        [joint, 'OrbitalModule'],
         ['SolarRightLeaf1', 'ServiceModule'],
         ['SolarLeftLeaf1', 'ServiceModule'],
         ['Cabin', 'DescentModule'],
         ['Couches', 'DescentModule'],
       ];
       if (flight !== soyuz1) pairs.push(['InfraredVertical', 'ServiceModule']);
-      if (flight === soyuz3 || flight === soyuz4) pairs.push(['RendezvousLights', 'OrbitalModule']);
+      if (flight === soyuz3 || flight === soyuz4 || passive) pairs.push(['RendezvousLights', 'OrbitalModule']);
       if (flight === soyuz10) pairs.push(['DockingCollar', 'OrbitalModule']);
-      if (flight === soyuz4) pairs.push(['EvaHandrails', 'OrbitalModule']);
+      if (flight === soyuz4 || flight === soyuz5) pairs.push(['EvaHandrails', 'OrbitalModule']);
       const rest = pairs.map(([a, b]) => relative(a, b));
       const box = framesOf(file);
-      const length = flight === soyuz10 ? 7.5 : 7.6;
-      assert.ok(Math.abs(box.box('DockingProbe').hi[1] - box.box('ServiceModule').lo[1] - length) < 0.002);
+      const length = passive ? 7.19 : flight === soyuz10 ? 7.5 : 7.6;
+      assert.ok(Math.abs(box.box(joint).hi[1] - box.box('ServiceModule').lo[1] - length) < 0.002);
       const centre = (name) => {
         const { lo, hi } = box.box(name);
         return new Vector3(...lo).lerp(new Vector3(...hi), 0.5);
@@ -130,7 +162,7 @@ for (const [flight, leftOpens] of [
       for (const part of model.parts) {
         for (const move of part.moves ?? []) if (move.node) assert.ok(root.getObjectByName(move.node), `missing moving node ${move.node}`);
       }
-      const coupled = relative('DockingProbe', 'ServiceModule');
+      const coupled = relative(joint, 'ServiceModule');
       for (const name of ['SolarLeft', 'SolarRight']) {
         const { lo, hi } = box.box(name);
         assert.ok(
@@ -159,10 +191,7 @@ for (const [flight, leftOpens] of [
         if (tick === 50) {
           assert.ok(Math.abs(igla.quaternion.angleTo(iglaPacked) - Math.PI / 3) < 0.001, 'the Igla boom has swung away from the hull');
           wingReady();
-          assert.ok(
-            relative('DockingProbe', 'ServiceModule').distanceTo(coupled) < 0.001,
-            'all three modules are still joined at midpoint',
-          );
+          assert.ok(relative(joint, 'ServiceModule').distanceTo(coupled) < 0.001, 'all three modules are still joined at midpoint');
         }
         for (const [i, [a, b]] of pairs.entries())
           assert.ok(relative(a, b).distanceTo(rest[i]) < 0.001, `${a} travels with ${b} at ${tick}%`);
@@ -306,50 +335,67 @@ for (const suffix of ['', '.lod1', '.lod2']) {
   });
 }
 
-for (const suffix of ['', '.lod1', '.lod2']) {
-  test(`Soyuz 16${suffix}: both arrays deploy and the Apollo test ring separates from the Soyuz docking mechanism`, () => {
-    const model = soyuz16.models[0];
-    const file = new URL(`../public/${model.url.replace('.glb', `${suffix}.glb`)}`, import.meta.url);
-    const bytes = readFileSync(file);
-    const gltf = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)));
-    const root = hierarchy(gltf);
-    const slider = new Exploder(root, model.parts);
-    const bounds = boundsOf(gltf);
-    const pos = (name) => root.getObjectByName(name).getWorldPosition(new Vector3());
-    const offset = (part, parent) => pos(part).sub(pos(parent));
-    const span = () => {
-      root.updateMatrixWorld(true);
-      return bounds(root.getObjectByName('SolarRight')).max.x - bounds(root.getObjectByName('SolarLeft')).min.x;
-    };
-    for (const node of ['Igla', 'DockingProbe', 'LksaCamera']) assert.equal(root.getObjectByName(node), undefined);
-    const frames = framesOf(file);
-    const aft = frames.box('ServiceModule').lo[1];
-    assert.ok(Math.abs(frames.box('ApasCaptureRing').hi[1] - aft - 7.48) < 0.002, 'native guide tips match the adopted sister-ship datum');
-    assert.ok(Math.abs(frames.box('TestDockingRing').hi[1] - aft - 7.6) < 0.002, 'the test fixture defines the taller flown configuration');
-    assert.ok(Math.abs(frames.box('EscapeTower').hi[1] - frames.box('CoreEngine').lo[1] - 49.3) < 0.002, 'nominal Soyuz-U stack height');
-    const initialSpan = span();
-    assert.ok(initialSpan < 3, 'both wings are stowed inside the launch shroud');
-    const mounted = offset('TestDockingRing', 'ApasCollar');
-    const collar = offset('ApasCollar', 'OrbitalModule');
-    slider.set(0.48);
-    assert.ok(Math.abs(span() - 8.37) < 0.015, '8.37 m tip to tip across the deployed solar arrays');
-    assert.ok(offset('TestDockingRing', 'ApasCollar').distanceTo(mounted) < 0.001, 'test fixture still mounted after array deployment');
-    slider.set(1);
-    assert.ok(offset('TestDockingRing', 'ApasCollar').y > mounted.y + 0.5, 'the released test ring clears the spacecraft nose');
-    assert.ok(offset('ApasCollar', 'OrbitalModule').distanceTo(collar) < 0.001, 'the docking collar stays on the orbital module');
-    slider.set(0);
-    assert.ok(offset('TestDockingRing', 'ApasCollar').distanceTo(mounted) < 0.001);
-    assert.ok(Math.abs(span() - initialSpan) < 0.001);
-    if (!suffix) {
-      const couches = root.getObjectByName('Couches');
-      for (const member of ['Filipchenko', 'Rukavishnikov']) assert.ok(couches.getObjectByName(`Crew_${member}`));
-      assert.equal(model.seats.length, 2);
-      for (const seat of model.seats)
-        assert.ok(couches.getObjectByName(seat.node) && seat.hide.length && seat.hide.every((n) => couches.getObjectByName(n)));
-    }
-    for (const view of ['dock', 'test-ring']) assert.ok(model.views.find((v) => v.id === view)?.isolate);
-  });
-}
+for (const flight of [soyuz16, soyuz19])
+  for (const suffix of ['', '.lod1', '.lod2']) {
+    test(`${flight.designation}${suffix}: solar span, APAS and the rehearsal-only test ring`, () => {
+      const model = flight.models[0];
+      const rehearsal = flight === soyuz16;
+      const file = new URL(`../public/${model.url.replace('.glb', `${suffix}.glb`)}`, import.meta.url);
+      const bytes = readFileSync(file);
+      const gltf = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)));
+      const root = hierarchy(gltf);
+      const slider = new Exploder(root, model.parts);
+      const bounds = boundsOf(gltf);
+      const pos = (name) => root.getObjectByName(name).getWorldPosition(new Vector3());
+      const offset = (part, parent) => pos(part).sub(pos(parent));
+      const span = () => {
+        root.updateMatrixWorld(true);
+        return bounds(root.getObjectByName('SolarRight')).max.x - bounds(root.getObjectByName('SolarLeft')).min.x;
+      };
+      for (const node of ['Igla', 'DockingProbe', 'LksaCamera']) assert.equal(root.getObjectByName(node), undefined);
+      const frames = framesOf(file);
+      const aft = frames.box('ServiceModule').lo[1];
+      assert.ok(
+        Math.abs(frames.box('ApasCaptureRing').hi[1] - aft - 7.48) < 0.002,
+        'native guide tips match the adopted sister-ship datum',
+      );
+      assert.equal(!!root.getObjectByName('TestDockingRing'), rehearsal);
+      if (rehearsal)
+        assert.ok(
+          Math.abs(frames.box('TestDockingRing').hi[1] - aft - 7.6) < 0.002,
+          'the test fixture defines the taller flown configuration',
+        );
+      assert.ok(Math.abs(frames.box('EscapeTower').hi[1] - frames.box('CoreEngine').lo[1] - 49.3) < 0.002, 'nominal Soyuz-U stack height');
+      const initialSpan = span();
+      assert.ok(initialSpan < 3, 'both wings are stowed inside the launch shroud');
+      const mounted = rehearsal && offset('TestDockingRing', 'ApasCollar');
+      const collar = offset('ApasCollar', 'OrbitalModule');
+      slider.set(0.48);
+      assert.ok(Math.abs(span() - 8.37) < 0.015, '8.37 m tip to tip across the deployed solar arrays');
+      if (rehearsal)
+        assert.ok(offset('TestDockingRing', 'ApasCollar').distanceTo(mounted) < 0.001, 'test fixture still mounted after array deployment');
+      slider.set(1);
+      if (rehearsal)
+        assert.ok(offset('TestDockingRing', 'ApasCollar').y > mounted.y + 0.5, 'the released test ring clears the spacecraft nose');
+      assert.ok(offset('ApasCollar', 'OrbitalModule').distanceTo(collar) < 0.001, 'the docking collar stays on the orbital module');
+      slider.set(0);
+      if (rehearsal) assert.ok(offset('TestDockingRing', 'ApasCollar').distanceTo(mounted) < 0.001);
+      assert.ok(Math.abs(span() - initialSpan) < 0.001);
+      if (!suffix) {
+        const couches = root.getObjectByName('Couches');
+        for (const member of rehearsal ? ['Filipchenko', 'Rukavishnikov'] : ['Leonov', 'Kubasov'])
+          assert.ok(couches.getObjectByName(`Crew_${member}`));
+        assert.equal(model.seats.length, 2);
+        for (const seat of model.seats)
+          assert.ok(couches.getObjectByName(seat.node) && seat.hide.length && seat.hide.every((n) => couches.getObjectByName(n)));
+      }
+      assert.ok(model.views.find((v) => v.id === 'dock')?.isolate);
+      assert.equal(
+        model.views.some((v) => v.id === 'test-ring' && v.isolate),
+        rehearsal,
+      );
+    });
+  }
 
 for (const suffix of ['', '.lod1', '.lod2']) {
   test(`Soyuz T-2${suffix}: the solar arrays unfold and the station docking gear stays on the orbital module`, () => {

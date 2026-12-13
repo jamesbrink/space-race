@@ -10,7 +10,7 @@ planned to meet Komarov. [Energia corporate history, pp. 157–195](https://test
 
 ## The flight
 
-- **25 October.** Soyuz 2 went up uncrewed from Site 1. Its docking cone would receive the
+- **25 October.** [Soyuz 2](../soyuz-2/README.md) went up uncrewed from Site 1. Its docking cone would receive the
   active probe on Soyuz 3. [TASS in *Pravda*, 27 October 1968, p. 1](https://852410.selcdn.ru/marxism_leninism_library/marxism-leninism/papers/pravda/%D0%9F%D1%80%D0%B0%D0%B2%D0%B4%D0%B0_1968/%D0%9F%D1%80%D0%B0%D0%B2%D0%B4%D0%B0%2C%201968%20%2C%20%E2%84%96%20301.pdf)
 - **26 October.** Beregovoy launched at 08:34:18 UTC. The contemporary announcement gave the
   time to the minute and reported an initial orbit of 205 × 225 km, with an inclination of

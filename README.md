@@ -9,8 +9,8 @@ the historical record. Each spacecraft and its launch vehicle is modelled from d
 stands at its launch site as that site was that morning, under that day's Sun, Moon and weather, and
 can be flown from liftoff to landing: as it was flown, or by your own hand.
 
-**46 crewed flights so far, Vostok 1 (April 1961) to Soyuz T-2 (June 1980).** All 46 have a Gallery and a Launch site.
-Thirty-three can fly from launch, and six others have orbital chapters. The seven uncrewed Gemini targets can be flown too, from Complex 14 on their Atlas: the two lost ones as the record had them fail.
+**48 crewed flights so far, Vostok 1 (April 1961) to Soyuz T-2 (June 1980).** All 48 have a Gallery and a Launch site.
+Thirty-seven can fly from launch in the viewer, and six others open on orbital chapters. Soyuz 2 adds an uncrewed target at Site 1. The seven uncrewed Gemini targets can be flown too, from Complex 14 on their Atlas: the two lost ones as the record had them fail.
 
 ### [Open it: jamesbrink.online/space-race](https://jamesbrink.online/space-race/)
 
@@ -64,7 +64,7 @@ The whole thing can be redrawn as an inked, cel-shaded drawing (`T`), and works 
 
 ## Flights
 
-● marks a place that is built, · one that is not yet. Each flight links to its own record: what
+● marks a place that is built, ◐ a separate orbital chapter in Fly, · a place still to come. Each flight links to its own record: what
 happened, the timeline, the sources, and the notes on its hardware.
 
 | Flight | Launched | Crew | Launch vehicle | Gallery | Launch site | Fly |
@@ -88,35 +88,38 @@ happened, the timeline, the sources, and the notes on its hardware.
 | [Gemini V](missions/usa/gemini/flights/gt-5/README.md) | 21 Aug 1965 | Cooper, Conrad | Titan II GLV | ● | ● | ● |
 | [Gemini VII](missions/usa/gemini/flights/gt-7/README.md) | 4 Dec 1965 | Borman, Lovell | Titan II GLV | ● | ● | ● |
 | [Gemini VI-A](missions/usa/gemini/flights/gt-6a/README.md) | 15 Dec 1965 | Schirra, Stafford | Titan II GLV | ● | ● | ● |
-| [Gemini VIII](missions/usa/gemini/flights/gt-8/README.md) | 16 Mar 1966 | Armstrong, Scott | Titan II GLV | ● | ● | · |
-| [Gemini IX-A](missions/usa/gemini/flights/gt-9a/README.md) | 3 Jun 1966 | Stafford, Cernan | Titan II GLV | ● | ● | · |
-| [Gemini X](missions/usa/gemini/flights/gt-10/README.md) | 18 Jul 1966 | Young, Collins | Titan II GLV | ● | ● | · |
-| [Gemini XI](missions/usa/gemini/flights/gt-11/README.md) | 12 Sep 1966 | Conrad, Gordon | Titan II GLV | ● | ● | · |
-| [Gemini XII](missions/usa/gemini/flights/gt-12/README.md) | 11 Nov 1966 | Lovell, Aldrin | Titan II GLV | ● | ● | · |
+| [Gemini VIII](missions/usa/gemini/flights/gt-8/README.md) | 16 Mar 1966 | Armstrong, Scott | Titan II GLV | ● | ● | ◐ |
+| [Gemini IX-A](missions/usa/gemini/flights/gt-9a/README.md) | 3 Jun 1966 | Stafford, Cernan | Titan II GLV | ● | ● | ◐ |
+| [Gemini X](missions/usa/gemini/flights/gt-10/README.md) | 18 Jul 1966 | Young, Collins | Titan II GLV | ● | ● | ◐ |
+| [Gemini XI](missions/usa/gemini/flights/gt-11/README.md) | 12 Sep 1966 | Conrad, Gordon | Titan II GLV | ● | ● | ◐ |
+| [Gemini XII](missions/usa/gemini/flights/gt-12/README.md) | 11 Nov 1966 | Lovell, Aldrin | Titan II GLV | ● | ● | ◐ |
 | [Soyuz 1, *Rubin*](missions/ussr/soyuz/flights/soyuz-1/README.md) | 23 Apr 1967 | Komarov | Soyuz 11A511 | ● | ● | ● |
 | [Apollo 7](missions/usa/apollo/flights/apollo-7/README.md) | 11 Oct 1968 | Schirra, Eisele, Cunningham | Saturn IB | ● | ● | ● |
+| [Soyuz 2](missions/ussr/soyuz/flights/soyuz-2/README.md) | 25 Oct 1968 | Uncrewed | Soyuz 11A511 | ● | ● | · |
 | [Soyuz 3, *Argon*](missions/ussr/soyuz/flights/soyuz-3/README.md) | 26 Oct 1968 | Beregovoy | Soyuz 11A511 | ● | ● | ● |
 | [Apollo 8](missions/usa/apollo/flights/apollo-8/README.md) | 21 Dec 1968 | Borman, Lovell, Anders | Saturn V | ● | ● | ● |
 | [Soyuz 4, *Amur*](missions/ussr/soyuz/flights/soyuz-4/README.md) | 14 Jan 1969 | Shatalov | Soyuz 11A511 | ● | ● | ● |
-| [Apollo 9, *Gumdrop* and *Spider*](missions/usa/apollo/flights/apollo-9/README.md) | 3 Mar 1969 | McDivitt, Scott, Schweickart | Saturn V | ● | ● | · |
+| [Soyuz 5](missions/ussr/soyuz/flights/soyuz-5/README.md) | 15 Jan 1969 | Volynov, Yeliseyev, Khrunov | Soyuz 11A511 | ● | ● | · |
+| [Apollo 9, *Gumdrop* and *Spider*](missions/usa/apollo/flights/apollo-9/README.md) | 3 Mar 1969 | McDivitt, Scott, Schweickart | Saturn V | ● | ● | ◐ |
 | [Apollo 10, *Charlie Brown* and *Snoopy*](missions/usa/apollo/flights/apollo-10/README.md) | 18 May 1969 | Stafford, Young, Cernan | Saturn V | ● | ● | ● |
 | [Apollo 11, *Columbia* and *Eagle*](missions/usa/apollo/flights/apollo-11/README.md) | 16 Jul 1969 | Armstrong, Collins, Aldrin | Saturn V | ● | ● | ● |
 | [Apollo 12, *Yankee Clipper* and *Intrepid*](missions/usa/apollo/flights/apollo-12/README.md) | 14 Nov 1969 | Conrad, Gordon, Bean | Saturn V | ● | ● | ● |
 | [Apollo 13, *Odyssey* and *Aquarius*](missions/usa/apollo/flights/apollo-13/README.md) | 11 Apr 1970 | Lovell, Swigert, Haise | Saturn V | ● | ● | ● |
 | [Apollo 14, *Kitty Hawk* and *Antares*](missions/usa/apollo/flights/apollo-14/README.md) | 31 Jan 1971 | Shepard, Roosa, Mitchell | Saturn V | ● | ● | ● |
 | [Soyuz 10, *Granit*](missions/ussr/soyuz/flights/soyuz-10/README.md) | 22 Apr 1971 UTC | Shatalov, Yeliseyev, Rukavishnikov | Soyuz 11A511 | ● | ● | ● |
-| [Apollo 15, *Endeavour* and *Falcon*](missions/usa/apollo/flights/apollo-15/README.md) | 26 Jul 1971 | Scott, Worden, Irwin | Saturn V | ● | ● | · |
-| [Apollo 16, *Casper* and *Orion*](missions/usa/apollo/flights/apollo-16/README.md) | 16 Apr 1972 | Young, Mattingly, Duke | Saturn V | ● | ● | · |
-| [Apollo 17, *America* and *Challenger*](missions/usa/apollo/flights/apollo-17/README.md) | 7 Dec 1972 | Cernan, Evans, Schmitt | Saturn V | ● | ● | · |
-| [Skylab 2, CSM-116](missions/usa/skylab/flights/skylab-2/README.md) | 25 May 1973 | Conrad, Kerwin, Weitz | Saturn IB | ● | ● | · |
+| [Apollo 15, *Endeavour* and *Falcon*](missions/usa/apollo/flights/apollo-15/README.md) | 26 Jul 1971 | Scott, Worden, Irwin | Saturn V | ● | ● | ● |
+| [Apollo 16, *Casper* and *Orion*](missions/usa/apollo/flights/apollo-16/README.md) | 16 Apr 1972 | Young, Mattingly, Duke | Saturn V | ● | ● | ● |
+| [Apollo 17, *America* and *Challenger*](missions/usa/apollo/flights/apollo-17/README.md) | 7 Dec 1972 | Cernan, Evans, Schmitt | Saturn V | ● | ● | ● |
+| [Skylab 2, CSM-116](missions/usa/skylab/flights/skylab-2/README.md) | 25 May 1973 | Conrad, Kerwin, Weitz | Saturn IB | ● | ● | ● |
 | [Skylab 3, CSM-117](missions/usa/skylab/flights/skylab-3/README.md) | 28 Jul 1973 | Bean, Garriott, Lousma | Saturn IB | ● | ● | · |
 | [Soyuz 12, *Ural*](missions/ussr/soyuz/flights/soyuz-12/README.md) | 27 Sep 1973 | Lazarev, Makarov | Soyuz 11A511 | ● | ● | ● |
 | [Skylab 4, CSM-118](missions/usa/skylab/flights/skylab-4/README.md) | 16 Nov 1973 | Carr, Gibson, Pogue | Saturn IB | ● | ● | · |
 | [Soyuz 16, *Buran*](missions/ussr/soyuz/flights/soyuz-16/README.md) | 2 Dec 1974 | Filipchenko, Rukavishnikov | Soyuz-U 11A511U | ● | ● | ● |
+| [Soyuz 19](missions/ussr/soyuz/flights/soyuz-19/README.md) | 15 Jul 1975 | Leonov, Kubasov | Soyuz-U 11A511U | ● | ● | · |
 | [Apollo–Soyuz, CSM-111](missions/usa/apollo/flights/apollo-soyuz/README.md) | 15 Jul 1975 | Stafford, Brand, Slayton | Saturn IB | ● | ● | · |
 | [Soyuz T-2, *Yupiter*](missions/ussr/soyuz/flights/soyuz-t-2/README.md) | 5 Jun 1980 | Malyshev, Aksyonov | Soyuz-U 11A511U | ● | ● | ● |
 
-The 46 crewed flights with built launch sites and the seven Gemini target launches share eight pads. At the Cape they use
+The 48 crewed flights with built launch sites, Soyuz 2 and the seven Gemini target launches share eight pads. At the Cape they use
 Complexes 5, 14, 19 and 34 and Kennedy's Pads 39A and 39B. At Tyuratam they use Sites 1 and 31.
 Each flight's record describes the hardware reconstructed for its date.
 
@@ -196,8 +199,8 @@ pilot's in the seat. The programmes, in the order they flew:
 | Mercury | USA | 1961 to 1963 | all 6 |
 | Voskhod | USSR | 1964 to 1965 | both |
 | Gemini | USA | 1965 to 1966 | all 10 |
-| Soyuz | USSR, Russia | 1967 onward | |
-| Apollo | USA | 1968 to 1972 | 3 of 11 |
+| Soyuz | USSR, Russia | 1967 onward | 9 crewed and Soyuz 2 |
+| Apollo | USA | 1968 to 1972 | all 11 |
 | Salyut, Skylab, Apollo-Soyuz | USSR, USA | 1971 to 1986 | |
 | Space Shuttle, Mir | USA, USSR and Russia | 1981 to 2011 | |
 | International Space Station | many | 1998 onward | |
@@ -205,7 +208,7 @@ pilot's in the seat. The programmes, in the order they flew:
 | Commercial crew | USA | 2020 onward | |
 | Artemis | USA and partners | 2020s | |
 
-The next flights are listed in [missions/upcoming.ts](missions/upcoming.ts); what is open is in the
+The [spacecraft roadmap](docs/spacecraft-roadmap.md) sets out the next builds. Current work is tracked in the
 [issues](https://github.com/jamesbrink/space-race/issues).
 
 ## Licence

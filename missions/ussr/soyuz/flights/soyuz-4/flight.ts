@@ -1,4 +1,5 @@
 import type { Flight, Part } from '../../../../../src/types.ts';
+import { JANUARY_1969 } from '../../encounters.ts';
 import { TAIL, TURN } from '../../../places/tyuratam/site-1.parts.ts';
 import { SITE31, site31Pad } from '../../../places/tyuratam/site-31.ts';
 import { soyuzWalker } from '../../crew/walkout.ts';
@@ -222,8 +223,8 @@ export const flight: Flight = {
   ],
   timeline: [
     { t: 0, event: 'Shatalov lifts off from Site 31.' },
-    { t: elapsed('1969-01-16T08:20:00Z'), event: 'Shatalov docks Soyuz 4 with the crewed Soyuz 5.' },
-    { t: elapsed('1969-01-16T12:55:00Z'), event: 'The vehicles separate after Khrunov and Yeliseyev cross by spacewalk.' },
+    { t: elapsed(JANUARY_1969.dock), event: 'Shatalov docks Soyuz 4 with the crewed Soyuz 5.' },
+    { t: elapsed(JANUARY_1969.separate), event: 'The vehicles separate after Khrunov and Yeliseyev cross by spacewalk.' },
     { t: elapsed('1969-01-17T06:11:00Z'), event: 'Shatalov starts the braking burn for the return to Earth.' },
     { t: elapsed(landing), event: 'Soyuz 4 lands about 40 km northwest of Karaganda with three aboard.' },
   ],
