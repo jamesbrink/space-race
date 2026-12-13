@@ -542,6 +542,16 @@ of four at every level, its corners on its tread's circle, so that one corner is
 and its box is its true diameter about its axle (the viewer stands a wheel on what it runs on by its own shape:
 viewer/runs.ts; thirty-two sides thinned to nineteen read 7 mm out).
 
+A site's steel is thinned by one rule (`tools/blender/sitelib.py`: `SLIM`, `STOUT`, `WIRY`, `TWIG`). A straight
+member (`beam`, `pipe`, a `Parts` mesh's `tube`) is a prism with each end one face, not a fan about its middle.
+Under 1.0 the ends of one slimmer than 0.2 m are open, a round one has five sides (four under 85 mm) and a stair's
+treads have no ends; under 0.5 the ends of one slimmer than 0.5 m are open, a wire under 3 cm is left out, a handrail
+is its top rail on every third post, a stair one plate between its stringers, a lattice one diagonal a bay. One under
+three times as long as it is wide is a block (a hub, a wheel) and is left whole; a square member keeps four sides at
+every level. A brace's end is on its chord's axis, inside the chord, and is closed only at the truss's own ends: two
+members that end at one point nearly in line share one end face (`_prism`). A box that stands in the ground
+(`box(..., bottom=False)`: paving, ballast, a plinth) has no underside to lie in its neighbour's.
+
 Every model build writes three files: `<name>.glb`, and `<name>.lod1.glb` and `.lod2.glb` at detail
 0.6 and 0.3. The viewer draws whichever suits the thing's size on screen (`viewer/lod.ts`), in
 pixels per metre at the nearest point of the box round it (`distanceTo`: never its middle, or the

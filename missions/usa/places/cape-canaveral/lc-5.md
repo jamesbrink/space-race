@@ -1327,6 +1327,13 @@ The rest of the complex:
   no wave is ever stood in: the walker meets the still sea. Plants are not solid: the walker goes
   through them.
 
+- **Hidden faces are moved apart, not measured.** A post stands a hair into its capping rail, a plate a little into the
+  pad, a door frame's head 0.05 ft under its opening's, the gantry's arms end inside its decks, and paving, ballast and
+  footings have no undersides: each so that no two faces lie in one plane. None of it is a figure from a source.
+- **Seen from far off** (the coarser levels of detail) a stair is one plate between its stringers, a handrail its top
+  rail on every third post, a lattice one diagonal a bay, wires under 3 cm are left out and no member's hidden end is
+  drawn (rendering.md, "Levels of detail").
+
 ## Open: the capsule's clocking on the booster
 
 `bearingX` (295 degrees true) is the direction square to the rails on the blockhouse's side, and is as good as the
