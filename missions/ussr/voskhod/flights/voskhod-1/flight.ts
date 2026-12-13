@@ -499,6 +499,9 @@ const crew = flightSuitCrew({
   url: 'models/ussr/voskhod/voskhod-1/crew.glb',
   scale: 'Vladimir M. Komarov · 1.70 m (estimated: no height of his was found) · to scale · in the cabin’s wool suit and cap',
   who: 'Komarov',
+  // (estimated: 2.7 m south-east of where the Vostoks' pilots stand, crew/sk-1.parts.ts `COSMONAUT_AT`, because the ring
+  // turned to this flight's azimuth puts a support truss between that place and the rocket)
+  at: [-18.5, 0, 9],
 });
 
 export const flight: Flight = {

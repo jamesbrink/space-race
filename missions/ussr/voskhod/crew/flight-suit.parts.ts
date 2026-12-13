@@ -1,14 +1,10 @@
 import type { ModelDef, Part } from '../../../../src/types.ts';
-import { COSMONAUT_AT } from '../../vostok/crew/sk-1.parts.ts';
 
 /**
- * A Voskhod 1 crewman standing, in what he flew in (flight_suit.py, flight-suit.md), as a flight's crew model: its parts,
- * where he stands at Site 1 on the way from the bus to the lift (where the Vostoks' pilots stand), and the views. The flight
- * gives the model's file, its scale line and who it is.
+ * A Voskhod 1 crewman standing, in what he flew in (flight_suit.py, flight-suit.md), as a flight's crew model: its parts
+ * and the views, facing the rocket. The flight gives the model's file, its scale line, who it is and where he stands at
+ * Site 1 on the way from the bus to the lift.
  */
-
-const FACING = Math.atan2(-COSMONAUT_AT[0], -COSMONAUT_AT[2]);
-const facing = (lift: number, aside = 0.2): [number, number, number] => [Math.sin(FACING + aside), lift, Math.cos(FACING + aside)];
 
 const parts = (who: string): Part[] => [
   {
@@ -77,21 +73,25 @@ const parts = (who: string): Part[] => [
   },
 ];
 
-export const flightSuitCrew = (m: { url: string; scale: string; who: string }): ModelDef => ({
-  id: 'crew',
-  name: 'Crew',
-  url: m.url,
-  scale: m.scale,
-  backdrop: 'ground',
-  parts: parts(m.who),
-  position: COSMONAUT_AT,
-  rotationY: FACING,
-  walker: { eyes: 'Helmet_Eyes', forward: [0, 1] },
-  wide: false,
-  home: 'figure',
-  views: [
-    { id: 'figure', label: 'Cosmonaut', centreY: 0.9, span: 2.4, from: facing(0.05) },
-    { id: 'cap', label: 'Headset cap', centreY: 1.57, span: 0.5, from: facing(0.05) },
-    { id: 'shoes', label: 'Shoes', centreY: 0.15, span: 0.6, from: facing(0.2) },
-  ],
-});
+export const flightSuitCrew = (m: { url: string; scale: string; who: string; at: [number, number, number] }): ModelDef => {
+  const toward = Math.atan2(-m.at[0], -m.at[2]);
+  const facing = (lift: number, aside = 0.2): [number, number, number] => [Math.sin(toward + aside), lift, Math.cos(toward + aside)];
+  return {
+    id: 'crew',
+    name: 'Crew',
+    url: m.url,
+    scale: m.scale,
+    backdrop: 'ground',
+    parts: parts(m.who),
+    position: m.at,
+    rotationY: toward,
+    walker: { eyes: 'Helmet_Eyes', forward: [0, 1] },
+    wide: false,
+    home: 'figure',
+    views: [
+      { id: 'figure', label: 'Cosmonaut', centreY: 0.9, span: 2.4, from: facing(0.05) },
+      { id: 'cap', label: 'Headset cap', centreY: 1.57, span: 0.5, from: facing(0.05) },
+      { id: 'shoes', label: 'Shoes', centreY: 0.15, span: 0.6, from: facing(0.2) },
+    ],
+  };
+};

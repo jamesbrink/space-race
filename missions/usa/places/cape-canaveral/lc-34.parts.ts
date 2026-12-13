@@ -6,8 +6,9 @@ const DEG = Math.PI / 180;
 const PARK = 600 * FT;
 const BRIDGE = 220;
 const LEVELS = [0, 27, 58, 89, 120, 151, 182, BRIDGE, 234];
-// on the tower's lift at the apron, whose floor is a sill's height (0.06 ft) over the ground (lc34/towers.py, cage)
-export const LC34_CREW_AT: [number, number, number] = [45 * FT, 0.06 * FT - LC34_MOUNT, 16 * FT];
+// out on the apron beyond the fixed tower, about 150 ft from the Saturn, where the whole stack stands in view (the foot of
+// it is 27 ft over the apron), with the tower's lift a short walk ahead (lc-34.md, "Boarding"; estimated)
+export const LC34_CREW_AT: [number, number, number] = [130 * FT, -LC34_MOUNT, 80 * FT];
 const ARM: Machine = { kind: 'motor', confidence: 'estimated', source: `Powered access arm (${KIT}); its drive sound is estimated` };
 const SETUP: Machine = { kind: 'none', confidence: 'derived', source: 'A fixed starting offset applied before the visible countdown' };
 const RAILS: Machine = {

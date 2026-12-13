@@ -23,7 +23,14 @@ const parts: Part[] = [
 export const seatedHead = (who: string) =>
   ['Head', 'Eyes', 'Irises', 'Brows', 'Lips', 'Cap', 'PressureBubble', 'NeckRing', 'Earphones'].map((name) => `Crew_${who}_Helmet_${name}`);
 
+/** The crew side by side, 1.5 m apart across the line to the Saturn (on the stand's axis) about `at`, each facing it. */
 export function crewModels(at: [number, number, number], boardAt: number): ModelDef[] {
+  const out = Math.hypot(at[0], at[2]);
+  const across = (i: number): [number, number, number] => [
+    at[0] + ((i - 1) * 1.5 * at[2]) / out,
+    at[1],
+    at[2] - ((i - 1) * 1.5 * at[0]) / out,
+  ];
   return [
     ['crew', 'Schirra', 'Commander'],
     ['pilot', 'Eisele', 'Command module pilot'],
@@ -35,7 +42,8 @@ export function crewModels(at: [number, number, number], boardAt: number): Model
     url: `models/usa/apollo/apollo-7/${id}.glb`,
     backdrop: 'ground',
     parts,
-    position: [at[0] + i * 0.85, at[1], at[2]],
+    position: across(i),
+    rotationY: Math.PI + Math.atan2(across(i)[0], across(i)[2]),
     walker: { eyes: 'Helmet_Eyes', forward: [0, 1] },
     home: 'figure',
     views: [{ id: 'figure', label: who!, centreY: 0.94, span: 2.45, from: [-0.6, 0.08, -0.8] }],
